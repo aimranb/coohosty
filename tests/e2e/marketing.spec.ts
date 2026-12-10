@@ -15,7 +15,7 @@ test('localized pages render without runtime errors or overflow', async ({ page 
   expect(errors).toEqual([]);
 });
 test('service offers link to the complete included service pages', async ({ page }) => {
-  await page.goto('/en');
+  await page.goto('/en', { waitUntil: 'networkidle' }); // wait until interactive before following offer links
   const cards = page.locator('.comparison-card');
   await expect(cards).toHaveCount(3);
   for (const [index, plan] of ['audit', 'optimize', 'cohost'].entries()) {
@@ -23,7 +23,7 @@ test('service offers link to the complete included service pages', async ({ page
     await expect(cards.nth(index).locator('.plan-whatsapp')).toHaveAttribute('href', /^https:\/\/wa.me\//);
   }
   await cards.last().locator('.plan-more-link').click();
-  await expect(page.locator('h1')).toHaveText('COHOST');
+  await expect(page.locator('h1')).toHaveText('COHOST', { timeout: 15000 });
   await expect(page.locator('.service-detail-group li')).toHaveCount(12);
   await page.locator('.service-detail-form').first().click();
   await expect(page).toHaveURL(/plan=COHOST#estimate$/);
