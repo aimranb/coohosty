@@ -1,5 +1,5 @@
 'use client';
-import { Pause, Play, Star } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { useEffect } from 'react';
 import type { Locale } from '@/config/site';
 import { useVisibleMotion } from '@/components/ui/use-visible-motion';
@@ -36,7 +36,6 @@ export function PlatformBackground({ locale }: { locale: Locale }) {
       <div className={`${styles.mark} ${styles.airbnb}`}><svg viewBox="0 0 142 152" className={styles.airbnbIcon} focusable="false"><image href="/logos/airbnb.svg" width="142" height="152"/></svg><span>airbnb</span></div>
       <div className={`${styles.mark} ${styles.booking}`}><span>Booking<span className={styles.bookingDot}>.com</span></span></div>
       <div className={`${styles.mark} ${styles.vrbo}`}><svg viewBox="0 0 160 60" focusable="false"><image href="/logos/vrbo.svg" width="160" height="60"/></svg></div>
-      <div className={styles.stars} data-social-proof-sticker>{[0,1,2,3,4].map(index => <Star key={index}/>)}</div>
       <span className={`${styles.spark} ${styles.sparkOne}`}>✦</span><span className={`${styles.spark} ${styles.sparkTwo}`}>✦</span>
     </div>
     {ready && !reduced && <button type="button" className={styles.pause} aria-label={paused ? copy.play : copy.pause} title={paused ? copy.play : copy.pause} aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? <Play size={14} aria-hidden="true"/> : <Pause size={14} aria-hidden="true"/>}</button>}

@@ -6,7 +6,7 @@ export const ownerPillarPost: BlogPost = {
   "description": "Organisez votre location courte durée au Maroc : plateformes, coûts, rentabilité, tarifs et gestion à distance. Découvrez les étapes pour votre logement.",
   "category": "Guide propriétaire",
   "intro": "Vous possédez un appartement ou une maison au Maroc et envisagez des séjours courts ? Avant de publier une annonce, clarifiez les démarches de votre logement, son budget et les responsabilités de chaque intervenant. Ce guide relie les étapes utiles pour préparer et gérer votre projet.",
-  "takeaway": "Construisez votre projet avec des hypothèses explicites et une organisation locale. COOHOSTY propose la gestion digitale dans tout le Maroc ; la gestion physique complète est proposée à Meknès.",
+  "takeaway": "Construisez votre projet avec des hypothèses explicites et une organisation locale. COOHOSTY propose la gestion digitale dans tout le Maroc ; la gestion physique complète est proposée à Casablanca et à Meknès.",
   "published": "2026-10-13",
   "modified": "2026-10-13",
   "status": "published",
@@ -198,7 +198,7 @@ export const ownerPillarPost: BlogPost = {
       "title": "Comment COOHOSTY accompagne les propriétaires au Maroc",
       "paragraphs": [
         "Nous vous aidons à organiser la gestion digitale de votre location courte durée dans tout le Maroc : annonces, tarifs, réservations, messages et coordination des plateformes, selon la mission définie ensemble.",
-        "La gestion physique complète est proposée à Meknès. Dans les autres villes, les interventions locales nécessitent une organisation définie avec vous ; notre accompagnement digital ne signifie pas que nous envoyons des équipes de ménage ou de maintenance sur place.",
+        "La gestion physique complète est proposée à Casablanca et à Meknès. Dans les autres villes, les interventions locales nécessitent une organisation définie avec vous ; notre accompagnement digital ne signifie pas que nous envoyons des équipes de ménage ou de maintenance sur place.",
         "Pour étudier votre projet, préparez l'emplacement du logement, sa capacité, quelques photos, vos périodes de disponibilité et le lien de votre annonce si elle existe. Nous pourrons identifier les tâches à déléguer et les éléments à améliorer, sans vous promettre un revenu garanti.",
         "Vous possédez une location courte durée au Maroc ? Découvrez comment améliorer sa performance."
       ],
@@ -221,7 +221,7 @@ export const ownerPillarPost: BlogPost = {
     },
     {
       "question": "COOHOSTY dispose-t-il d’équipes physiques partout au Maroc ?",
-      "answer": "La gestion digitale est proposée dans tout le Maroc. La gestion physique complète est proposée à Meknès ; ailleurs, les interventions locales sont organisées séparément."
+      "answer": "La gestion digitale est proposée dans tout le Maroc. La gestion physique complète est proposée à Casablanca et à Meknès ; ailleurs, les interventions locales sont organisées séparément."
     },
     {
       "question": "Faut-il utiliser trois plateformes dès le lancement ?",

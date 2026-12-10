@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { trackMetaEvent } from '@/components/analytics/meta-pixel';
 import { useForm, type FieldError } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -7,7 +8,7 @@ import { ArrowRight, ArrowLeft, Check, House, LoaderCircle, Mail } from 'lucide-
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { site, type Locale } from '@/config/site';
-import { cohostingCities } from '@/config/cohosting-cities';
+import { cohostingCities, type CohostingCity } from '@/config/cohosting-cities';
 import { estimateSchema, estimateSteps, estimateTypes, estimateBedrooms, estimateGoals, estimateDurations, estimateStarts, type EstimateInput, type EstimateData } from '@/validations/estimate';
 import { Turnstile } from './turnstile';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
@@ -18,13 +19,15 @@ const cities = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Agadir', 'Fès', 
 
 type PropertyDetails = Pick<EstimateInput, 'type' | 'bedrooms' | 'city' | 'address' | 'plan'>;
 
-export function EstimateBar({ locale, emailEnabled, completion = false, initialProperty, fixedCity }: { locale: Locale; emailEnabled: boolean; completion?: boolean; initialProperty?: PropertyDetails; fixedCity?: 'Marrakech' | 'Casablanca' | 'Tanger' }) {
+export function EstimateBar({ locale, emailEnabled, completion = false, initialProperty, fixedCity }: { locale: Locale; emailEnabled: boolean; completion?: boolean; initialProperty?: PropertyDetails; fixedCity?: CohostingCity['name'] }) {
   const router = useRouter();
   const t = useTranslations('estimate');
   const validation = useTranslations('form.validation');
   const [step, setStep] = useState(initialProperty ? 1 : 0);
   const [error, setError] = useState('');
   const [result, setResult] = useState<Result | null>(null);
+  // A completed estimate request is a Lead for Meta ads.
+  useEffect(() => { if (result) trackMetaEvent('Lead', { content_name: 'estimate' }); }, [result]);
   const heading = useRef<HTMLHeadingElement>(null);
   const locked = useRef(false);
   const previousPayload = useRef('');

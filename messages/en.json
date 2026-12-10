@@ -78,7 +78,7 @@
     },
     "select": "Select an option",
     "bedrooms": "{count, plural, one {# bedroom} other {# bedrooms}}",
-    "allMorocco": "Digital management across Morocco. On-site management in Meknes.",
+    "allMorocco": "Digital management across Morocco. On-site management in Casablanca and Meknes.",
     "next": "Continue",
     "back": "Previous step",
     "submit": "Get my estimate",
@@ -321,7 +321,7 @@
     "idealFor": "Designed for",
     "deliverable": "What you receive",
     "viewScope": "Explore the full scope",
-    "scopeNote": "Tell us about your property to review its digital management and opportunities for improvement. Full on-site management in Meknes; local interventions arranged separately in other cities.",
+    "scopeNote": "Tell us about your property to review its digital management and opportunities for improvement. Full on-site management in Casablanca and Meknes; local interventions arranged separately in other cities.",
     "help": "Not sure which fits? Let’s discuss your property.",
     "comparison": "We discuss what you want to delegate, then choose the support that suits you.",
     "included": "Included",
@@ -476,7 +476,7 @@
     }
   },
   "footer": {
-    "description": "Digital management across Morocco. On-site management in Meknes.",
+    "description": "Digital management across Morocco. On-site management in Casablanca and Meknes.",
     "contact": "Let’s talk about your apartment.",
     "legal": "Legal notice",
     "privacy": "Privacy policy",
@@ -518,7 +518,9 @@
     "retentionTitle": "Retention and rights",
     "retention": "The default retention policy is {retentionDays} days after the last update, unless a service relationship or legal obligation requires longer retention. Contact us to request access, correction or deletion, or to withdraw consent. The operator must review applicable Moroccan data protection requirements and CNDP formalities before launch.",
     "storageTitle": "Browser storage",
-    "storage": "With your choice to use the form, a draft is stored locally on this device to preserve progress. It is cleared after successful submission or when you select clear saved progress. Avoid using shared devices. Admin cookies are essential for secure authentication; no analytics or advertising cookies are installed."
+    "storage": "With your choice to use the form, a draft is stored locally on this device to preserve progress. It is cleared after successful submission or when you select clear saved progress. Avoid using shared devices. Admin cookies are essential for secure authentication; no analytics or advertising cookies are installed.",
+    "advertisingTitle": "Advertising measurement (Meta)",
+    "advertising": "We use the Meta pixel (Facebook and Instagram) to measure how well our ads perform: page views, estimate requests and clicks to WhatsApp. Meta may set cookies and process this data under its own privacy policy. You can manage your ad preferences in your Facebook or Instagram account settings, or block third-party cookies in your browser."
   },
   "errors": {
     "title": "Something went wrong.",
@@ -635,7 +637,7 @@
       },
       "price": {
         "question": "How is pricing determined?",
-        "answer": "AUDIT and OPTIMIZE are quoted individually. For COHOST in Marrakech, Casablanca and Tangier, the management commission is fixed at 20% per booking, or 20% of total bookings using the same basis. Your written proposal specifies the calculation basis, services and who pays other costs."
+        "answer": "AUDIT and OPTIMIZE are quoted individually. For COHOST, the commission is 20% per booking for full management in Casablanca and Meknes, and 15% for digital management in other cities. The result is the same per booking or on the monthly total. Your written proposal specifies the calculation basis, services and who pays other costs."
       },
       "guarantees": {
         "question": "Do you guarantee higher revenue or five-star reviews?",
@@ -651,7 +653,7 @@
       },
       "onSite": {
         "question": "Are cleaning, photography and on-site check-in included?",
-        "answer": "Tell us about your property to review its digital management and opportunities for improvement. Full on-site management in Meknes; local interventions arranged separately in other cities."
+        "answer": "Tell us about your property to review its digital management and opportunities for improvement. Full on-site management in Casablanca and Meknes; local interventions arranged separately in other cities."
       },
       "start": {
         "question": "What happens after I request an income estimate?",
@@ -708,8 +710,8 @@
   "offerPolicy": {
     "quoteLabel": "On request",
     "quoteDetail": "AUDIT and OPTIMIZE: a proposal tailored to your property, before you commit.",
-    "cohostLabel": "20% management commission",
-    "cohostDetail": "COHOST in Marrakech, Casablanca and Tangier: 20% per booking, or 20% of total bookings using the same calculation basis.",
+    "cohostLabel": "15–20% management commission",
+    "cohostDetail": "Full management in Casablanca and Meknes: 20% per booking. Digital management in other cities: 15%. Same result per booking or on the monthly total.",
     "scopeTitle": "A clear rate. A written scope.",
     "scopeDetail": "The commission covers the management and coordination agreed in your offer. Your proposal separates these fees from platform fees, taxes and cleaning, linen, photography, maintenance and insurance costs. Who pays these costs and the exact calculation basis are specified before you commit.",
     "teamEyebrow": "BY YOUR SIDE",

@@ -9,6 +9,7 @@ import { ReservationCalendar } from '@/components/sections/reservation-calendar'
 import { Workflow } from '@/components/sections/workflow';
 import { Revenue } from '@/components/sections/revenue';
 import { Plans } from '@/components/sections/plans';
+import { MoneyFlow } from '@/components/sections/money-flow';
 import { Faq } from '@/components/sections/faq';
 import { ApartmentDesign } from '@/components/sections/apartment-design';
 import { ServiceProof } from '@/components/sections/service-proof';
@@ -27,5 +28,5 @@ export default async function MarketingPage({ params }: { params: Promise<{ loca
   setRequestLocale(locale);
   const t = await getTranslations('revenue');
   const structuredData = homeStructuredData(locale);
-  return <main id="main-content" className="public-home"><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}/><Hero/><ApartmentDesign/><MarketStudy/><Revenue/><IncomeIntro/><ApartmentCare locale={locale}/><Destinations/><Plans locale={locale}/><Workflow/><ReservationCalendar locale={locale}/><ServiceProof locale={locale}/><Faq/><BlogPreview locale={locale}/><p className="brand-disclaimer container">{t('disclaimer')}</p></main>;
+  return <main id="main-content" className="public-home"><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}/><Hero/><ApartmentDesign/><MarketStudy/><Revenue/><IncomeIntro/><ApartmentCare locale={locale}/><Destinations/><MoneyFlow locale={locale}/><Plans locale={locale}/><Workflow/><ReservationCalendar locale={locale}/><ServiceProof locale={locale}/><Faq/><BlogPreview locale={locale}/><p className="brand-disclaimer container">{t('disclaimer')}</p></main>;
 }

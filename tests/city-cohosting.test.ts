@@ -31,9 +31,9 @@ describe('city cohosting', () => {
       expect(messages.estimate.placeholders.city).toBe(city.name);
       expect(messages.faq.items.onSite.answer).toBe(cityDescription(city.id, 'fr'));
     }
-    expect(new Set(cohostingCities.map(city => cityDescription(city.id, 'fr'))).size).toBe(3);
+    expect(new Set(cohostingCities.map(city => cityDescription(city.id, 'fr'))).size).toBe(cohostingCities.length);
   });
-  it('publishes all nine city routes with stable revision dates and reciprocal language alternatives', () => {
+  it('publishes every city route in every language with stable revision dates and reciprocal language alternatives', () => {
     for (const city of cohostingCities) {
       for (const locale of ['fr', 'en', 'ar']) {
         const entry = sitemap().find(entry => entry.url === `${sitemapOrigin(site.url)}/${locale}${city.path}`);

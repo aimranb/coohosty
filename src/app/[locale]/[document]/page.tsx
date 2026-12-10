@@ -13,7 +13,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ local
   if (!isLocale(locale) || !['legal', 'privacy'].includes(document)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations(document);
-  const sections = document === 'legal' ? ['publisher', 'company', 'hosting', 'content', 'brands'] : ['controller', 'data', 'purpose', 'providers', 'retention', 'storage'];
+  const sections = document === 'legal' ? ['publisher', 'company', 'hosting', 'content', 'brands'] : ['controller', 'data', 'purpose', 'providers', 'retention', 'storage', 'advertising'];
   const values = { email: site.email, phone: site.phone, retentionDays: site.company.privacyRetentionDays };
   return <main id="main-content" className="container legal-page"><h1>{t('title')}</h1><p>{t('intro')}</p>{sections.map(id => <section key={id}><h2>{t(`${id}Title`)}</h2>{document === 'legal' && id === 'company' && site.company.legalName ? <dl className="detail-list">{(['legalName', 'address', 'registrationNumber', 'taxIdentifier', 'dataProtectionRegistration'] as const).filter(key => site.company[key]).map(key => <div key={key} style={{ display: 'contents' }}><dt>{t(`companyFields.${key}`)}</dt><dd>{site.company[key]}</dd></div>)}</dl> : <p>{t(id, values)}</p>}</section>)}{document === 'legal' && <CityImageLicense locale={locale}/>}</main>;
 }

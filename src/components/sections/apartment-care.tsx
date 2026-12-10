@@ -28,7 +28,7 @@ const icons = [SprayCan, Wrench, KeyRound];
 export function ApartmentCare({ locale }: { locale: Locale }) {
   const t = content[locale];
   return <section className={`container section ${styles.care}`} id="apartment-care">
-    <Reveal className={styles.heading}><span className="eyebrow">{locale === 'fr' ? 'À MEKNÈS' : locale === 'en' ? 'IN MEKNES' : 'في مكناس'}</span><h2>{t.title}</h2><p>{t.intro} {serviceArea[locale].local}</p></Reveal>
+    <Reveal className={styles.heading}><span className="eyebrow">{locale === 'fr' ? 'À CASABLANCA ET MEKNÈS' : locale === 'en' ? 'IN CASABLANCA AND MEKNES' : 'في الدار البيضاء ومكناس'}</span><h2>{t.title}</h2><p>{t.intro} {serviceArea[locale].local}</p></Reveal>
     <div className={styles.grid}>{t.services.map((service, index) => {
       const Icon = icons[index];
       return <article key={photos[index]} className={styles.card}>

@@ -7,8 +7,8 @@ import { ArrowUpRight, Check, MapPin, KeyRound, MessagesSquare, House } from 'lu
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { isLocale, locales, site, type Locale } from '@/config/site';
-import { getCohostingCity, cityPageModified, type CityMarket } from '@/config/cohosting-cities';
-import { cohostingCopy, cityDescription, citySeoTitle, citySeoDescription } from '@/content/city-cohosting';
+import { getCohostingCity, cityPageModified, cityCommissionRate, type CityMarket } from '@/config/cohosting-cities';
+import { cityCopy, cityDescription, citySeoTitle, citySeoDescription } from '@/content/city-cohosting';
 import { EstimateBar } from '@/components/forms/estimate-bar';
 import { PlanButton } from '@/components/forms/plan-button';
 import { Reveal } from '@/components/ui/reveal';
@@ -39,7 +39,7 @@ export async function cityMetadata(market: CityMarket, params: CityPageProps['pa
 export async function CityCohostingPage({ market, params }: CityPageProps & { market: CityMarket }) {
   const locale = await resolveLocale(params);
   setRequestLocale(locale);
-  const city = getCohostingCity(market), name = city.names[locale], copy = cohostingCopy[locale];
+  const city = getCohostingCity(market), name = city.names[locale], copy = cityCopy(market, locale);
   const t = await getTranslations('plans');
   const url = `${site.url}/${locale}${city.path}`;
   const faq = [{ question: copy.faqRate, answer: `${copy.explanation} ${copy.terms}` }, { question: copy.faqServices, answer: `${copy.servicesIntro} ${groups.flatMap(group => group.features.map(feature => t(`features.${feature}`))).join(', ')}. ${copy.serviceScope}` }, { question: copy.faqExpenses, answer: copy.expenses }, { question: copy.faqStart, answer: copy.startAnswer }];
@@ -53,10 +53,10 @@ export async function CityCohostingPage({ market, params }: CityPageProps & { ma
   return <main id="main-content" className={styles.page} data-market={market}>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }}/>
     <section className={`container ${styles.hero}`}>
-      <div className={styles.heroCopy}><span className={styles.kicker}>{copy.eyebrow} · {name}</span><h1>{copy.title}<br/><span>{copy.accent}</span><span className={styles.heroCity}>{name}.</span></h1><p>{copy.intro}</p><div className={styles.heroActions}><PlanButton plan="COHOST" className="button">{copy.start}<ArrowUpRight size={17}/></PlanButton><a href="#services" className={styles.textLink}>{copy.discover}<ArrowUpRight size={16}/></a></div><a href="#commission" className={styles.heroRate}><strong>20 %</strong><span>{copy.rateLabel}</span><ArrowUpRight size={20}/></a></div>
+      <div className={styles.heroCopy}><span className={styles.kicker}>{copy.eyebrow} · {name}</span><h1>{copy.title}<br/><span>{copy.accent}</span><span className={styles.heroCity}>{name}.</span></h1><p>{copy.intro}</p><div className={styles.heroActions}><PlanButton plan="COHOST" className="button">{copy.start}<ArrowUpRight size={17}/></PlanButton><a href="#services" className={styles.textLink}>{copy.discover}<ArrowUpRight size={16}/></a></div><a href="#commission" className={styles.heroRate}><strong>{Math.round(cityCommissionRate(market) * 100)} %</strong><span>{copy.rateLabel}</span><ArrowUpRight size={20}/></a></div>
       <div className={styles.heroVisual}><Image unoptimized placeholder="blur" blurDataURL={imagePlaceholders[city.image]} src={city.image} alt={market === 'marrakech' ? copy.photo : name} fill preload sizes="(max-width: 760px) 89vw, 45vw" className={styles.heroImage}/><div className={styles.heroShade}/><span className={styles.photoLabel}><MapPin size={14}/>{name}</span><div className={styles.photoCaption}><span>COOHOSTY</span><p>{copy.localAccent}</p></div></div>
     </section>
-    <div className="container"><ServiceAreaNote locale={locale}/><CohostingCommission locale={locale}/></div>
+    <div className="container"><ServiceAreaNote locale={locale}/><CohostingCommission locale={locale} market={market}/></div>
     <section id="services" className={`container section ${styles.services}`}><Reveal className={styles.sectionHeading}><span className={styles.kicker}>COHOST · {name}</span><h2>{copy.services}</h2><p>{copy.servicesIntro}</p></Reveal><div className={styles.serviceGrid}>{groups.map((group, index) => <Reveal key={group.id} delay={index * 0.08} className={styles.serviceCard}><div className={styles.serviceTop}><group.icon size={24}/><span>0{index + 1}</span></div><h3>{t(`groups.${group.id}`)}</h3><ul>{group.features.map(feature => <li key={feature}><Check size={15}/><span>{['housekeeping', 'maintenance', 'linenToiletries'].includes(feature) ? serviceArea[locale].local : t(`features.${feature}`)}</span></li>)}</ul></Reveal>)}</div><p className={styles.terms}>{copy.serviceScope}</p></section>
     <section id="destinations" className={`container section ${styles.local}`}><Reveal className={styles.sectionHeading}><span className={styles.kicker}>{name}</span><h2>{copy.localTitle}<br/><span>{copy.localAccent}</span></h2><p>{cityDescription(market, locale)}</p></Reveal><div className={styles.areaChips} aria-label={copy.areaLabel}>{city.areas.map(area => <span key={area}><MapPin size={14}/>{area}</span>)}</div><p className={styles.terms}>{copy.localNote}</p>{market === 'marrakech' && <MarrakechMap locale={locale}/>}</section>
     <Workflow/><ReservationCalendar locale={locale}/><Revenue/><AboutCoohosty/><ServiceProof locale={locale}/>

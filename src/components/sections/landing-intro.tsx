@@ -1,14 +1,16 @@
 import { ArrowRight, MapPin, House, ChartNoAxesCombined, KeyRound } from 'lucide-react';
+import Link from 'next/link';
 import type { Locale } from '@/config/site';
+import { cohostingCities } from '@/config/cohosting-cities';
 import { Reveal } from '@/components/ui/reveal';
 import styles from './landing-intro.module.css';
 import { PlatformBackground } from './platform-background';
 import { LandingReviews } from './landing-reviews';
 
 const content = {
-  fr: { title: 'Votre logement.', accent: 'Notre attention.', intro: "Retrouvez du temps pour vous. Nous gérons vos annonces, tarifs, réservations et messages partout au Maroc.", for: 'À vos côtés pour', services: ['Analyser', 'Optimiser', 'Gérer'], action: 'Parlons de votre logement', cities: ['Marrakech', 'Casablanca', 'Tanger'], note: "Gestion digitale au Maroc. Gestion physique à Meknès." },
-  en: { title: 'Your property.', accent: 'Our attention.', intro: "Get your time back. We manage your listings, rates, bookings and messages across Morocco.", for: 'Here to help you', services: ['Review', 'Optimize', 'Manage'], action: 'Let’s talk about your property', cities: ['Marrakech', 'Casablanca', 'Tangier'], note: "Digital management across Morocco. On-site management in Meknes." },
-  ar: { title: 'عقارك.', accent: 'اهتمامنا.', intro: "استرجع وقتك وراحة بالك. ندير إعلاناتك وأسعارك وحجوزاتك ورسائلك في جميع أنحاء المغرب.", for: 'إلى جانبك من أجل', services: ['التحليل', 'التحسين', 'الإدارة'], action: 'لنتحدث عن عقارك', cities: ['مراكش', 'الدار البيضاء', 'طنجة'], note: "إدارة رقمية في المغرب. إدارة ميدانية في مكناس." },
+  fr: { title: 'Votre logement.', accent: 'Notre attention.', intro: "Retrouvez du temps pour vous. Nous gérons vos annonces, tarifs, réservations et messages partout au Maroc.", for: 'À vos côtés pour', services: ['Analyser', 'Optimiser', 'Gérer'], action: 'Parlons de votre logement', cities: ['Casablanca', 'Meknès', 'Fès', 'Rabat'], note: "Gestion digitale au Maroc. Gestion physique à Casablanca et Meknès." },
+  en: { title: 'Your property.', accent: 'Our attention.', intro: "Get your time back. We manage your listings, rates, bookings and messages across Morocco.", for: 'Here to help you', services: ['Review', 'Optimize', 'Manage'], action: 'Let’s talk about your property', cities: ['Casablanca', 'Meknes', 'Fez', 'Rabat'], note: "Digital management across Morocco. On-site management in Casablanca and Meknes." },
+  ar: { title: 'عقارك.', accent: 'اهتمامنا.', intro: "استرجع وقتك وراحة بالك. ندير إعلاناتك وأسعارك وحجوزاتك ورسائلك في جميع أنحاء المغرب.", for: 'إلى جانبك من أجل', services: ['التحليل', 'التحسين', 'الإدارة'], action: 'لنتحدث عن عقارك', cities: ['الدار البيضاء', 'مكناس', 'فاس', 'الرباط'], note: "إدارة رقمية في المغرب. إدارة ميدانية في الدار البيضاء ومكناس." },
 };
 
 export function LandingIntro({ locale }: { locale: Locale }) {
@@ -28,7 +30,7 @@ export function LandingIntro({ locale }: { locale: Locale }) {
         </Reveal>
         <Reveal delay={0.75} duration={1100}><a href="#estimate" className={styles.cta}>{copy.action}<ArrowRight size={23} aria-hidden="true"/></a></Reveal>
         <Reveal delay={1.0} duration={1100} className={styles.presence}>
-          <div className={styles.cities}>{copy.cities.map(city => <span key={city}><MapPin size={15} aria-hidden="true"/>{city}</span>)}</div>
+          <div className={styles.cities}>{copy.cities.map(city => { const page = cohostingCities.find(item => item.names[locale] === city); return page ? <Link key={city} href={`/${locale}${page.path}`}><MapPin size={15} aria-hidden="true"/>{city}</Link> : <span key={city}><MapPin size={15} aria-hidden="true"/>{city}</span>; })}</div>
           <p>{copy.note}</p>
         </Reveal>
         <Reveal delay={1.25} duration={1100}><LandingReviews locale={locale}/></Reveal>

@@ -78,7 +78,7 @@
     },
     "select": "Choisir une option",
     "bedrooms": "{count, plural, one {# chambre} other {# chambres}}",
-    "allMorocco": "Gestion digitale au Maroc. Gestion physique à Meknès.",
+    "allMorocco": "Gestion digitale au Maroc. Gestion physique à Casablanca et Meknès.",
     "next": "Continuer",
     "back": "Étape précédente",
     "submit": "Obtenir mon estimation",
@@ -321,7 +321,7 @@
     "idealFor": "Pensé pour",
     "deliverable": "Votre livrable",
     "viewScope": "Voir le détail des services",
-    "scopeNote": "Présentez-nous votre logement pour étudier sa gestion digitale et ses pistes d’amélioration. Gestion physique complète à Meknès ; interventions locales à organiser séparément dans les autres villes.",
+    "scopeNote": "Présentez-nous votre logement pour étudier sa gestion digitale et ses pistes d’amélioration. Gestion physique complète à Casablanca et Meknès ; interventions locales à organiser séparément dans les autres villes.",
     "help": "Vous hésitez ? Parlons de votre bien.",
     "comparison": "On définit ensemble ce que vous souhaitez déléguer, puis on choisit la formule qui vous convient.",
     "included": "Inclus",
@@ -476,7 +476,7 @@
     }
   },
   "footer": {
-    "description": "Gestion digitale au Maroc. Gestion physique à Meknès.",
+    "description": "Gestion digitale au Maroc. Gestion physique à Casablanca et Meknès.",
     "contact": "Parlons de votre appartement.",
     "legal": "Mentions légales",
     "privacy": "Confidentialité",
@@ -518,7 +518,9 @@
     "retentionTitle": "Conservation et droits",
     "retention": "La durée de conservation par défaut est de {retentionDays} jours après la dernière modification, sauf relation de service ou obligation légale justifiant une durée supérieure. Contactez-nous pour accéder, rectifier ou supprimer vos données, ou retirer votre consentement. L’exploitant doit examiner les exigences marocaines de protection des données et les formalités CNDP avant le lancement.",
     "storageTitle": "Stockage sur votre appareil",
-    "storage": "Lorsque vous utilisez le formulaire, un brouillon est conservé localement pour préserver votre progression. Il est effacé après l’envoi réussi ou via le bouton d’effacement. Évitez les appareils partagés. Les cookies administrateur servent uniquement à l’authentification ; aucun cookie publicitaire ou analytique n’est installé."
+    "storage": "Lorsque vous utilisez le formulaire, un brouillon est conservé localement pour préserver votre progression. Il est effacé après l’envoi réussi ou via le bouton d’effacement. Évitez les appareils partagés. Les cookies administrateur servent uniquement à l’authentification ; aucun cookie publicitaire ou analytique n’est installé.",
+    "advertisingTitle": "Mesure publicitaire (Meta)",
+    "advertising": "Nous utilisons le pixel Meta (Facebook et Instagram) pour mesurer l’efficacité de nos publicités : pages vues, demandes d’estimation et clics vers WhatsApp. Meta peut déposer des cookies et traiter ces données selon sa propre politique de confidentialité. Vous pouvez gérer vos préférences publicitaires dans les paramètres de votre compte Facebook ou Instagram, ou bloquer les cookies tiers dans votre navigateur."
   },
   "errors": {
     "title": "Un problème est survenu.",
@@ -635,7 +637,7 @@
       },
       "price": {
         "question": "Comment sont fixés les tarifs ?",
-        "answer": "AUDIT et OPTIMIZE sont sur devis. Pour COHOST à Marrakech, Casablanca et Tanger, la commission de gestion est fixée à 20 % par réservation, ou à 20 % de leur total sur la même base. La proposition écrite précise la base de calcul, les prestations et la prise en charge des autres frais."
+        "answer": "AUDIT et OPTIMIZE sont sur devis. Pour COHOST, la commission est de 20 % par réservation pour la gestion complète à Casablanca et Meknès, et de 15 % pour la gestion digitale dans les autres villes. Le calcul est le même par réservation ou sur le total du mois. La proposition écrite précise la base de calcul, les prestations et la prise en charge des autres frais."
       },
       "guarantees": {
         "question": "Garantissez-vous plus de revenus ou des avis cinq étoiles ?",
@@ -651,7 +653,7 @@
       },
       "onSite": {
         "question": "Le ménage, les photos et l’accueil sur place sont-ils inclus ?",
-        "answer": "Présentez-nous votre logement pour étudier sa gestion digitale et ses pistes d’amélioration. Gestion physique complète à Meknès ; interventions locales à organiser séparément dans les autres villes."
+        "answer": "Présentez-nous votre logement pour étudier sa gestion digitale et ses pistes d’amélioration. Gestion physique complète à Casablanca et Meknès ; interventions locales à organiser séparément dans les autres villes."
       },
       "start": {
         "question": "Que se passe-t-il après ma demande d’estimation ?",
@@ -708,8 +710,8 @@
   "offerPolicy": {
     "quoteLabel": "Sur devis",
     "quoteDetail": "AUDIT et OPTIMIZE : une proposition adaptée à votre bien, avant engagement.",
-    "cohostLabel": "20 % de commission",
-    "cohostDetail": "COHOST à Marrakech, Casablanca et Tanger : 20 % par réservation, ou 20 % du total des réservations sur la même base.",
+    "cohostLabel": "15 à 20 % de commission",
+    "cohostDetail": "Gestion complète à Casablanca et Meknès : 20 % par réservation. Gestion digitale dans les autres villes : 15 %. Même calcul par réservation ou sur le total du mois.",
     "scopeTitle": "Un taux clair. Un périmètre écrit.",
     "scopeDetail": "La commission rémunère la gestion et la coordination prévues dans votre offre. Votre proposition distingue ces honoraires des frais de plateforme, des taxes et des coûts de ménage, de linge, de photographie, de maintenance et d’assurance. Leur prise en charge et la base exacte de calcul sont précisées avant engagement.",
     "teamEyebrow": "À VOS CÔTÉS",

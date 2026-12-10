@@ -213,14 +213,14 @@ blogPosts.push(...additionalBlogPosts, ownerPillarPost, ...ownerClusterPosts, ..
 // Connect the existing guides without duplicating their search intent.
 const ownerScope = {
   id: 'perimetre-coohosty', title: 'Comment COOHOSTY vous accompagne au Maroc',
-  paragraphs: ['Nous proposons la gestion digitale des annonces, tarifs, réservations et messages dans tout le Maroc, selon la mission définie avec vous.', 'La gestion physique complète est proposée à Meknès. Dans les autres villes, le ménage, les clés et les interventions nécessitent une organisation locale définie séparément.'],
-  links: [{label:'Organiser la gestion de votre logement à distance',href:'/fr/blog/gerer-location-courte-duree-distance-maroc'}, {label:'La gestion physique à Meknès',href:'/fr/blog/conciergerie-airbnb-meknes'}],
+  paragraphs: ['Nous proposons la gestion digitale des annonces, tarifs, réservations et messages dans tout le Maroc, selon la mission définie avec vous.', 'La gestion physique complète est proposée à Casablanca et à Meknès. Dans les autres villes, le ménage, les clés et les interventions nécessitent une organisation locale définie séparément.'],
+  links: [{label:'Organiser la gestion de votre logement à distance',href:'/fr/blog/gerer-location-courte-duree-distance-maroc'}, {label:'La gestion physique à Casablanca',href:'/fr/blog/conciergerie-airbnb-casablanca'}],
 };
 for (const guide of blogPosts.filter(post => ![ownerPillarPost, ...ownerClusterPosts, ...ownerLocalPosts].includes(post))) {
   guide.sourcesReviewedAt = guide.modified;
   guide.modified = '2026-10-13';
   guide.sections.push({...ownerScope});
-  guide.takeaway += ' COOHOSTY propose la gestion digitale dans tout le Maroc et la gestion physique complète à Meknès.';
+  guide.takeaway += ' COOHOSTY propose la gestion digitale dans tout le Maroc et la gestion physique complète à Casablanca et à Meknès.';
   guide.related = [...new Set([...guide.related, 'location-courte-duree-maroc'])];
 }
 const conciergePillar = blogPosts.find(post => post.slug === 'conciergerie-airbnb-maroc')!;

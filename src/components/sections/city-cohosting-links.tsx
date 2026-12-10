@@ -11,7 +11,7 @@ export function CityCohostingLinks({ locale, active }: { locale: Locale; active?
   return (
     <section id="cohosting" className={styles.cityLinks} aria-label={copy.citiesTitle}>
       <Reveal className={styles.cityLinksHeading}>
-        <h2>{copy.citiesTitle}</h2><span>COHOST · 20 %</span>
+        <h2>{copy.citiesTitle}</h2><span>{copy.ratesShort}</span>
       </Reveal>
       <div className={styles.cityLinksGrid}>
         {cohostingCities.map((city, index) => (
