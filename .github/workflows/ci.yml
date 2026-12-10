@@ -29,7 +29,7 @@ jobs:
       - run: npm run test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- --reporter=list
+      - run: npm run test:e2e -- --reporter=list,github
       - name: Report browser failure details
         if: failure()
         run: |
