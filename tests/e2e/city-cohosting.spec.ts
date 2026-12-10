@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 test('city cohosting keeps the same services, transparent arithmetic and city on form continuation', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  for (const [city, name] of [['marrakech', 'Marrakech'], ['casablanca', 'Casablanca'], ['tanger', 'Tanger']]) {
+  // Full on-site management (Casablanca, Meknès) is 20%; digital management elsewhere is 15%.
+  for (const [city, name, onTenThousand, onFifteenHundred] of [['marrakech', 'Marrakech', '1.500', '225'], ['casablanca', 'Casablanca', '2.000', '300'], ['meknes', 'Meknès', '2.000', '300'], ['tanger', 'Tanger', '1.500', '225']]) {
     await page.goto(`/fr/services/conciergerie-${city}`, { waitUntil: "domcontentloaded" });
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.locator('main h1')).toContainText(name);
@@ -19,16 +20,16 @@ test('city cohosting keeps the same services, transparent arithmetic and city on
     await expect(questions.nth(1).locator('.faq-answer')).toBeVisible();
     const calculator = page.locator('[data-commission]');
     await calculator.scrollIntoViewIfNeeded();
-    await expect(calculator.locator('[data-commission-value]')).toContainText('2');
+    await expect(calculator.locator('[data-commission-value]')).toContainText(onTenThousand);
     const range = calculator.getByRole('slider');
     await range.focus();
     await range.press('Home');
     await range.press('ArrowRight');
     await expect(range).toHaveValue('1500');
-    await expect(calculator.locator('[data-commission-value]')).toContainText('300');
+    await expect(calculator.locator('[data-commission-value]')).toContainText(onFifteenHundred);
     await expect(calculator.locator('[data-balance-value]')).toContainText('1');
     await calculator.getByRole('button', { name: 'Le total du mois' }).click();
-    await expect(calculator.locator('[data-commission-value]')).toContainText('300');
+    await expect(calculator.locator('[data-commission-value]')).toContainText(onFifteenHundred);
     await expect(calculator.getByRole('button', { name: 'Le total du mois' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#estimate-city')).toHaveValue(name);
     await page.locator('#estimate-address').fill('Résidence test, appartement 4');
@@ -54,7 +55,7 @@ test('city pages support translated layouts and reduced motion', async ({ page }
     await page.locator('#commission').scrollIntoViewIfNeeded();
     expect(await page.locator('#commission').evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-    await expect(page.locator('#cohosting a')).toHaveCount(3);
+    await expect(page.locator('#cohosting a')).toHaveCount(6);
   }
 });
 
