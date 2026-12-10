@@ -5,7 +5,8 @@ test('city cohosting keeps the same services, transparent arithmetic and city on
   page.on('pageerror', error => errors.push(error.message));
   // Full on-site management (Casablanca, Meknès) is 20%; digital management elsewhere is 15%.
   for (const [city, name, onTenThousand, onFifteenHundred] of [['marrakech', 'Marrakech', '1.500', '225'], ['casablanca', 'Casablanca', '2.000', '300'], ['meknes', 'Meknès', '2.000', '300'], ['tanger', 'Tanger', '1.500', '225']]) {
-    await page.goto(`/fr/services/conciergerie-${city}`, { waitUntil: "domcontentloaded" });
+    // Wait until the page is interactive before clicking FAQ items.
+    await page.goto(`/fr/services/conciergerie-${city}`, { waitUntil: 'networkidle' });
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.locator('main h1')).toContainText(name);
     await expect(page.locator('#services li')).toHaveCount(12);

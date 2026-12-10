@@ -6,7 +6,7 @@ test('selected plan and property answers survive navigation and reload, and What
     submitted = true;
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, delivery: 'whatsapp_prepared', benchmark: null }) });
   });
-  await page.goto('/en');
+  await page.goto('/en', { waitUntil: 'networkidle' }); // wait until interactive so the plan choice is recorded
   await page.locator('[data-plan-card=COHOST] .package-cta').click();
   const bar = page.locator('#estimate');
   await bar.locator('.estimate-next').click();
