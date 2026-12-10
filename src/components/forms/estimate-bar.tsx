@@ -27,11 +27,16 @@ export function EstimateBar({ locale, emailEnabled, completion = false, initialP
   const [error, setError] = useState('');
   const [result, setResult] = useState<Result | null>(null);
   // A completed estimate request is a Lead for Meta ads.
-  useEffect(() => { if (result) trackMetaEvent('Lead', { content_name: 'estimate' }); }, [result]);
+  useEffect(() => {
+    if (!result) return;
+    trackMetaEvent('Lead', { content_name: 'estimate' });
+    // Bring the confirmation into view (on mobile it was hidden under the sticky header).
+    document.getElementById('estimate')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [result]);
   const heading = useRef<HTMLHeadingElement>(null);
   const locked = useRef(false);
   const previousPayload = useRef('');
-  const form = useForm<EstimateInput, unknown, EstimateData>({ resolver: zodResolver(estimateSchema), mode: 'onSubmit', reValidateMode: 'onSubmit', defaultValues: { plan: fixedCity ? 'COHOST' : 'AUDIT', type: 'apartment', bedrooms: '2', city: fixedCity ?? '', address: '', fullName: '', email: '', phone: '', channel: emailEnabled ? 'email' : 'whatsapp', consent: false, locale, honeypot: '', submissionKey: '', ...initialProperty, ...(fixedCity ? { city: fixedCity } : {}) } });
+  const form = useForm<EstimateInput, unknown, EstimateData>({ resolver: zodResolver(estimateSchema), mode: 'onSubmit', reValidateMode: 'onSubmit', defaultValues: { plan: 'COHOST', type: 'apartment', bedrooms: '2', city: fixedCity ?? '', address: '', fullName: '', email: '', phone: '', channel: emailEnabled ? 'email' : 'whatsapp', consent: false, locale, honeypot: '', submissionKey: '', ...initialProperty, ...(fixedCity ? { city: fixedCity } : {}) } });
   const { register, setValue, getValues, formState: { errors, isSubmitting } } = form;
   useEffect(() => {
     setValue('submissionKey', crypto.randomUUID());
@@ -88,16 +93,18 @@ export function EstimateBar({ locale, emailEnabled, completion = false, initialP
     return <label className={`estimate-field ${full ? 'estimate-full' : ''}`} htmlFor={`estimate-${name}`}><span>{t(`fields.${name}`)}</span><input id={`estimate-${name}`} {...register(name)} defaultValue={name === "city" ? fixedCity ?? initialProperty?.city : undefined} type={name === 'email' ? 'email' : name === 'phone' ? 'tel' : 'text'} readOnly={name === 'city' && Boolean(fixedCity)} autoComplete={autoComplete[name]} maxLength={name === 'address' ? 300 : name === 'email' ? 254 : name === 'phone' ? 24 : 120} list={name === 'city' && !fixedCity ? 'estimate-morocco-cities' : undefined} placeholder={t(`placeholders.${name}`)} aria-invalid={!!errors[name]} aria-describedby={errors[name] ? `estimate-${name}-error` : undefined}/>{fieldError(name)}</label>;
   }
   function whatsappUrl(data: EstimateData, benchmark?: Benchmark | null) {
-    const entries: [string, string][] = [
-      [{ fr: 'Offre', en: 'Plan', ar: 'الخطة' }[locale], data.plan],
-      [t('fields.fullName'), data.fullName], [t('fields.email'), data.email], [t('fields.phone'), data.phone || '—'],
-      [t('fields.type'), t(`options.${data.type}`)], [t('fields.bedrooms'), data.bedrooms],
-      [t('fields.city'), `${data.city}, Morocco`], [t('fields.address'), data.address],
-      [t('fields.objective'), t(`options.${data.objective}`)], [t('fields.duration'), t(`options.${data.duration}`)], [t('fields.ready'), t(`options.${data.ready}`)],
+    // Short, readable labels grouped by topic (the form's long questions read badly in a chat message).
+    const label = (key: string) => t(`whatsappLabels.${key}`);
+    const line = (key: string, value: string) => `• ${label(key)} : ${value}`;
+    const sections = [
+      [`*${label('property')}*`, line('plan', data.plan), line('type', t(`options.${data.type}`)), line('bedrooms', data.bedrooms), line('city', `${data.city}, ${label('country')}`), line('address', data.address)],
+      [`*${label('project')}*`, line('objective', t(`options.${data.objective}`)), line('duration', t(`options.${data.duration}`)), line('ready', t(`options.${data.ready}`))],
+      [`*${label('contact')}*`, line('fullName', data.fullName), line('email', data.email), ...(data.phone ? [line('phone', data.phone)] : [])],
     ];
-    const revenue = benchmark ? `\n${t('benchmark')}: ${money(benchmark.lower)} – ${money(benchmark.upper)} / ${t('month')} (PriceLabs)` : '';
-    return `${site.whatsapp}?text=${encodeURIComponent(`${t('whatsappIntro')}\n\n${entries.map(([key, value]) => `${key}: ${value}`).join('\n')}${revenue}`)}`;
+    const revenue = benchmark ? `\n\n${t('benchmark')} : ${money(benchmark.lower)} – ${money(benchmark.upper)} / ${t('month')} (PriceLabs)` : '';
+    return `${site.whatsapp}?text=${encodeURIComponent(`${t('whatsappIntro')}\n\n${sections.map(section => section.join('\n')).join('\n\n')}${revenue}`)}`;
   }
+
   function money(value: number) { return new Intl.NumberFormat(locale === 'ar' ? 'ar-MA' : locale === 'fr' ? 'fr-MA' : 'en-GB', { numberingSystem:'latn',  style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value); }
   async function submit(data: EstimateData) {
     if (locked.current) return;
