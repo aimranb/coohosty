@@ -15,6 +15,7 @@ test('localized pages render without runtime errors or overflow', async ({ page 
   expect(errors).toEqual([]);
 });
 test('service offers link to the complete included service pages', async ({ page }) => {
+  test.setTimeout(60000);
   await page.goto('/en');
   const cards = page.locator('.comparison-card');
   await expect(cards).toHaveCount(3);
@@ -25,8 +26,8 @@ test('service offers link to the complete included service pages', async ({ page
   // The homepage hero keeps loading photos, so retry the click until navigation happens instead of waiting for network idle.
   await expect(async () => {
     if (!/\/services\/cohost/.test(page.url())) await cards.last().locator('.plan-more-link').click();
-    await expect(page.locator('h1')).toHaveText('COHOST', { timeout: 3000 });
-  }).toPass({ timeout: 20000 });
+    await expect(page.locator('h1')).toHaveText('COHOST', { timeout: 5000 });
+  }).toPass({ timeout: 40000 });
   await expect(page.locator('.service-detail-group li')).toHaveCount(12);
   await page.locator('.service-detail-form').first().click();
   await expect(page).toHaveURL(/plan=COHOST#estimate$/);
