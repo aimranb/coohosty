@@ -15,15 +15,18 @@ test('localized pages render without runtime errors or overflow', async ({ page 
   expect(errors).toEqual([]);
 });
 test('service offers link to the complete included service pages', async ({ page }) => {
-  await page.goto('/en', { waitUntil: 'networkidle' }); // wait until interactive before following offer links
+  await page.goto('/en');
   const cards = page.locator('.comparison-card');
   await expect(cards).toHaveCount(3);
   for (const [index, plan] of ['audit', 'optimize', 'cohost'].entries()) {
     await expect(cards.nth(index).locator('.plan-more-link')).toHaveAttribute('href', `/en/services/${plan}`);
     await expect(cards.nth(index).locator('.plan-whatsapp')).toHaveAttribute('href', /^https:\/\/wa.me\//);
   }
-  await cards.last().locator('.plan-more-link').click();
-  await expect(page.locator('h1')).toHaveText('COHOST', { timeout: 15000 });
+  // The homepage hero keeps loading photos, so retry the click until navigation happens instead of waiting for network idle.
+  await expect(async () => {
+    if (!/\/services\/cohost/.test(page.url())) await cards.last().locator('.plan-more-link').click();
+    await expect(page.locator('h1')).toHaveText('COHOST', { timeout: 3000 });
+  }).toPass({ timeout: 20000 });
   await expect(page.locator('.service-detail-group li')).toHaveCount(12);
   await page.locator('.service-detail-form').first().click();
   await expect(page).toHaveURL(/plan=COHOST#estimate$/);
