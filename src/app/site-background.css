@@ -36,7 +36,7 @@ body{background:#fff}
 .public-site .reservation-section .reservation-calendar .reservation-booking[data-channel="Airbnb"]{background:#c43c4b;color:white}
 .public-site .reservation-section .reservation-calendar .reservation-booking[data-channel="Booking.com"]{background:#003b95;color:white}
 .public-site .reservation-section .reservation-calendar .reservation-booking[data-channel="Vrbo"]{background:#3454b4;color:white}
-.reservation-booking[data-channel] .reservation-avatar{color:#222}
+.reservation-booking[data-channel] .reservation-avatar{color:#1f2a2e}
 .reservation-booking[data-channel] .reservation-booking-copy{display:flex;flex-direction:column;gap:1px;min-width:0}
 .reservation-booking[data-channel] .reservation-booking-platform{font-size:8px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:1}
 .reservation-channel-legend{display:flex;flex-wrap:wrap;gap:8px 16px;padding-top:13px;font-size:10px}

@@ -1,38 +1,38 @@
-.scene{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:30px;align-items:stretch;margin-top:35px;--accent:#ff852b}
+.scene{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:30px;align-items:stretch;margin-top:35px;--accent:#c8553d}
 .mapPanel{min-width:0;background:#fcfaf8;border:1px solid #e6ddd6;border-radius:24px;overflow:hidden;display:flex;flex-direction:column}
 .mapTop{display:flex;align-items:center;justify-content:space-between;padding:22px 24px;gap:12px}
 .mapTop>span{display:flex;align-items:center;gap:10px;font-size:12px;color:#62605d;line-height:1.6}
-.statusDot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px #ff852b14;flex-shrink:0}
+.statusDot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px #c8553d14;flex-shrink:0}
 .motionButton{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid #ded4cb;background:white;color:#555;flex-shrink:0}
-.motionButton:hover{border-color:var(--accent);color:#ff852b}
+.motionButton:hover{border-color:var(--accent);color:#c8553d}
 .mapCanvas{position:relative;width:100%;aspect-ratio:640/620;direction:ltr;margin-top:-20px}
 .mapSvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .route{stroke:#d9bda5;transition:stroke .6s}
 .activeRoute{stroke:var(--accent)}
 .routeSignal{stroke:var(--accent);stroke-dasharray:12 88;animation:map-signal 4.4s linear infinite;opacity:0}
 .activeRoute .routeSignal{opacity:.8}
-.pinRing{fill:#ff852b0d;stroke:#ff852b33;transform-box:fill-box;transform-origin:center;opacity:.5}
+.pinRing{fill:#c8553d0d;stroke:#c8553d33;transform-box:fill-box;transform-origin:center;opacity:.5}
 .activeRoute .pinRing{animation:map-pin 2.2s ease-out infinite}
 .radar,.radarInner{transform-origin:286px 247px;animation:map-radar 5s ease-out infinite;opacity:0}
 .radarInner{animation-delay:2.5s}
 .mapLabel{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);border:1px solid #e3d8ce;border-radius:8px;padding:9px 11px;background:#fff;color:#333;display:flex;align-items:center;gap:9px;white-space:nowrap;font-size:13px;font-weight:500;box-shadow:0 4px 12px #34201505;transition:background .4s,color .4s,border-color .4s,box-shadow .4s;z-index:2;direction:inherit}
-.mapLabel:hover{border-color:var(--accent);box-shadow:0 4px 18px #ff852b1c}
+.mapLabel:hover{border-color:var(--accent);box-shadow:0 4px 18px #c8553d1c}
 .labelDot{width:4px;height:4px;border-radius:50%;background:#b6a08e}
-.selectedLabel{background:#111;color:white;border-color:#111;box-shadow:0 5px 22px #1111111c}
-.selectedLabel .labelDot{background:var(--accent);box-shadow:0 0 0 3px #ff852b29}
+.selectedLabel{background:#1f2a2e;color:white;border-color:#1f2a2e;box-shadow:0 5px 22px #1f2a2e1c}
+.selectedLabel .labelDot{background:var(--accent);box-shadow:0 0 0 3px #c8553d29}
 .ocean{font-size:10px;letter-spacing:4px;fill:#aa9b90;font-family:inherit}
 .compass text{font-size:10px;fill:#8b7a6d}
 .mapBottom{display:flex;align-items:center;gap:9px;font-size:11px;color:#7b7067;padding:16px 24px 22px;margin-top:auto;line-height:1.5}
-.mapBottom svg{color:#ff852b;flex-shrink:0}
-.mapCount{margin-inline-start:auto;color:#ff852b;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:1px}
+.mapBottom svg{color:#c8553d;flex-shrink:0}
+.mapCount{margin-inline-start:auto;color:#c8553d;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:1px}
 .cityPanel{min-width:0;display:flex;flex-direction:column;gap:22px;padding-block-end:204.6px}
-.photo{position:relative;flex:1;min-height:320px;border-radius:24px;overflow:hidden;background:#111;isolation:isolate}
+.photo{position:relative;flex:1;min-height:320px;border-radius:24px;overflow:hidden;background:#1f2a2e;isolation:isolate}
 .photoLayer{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;z-index:-2}
 .activePhoto{opacity:1}
 .photoLayer img{object-fit:cover;transform:scale(1.025)}
 .activePhoto img{animation:city-image-drift 8.8s ease-out both}
-.photoShade{position:absolute;inset:0;background:linear-gradient(180deg,#11111128 0%,transparent 40%,#111111d9 100%);z-index:-1}
-.photoTag{position:absolute;top:25px;inset-inline-start:25px;display:flex;gap:8px;align-items:center;color:white;background:#11111126;backdrop-filter:blur(12px);border:1px solid #ffffff55;padding:9px 13px;border-radius:20px;font-size:12px}
+.photoShade{position:absolute;inset:0;background:linear-gradient(180deg,#1f2a2e28 0%,transparent 40%,#1f2a2ed9 100%);z-index:-1}
+.photoTag{position:absolute;top:25px;inset-inline-start:25px;display:flex;gap:8px;align-items:center;color:white;background:#1f2a2e26;backdrop-filter:blur(12px);border:1px solid #ffffff55;padding:9px 13px;border-radius:20px;font-size:12px}
 .photoCaption{position:absolute;inset-inline:28px;bottom:32px;color:white}
 .photoCaption h3{font-size:clamp(27px,3vw,39px);letter-spacing:-1px;font-weight:500;line-height:1.2;margin:0 0 9px}
 .photoCaption p{font-size:14px;line-height:1.7;color:#ffffffe3;margin:0}
@@ -42,9 +42,9 @@
 .cityChoices button:hover{border-color:var(--accent)}
 .cityChoices button svg{margin-inline-start:auto;flex-shrink:0;color:#a59487}
 .cityNumber{font-size:10px;color:#a18d7d;font-variant-numeric:tabular-nums}
-.cityChoices .selectedCity{background:#fff4ea;border-color:#ff852b88;color:#a74700}
-.selectedCity svg,.selectedCity .cityNumber{color:#ff852b}
-.cityCta{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500;line-height:1.6;padding:8px 3px;color:#a74700}
+.cityChoices .selectedCity{background:#fff4ea;border-color:#c8553d88;color:#a8432e}
+.selectedCity svg,.selectedCity .cityNumber{color:#c8553d}
+.cityCta{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500;line-height:1.6;padding:8px 3px;color:#a8432e}
 .cityCta:hover{text-decoration:underline}
 .scene[data-running=false] *{animation-play-state:paused!important}
 .scene[data-reduced=true] .routeSignal,.scene[data-reduced=true] .radar,.scene[data-reduced=true] .radarInner{display:none}

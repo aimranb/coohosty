@@ -73,14 +73,14 @@ export function AnalysisNetwork({ tools, children, locale }: { tools: ReactNode;
 
   return <div ref={root} className={`analysis-network ${styles.stage}`} data-running={running} data-reduced={reduced} role="group" aria-label={copy.network}>
     <svg className="analysis-network-wires" viewBox={`0 0 ${geometry.width} ${geometry.height}`} aria-hidden="true">
-      <defs><linearGradient id="market-input-glow"><stop stopColor="#ffb674"/><stop offset="1" stopColor="#ff852b"/></linearGradient><linearGradient id="market-output-glow"><stop stopColor="#ff852b"/><stop offset="1" stopColor="#ffc58d"/></linearGradient></defs>
+      <defs><linearGradient id="market-input-glow"><stop stopColor="#d98a6c"/><stop offset="1" stopColor="#c8553d"/></linearGradient><linearGradient id="market-output-glow"><stop stopColor="#c8553d"/><stop offset="1" stopColor="#ffc58d"/></linearGradient></defs>
       {geometry.connections.map(connection => <g key={connection.id} className={`analysis-connection ${connection.kind}`} style={{ '--launch-delay': `${connection.kind === 'input' ? connection.index * .24 : 2.1 + connection.index * .28}s` } as CSSProperties}>
         <path className="analysis-wire" d={connection.path} fill="none"/>
         <path className="analysis-beam" d={connection.path} fill="none" pathLength="100" style={{stroke:`url(#market-${connection.kind}-glow)`}}/>
         <g className="analysis-projectile" style={{ offsetPath: `path("${connection.path}")` }}>
           <path className="analysis-projectile-trail" d="M-20 0 H-5"/>
           <path className="analysis-projectile-arrow" d="M-7 -4 L0 0 L-7 4"/>
-          <circle r="2" fill="#ff7415"/>
+          <circle r="2" fill="#c8553d"/>
         </g>
       </g>)}
     </svg>

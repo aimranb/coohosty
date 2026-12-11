@@ -47,7 +47,7 @@ export function Eyes({ className = '' }: { className?: string }) {
     <ellipse cx="52" cy="19" rx="14" ry="17" stroke="currentColor" strokeWidth="2"/>
     <circle className="pupil" style={pupilStyle} cx="24" cy="20" r="5" fill="currentColor"/>
     <circle className="pupil" style={pupilStyle} cx="54" cy="20" r="5" fill="currentColor"/>
-    <path d="M28 34q9 5 18 0" stroke="#c9a96e" strokeWidth="1.5" strokeLinecap="round"/>
+    <path d="M28 34q9 5 18 0" stroke="#c8553d" strokeWidth="1.5" strokeLinecap="round"/>
   </svg>;
 }
 export function Logo({ href = '/fr', light = false, centered = false }: { href?: string; light?: boolean; centered?: boolean }) {

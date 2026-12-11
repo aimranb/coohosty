@@ -55,16 +55,16 @@ export function CityNetwork({ cities, locale }: { cities: CitySlide[]; locale: L
       <div className={styles.mapCanvas}>
         <svg viewBox="0 0 640 620" className={styles.mapSvg} aria-hidden="true">
           <defs>
-            <linearGradient id={`${id}-land`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff8f2"/><stop offset="1" stopColor="#f3e5da"/></linearGradient>
-            <pattern id={`${id}-grid`} width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0 H0 V32" fill="none" stroke="#111" strokeOpacity=".035"/></pattern>
+            <linearGradient id={`${id}-land`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fbf6ef"/><stop offset="1" stopColor="#f3e5da"/></linearGradient>
+            <pattern id={`${id}-grid`} width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0 H0 V32" fill="none" stroke="#1f2a2e" strokeOpacity=".035"/></pattern>
             <clipPath id={`${id}-clip`}><path d={silhouette}/></clipPath>
           </defs>
           <rect width="640" height="620" fill={`url(#${id}-grid)`}/>
           <path d={silhouette} fill={`url(#${id}-land)`} stroke="#cfb7a4" strokeWidth="1.4"/>
           <g clipPath={`url(#${id}-clip)`}>
             <path d="M128 482 Q298 308 548 203 M144 535 Q299 366 527 280 M212 538 Q320 429 449 357" fill="none" stroke="#bfa58f" strokeOpacity=".25" strokeWidth="1"/>
-            <circle className={styles.radar} cx="286" cy="247" r="210" fill="none" stroke="#ff7415" strokeWidth="1"/>
-            <circle className={styles.radarInner} cx="286" cy="247" r="135" fill="none" stroke="#ff7415" strokeWidth="1"/>
+            <circle className={styles.radar} cx="286" cy="247" r="210" fill="none" stroke="#c8553d" strokeWidth="1"/>
+            <circle className={styles.radarInner} cx="286" cy="247" r="135" fill="none" stroke="#c8553d" strokeWidth="1"/>
           </g>
           {cities.map((item, index) => {
             const point = positions[item.id];
@@ -73,7 +73,7 @@ export function CityNetwork({ cities, locale }: { cities: CitySlide[]; locale: L
               {item.id !== 'casablanca' && <><path d={path} fill="none" strokeWidth="1.5"/><path className={styles.routeSignal} d={path} fill="none" strokeWidth="3" pathLength="100"/></>}
               <path d={`M${point.x} ${point.y} L${point.lx} ${point.ly}`} fill="none" stroke="#b5a293" strokeWidth="1"/>
               <circle className={styles.pinRing} cx={point.x} cy={point.y} r="17"/>
-              <circle cx={point.x} cy={point.y} r="6" fill={index === active ? '#ff7415' : '#111'} stroke="white" strokeWidth="3"/>
+              <circle cx={point.x} cy={point.y} r="6" fill={index === active ? '#c8553d' : '#1f2a2e'} stroke="white" strokeWidth="3"/>
             </g>;
           })}
           <text x="87" y="354" transform="rotate(-54 87 354)" className={styles.ocean}>ATLANTIQUE</text>
