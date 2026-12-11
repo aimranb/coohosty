@@ -40,7 +40,7 @@ export function IncomeMotion({ children }: { children: React.ReactNode }) {
       started = true;
       animate('.income-intro-copy > .eyebrow, .income-intro-copy > h2, .income-intro-cta', [{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], 0, 160, 800, false);
       animate('.income-phone', [{ opacity: 0, translate: '0 36px' }, { opacity: 1, translate: '0 0' }], 320, 420, 1100, false);
-      animate('.income-stars svg', [{ opacity: .18, scale: '.65', fill: 'transparent' }, { opacity: 1, scale: '1', fill: '#c8553d' }], 1200, 95, 650);
+      animate('.income-stars svg', [{ opacity: .18, scale: '.65', fill: 'transparent' }, { opacity: 1, scale: '1', fill: '#ff7415' }], 1200, 95, 650);
       animate('.income-mini-guest', [{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], 2450);
       animate('.income-mini-task', [{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], 2850);
       animate('.income-chart > span', [{ transform: 'scaleY(0)', opacity: .2 }, { transform: 'scaleY(1)', opacity: 1 }], 1900, 110, 1200);

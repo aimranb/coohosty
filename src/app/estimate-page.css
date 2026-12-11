@@ -2,7 +2,7 @@
 .estimate-completion-page{max-width:720px;min-height:65vh;padding-block:38px 64px;background:white}
 .estimate-home-link{display:inline-flex;align-items:center;gap:9px;padding:12px 0;margin-bottom:18px;font-size:13px;color:#666}
 .estimate-completion-card{animation:estimate-page-enter .45s cubic-bezier(.22,1,.36,1) both}
-.estimate-completion-card .estimate-bar{width:100%;max-width:none;padding:32px;border:1px solid #e6e6e6;border-radius:20px;background:white;box-shadow:0 12px 40px #1f2a2e05}
+.estimate-completion-card .estimate-bar{width:100%;max-width:none;padding:32px;border:1px solid #e6e6e6;border-radius:20px;background:white;box-shadow:0 12px 40px #11111105}
 .estimate-completion-card .estimate-bar h2{font-size:28px;line-height:1.25}
 .estimate-completion-card .estimate-intro{font-size:14px;line-height:1.7}
 .estimate-completion-card .estimate-heading{font-size:11px}.estimate-completion-card .estimate-progress{font-size:12px;gap:16px}

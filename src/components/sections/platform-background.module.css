@@ -12,7 +12,7 @@
 .stars svg{width:22px;height:22px;fill:#ffc06c;color:#e9a54e;stroke-width:1.2;animation:shimmer 4s ease-in-out infinite}
 .spark{position:absolute;color:#e8aa72;opacity:.5;font-size:22px;animation:shimmer 5s ease-in-out infinite}
 .sparkOne{top:42%;left:9%}.sparkTwo{top:52%;right:8%;font-size:14px;animation-delay:-2s}
-.pause{position:absolute;right:18px;bottom:15px;z-index:2;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid #e6d8c6;background:#fff9;color:#6b5f55;cursor:pointer}
+.pause{position:absolute;right:18px;bottom:15px;z-index:2;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid #e5dbcf;background:#fff9;color:#66615a;cursor:pointer}
 .pause:hover{color:#006ce4;border-color:#006ce4}.pause:focus-visible{outline:2px solid #006ce4;outline-offset:4px}
 .scene[data-running=false] *{animation-play-state:paused}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
