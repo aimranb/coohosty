@@ -245,3 +245,9 @@ body{background:#fff;color:#111}::selection{background:#ff852b;color:white}
  .reservation-detail .reservation-channel{font-size:9px;inset-inline-end:12px;padding-inline:4px}.reservation-detail .reservation-detail-label{max-width:calc(100% - 65px)}
  .revenue-grid{grid-template-columns:1fr}.income-phone{height:260px}.income-phone-performance{height:290px}
 }
+
+/* Simplified estimate form: privacy notice replaces the consent checkbox. */
+.estimate-notice{margin:0;font-size:9px;line-height:1.65;color:#111111a6}.estimate-notice .estimate-privacy{margin-top:0;font-size:inherit}
+@media (max-width:760px){.estimate-notice{font-size:12px}}
+/* Hide the floating WhatsApp button while the owner types in the form, so it never covers a field. */
+body:has(#estimate:focus-within) .floating-whatsapp{opacity:0;pointer-events:none}

@@ -32,36 +32,38 @@
     "customerText": "Your property details have been received. Our team will review them and follow up with you about your income estimate.",
     "eyebrow": "YOUR AIRBNB POTENTIAL",
     "title": "Get your free income estimate",
-    "subtitle": "Tell us about your property. We take care of the analysis.",
+    "subtitle": "4 questions about your property, then we reply on WhatsApp.",
     "progress": "Estimate progress",
     "steps": {
-      "property": "Property",
+      "property": "Your property",
       "plans": "Your plans",
-      "contact": "Contact"
+      "contact": "Your details"
     },
     "fields": {
       "type": "Property type",
       "bedrooms": "Bedrooms",
       "city": "City in Morocco",
-      "address": "Property address",
+      "address": "Neighbourhood",
       "objective": "What is your main goal with COOHOSTY?",
       "duration": "How long do you plan to short-let your property for?",
       "ready": "When would you be ready to start?",
-      "fullName": "Your full name",
-      "email": "Your email",
-      "phone": "Phone / WhatsApp (optional)",
+      "fullName": "Your first name",
+      "email": "Email (optional)",
+      "phone": "Your WhatsApp number",
       "channel": "How would you like to send your request?"
     },
     "placeholders": {
       "city": "Any Moroccan city",
-      "address": "Street, building, neighbourhood",
-      "fullName": "Your name",
+      "address": "e.g. Maarif, Agdal, Medina",
+      "fullName": "First name",
       "email": "you@example.com",
-      "phone": "+212 …"
+      "phone": "+212 6 …"
     },
     "options": {
       "apartment": "Apartment",
+      "studio": "Studio",
       "villa": "Villa",
+      "riad": "Riad or house",
       "revenue": "Earn more from my property",
       "time": "Save time and delegate hosting",
       "remote": "Manage my property from abroad",
@@ -81,7 +83,7 @@
     "allMorocco": "Digital management across Morocco. On-site management in Casablanca and Meknes.",
     "next": "Continue",
     "back": "Previous step",
-    "submit": "Get my estimate",
+    "submit": "Get my estimate on WhatsApp",
     "sending": "Preparing your request…",
     "footer": "Free estimate · No commitment",
     "emailOption": "Email",
@@ -101,11 +103,11 @@
       "type": "Property",
       "bedrooms": "Bedrooms",
       "city": "City",
-      "address": "Address",
+      "address": "Neighbourhood",
       "objective": "Goal",
       "duration": "Rental period",
       "ready": "Start",
-      "fullName": "Name",
+      "fullName": "First name",
       "email": "Email",
       "phone": "Phone",
       "property": "My property",
@@ -122,7 +124,8 @@
     "grossNote": "Average month from annual 25th–75th percentile gross revenue. Fees, costs and taxes excluded. Seasonality, availability and property type need personal review; earnings are not guaranteed.",
     "personalReview": "Your property deserves a tailored estimate",
     "personalReviewText": "We will review comparable rentals in {city}, your property type and availability to prepare your income range.",
-    "month": "month"
+    "month": "month",
+    "notice": "By sending, you agree that COOHOSTY may use this information to prepare your estimate and contact you."
   },
   "admin": {
     "title": "Overview",

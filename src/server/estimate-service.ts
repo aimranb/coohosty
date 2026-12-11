@@ -18,9 +18,9 @@ export async function storeEstimate(data: EstimateData, benchmark: RevenueBenchm
     `${t.fields.type}: ${t.options[data.type]}`,
     `${t.fields.bedrooms}: ${data.bedrooms}`,
     `${t.fields.city}: ${data.city}`, `${t.fields.address}: ${data.address}`,
-    `${t.fields.objective}: ${t.options[data.objective]}`,
-    `${t.fields.duration}: ${t.options[data.duration]}`,
-    `${t.fields.ready}: ${t.options[data.ready]}`,
+    ...(data.objective ? [`${t.fields.objective}: ${t.options[data.objective]}`] : []),
+    ...(data.duration ? [`${t.fields.duration}: ${t.options[data.duration]}`] : []),
+    ...(data.ready ? [`${t.fields.ready}: ${t.options[data.ready]}`] : []),
     `${t.fields.channel}: ${data.channel === 'email' ? 'Email' : 'WhatsApp'}`,
     ...(benchmark ? [`PriceLabs location/bedroom benchmark: EUR ${benchmark.lower}-${benchmark.upper}/month (annual P25-P75 divided by 12; gross bookings, not net profit). ${benchmark.listings} listings. Retrieved: ${benchmark.retrievedAt}.`] : ['Income estimate: personal review required; no verified automatic range available.']),
   ].join('\n');
@@ -28,8 +28,9 @@ export async function storeEstimate(data: EstimateData, benchmark: RevenueBenchm
     return await db.auditRequest.create({ data: {
       submissionKey: data.submissionKey, payloadHash, source: 'hero-estimate',
       fullName: data.fullName, email: data.email, phone: data.phone, country: 'Morocco', plan: data.plan, locale: data.locale,
-      authorization: 'unknown', objective: data.objective, availability: t.options[data.ready], comments, consent: data.consent,
-      emails: { create: [{ kind: 'internal' }, { kind: 'customer' }] },
+      authorization: 'unknown', objective: data.objective ?? 'unspecified', availability: data.ready ? t.options[data.ready] : 'unspecified', comments, consent: data.consent,
+      // The owner gets an email only when they asked for one; the internal notification is always queued.
+      emails: { create: data.channel === 'email' && data.email ? [{ kind: 'internal' }, { kind: 'customer' }] : [{ kind: 'internal' }] },
     } });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {

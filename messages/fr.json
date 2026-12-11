@@ -31,37 +31,39 @@
   "estimate": {
     "customerText": "Les informations de votre logement ont été reçues. Notre équipe les étudiera et vous contactera pour votre estimation de revenus.",
     "eyebrow": "VOTRE POTENTIEL AIRBNB",
-    "title": "Réservez votre estimation gratuite",
-    "subtitle": "Parlez-nous de votre logement. Nous préparons votre analyse.",
+    "title": "Recevez votre estimation gratuite",
+    "subtitle": "4 questions sur votre logement, puis nous vous répondons sur WhatsApp.",
     "progress": "Étapes de l’estimation",
     "steps": {
-      "property": "Votre bien",
+      "property": "Votre logement",
       "plans": "Votre projet",
-      "contact": "Contact"
+      "contact": "Vos coordonnées"
     },
     "fields": {
       "type": "Type de logement",
       "bedrooms": "Chambres",
       "city": "Ville au Maroc",
-      "address": "Adresse du logement",
+      "address": "Quartier",
       "objective": "Quel est votre objectif principal avec COOHOSTY ?",
       "duration": "Pour combien de temps souhaitez-vous louer en courte durée ?",
       "ready": "Quand seriez-vous prêt à commencer ?",
-      "fullName": "Votre nom complet",
-      "email": "Votre email",
-      "phone": "Téléphone / WhatsApp (facultatif)",
+      "fullName": "Votre prénom",
+      "email": "Email (facultatif)",
+      "phone": "Votre numéro WhatsApp",
       "channel": "Comment souhaitez-vous envoyer votre demande ?"
     },
     "placeholders": {
       "city": "Toutes les villes du Maroc",
-      "address": "Rue, immeuble, quartier",
-      "fullName": "Votre nom",
+      "address": "Ex. Maarif, Agdal, Médina",
+      "fullName": "Prénom",
       "email": "vous@exemple.com",
-      "phone": "+212 …"
+      "phone": "+212 6 …"
     },
     "options": {
       "apartment": "Appartement",
+      "studio": "Studio",
       "villa": "Villa",
+      "riad": "Riad ou maison",
       "revenue": "Augmenter les revenus de mon bien",
       "time": "Gagner du temps et déléguer",
       "remote": "Gérer mon bien depuis l’étranger",
@@ -81,7 +83,7 @@
     "allMorocco": "Gestion digitale au Maroc. Gestion physique à Casablanca et Meknès.",
     "next": "Continuer",
     "back": "Étape précédente",
-    "submit": "Obtenir mon estimation",
+    "submit": "Recevoir mon estimation sur WhatsApp",
     "sending": "Préparation de votre demande…",
     "footer": "Estimation gratuite · Sans engagement",
     "emailOption": "Email",
@@ -101,11 +103,11 @@
       "type": "Logement",
       "bedrooms": "Chambres",
       "city": "Ville",
-      "address": "Adresse",
+      "address": "Quartier",
       "objective": "Objectif",
       "duration": "Durée de location",
       "ready": "Démarrage",
-      "fullName": "Nom",
+      "fullName": "Prénom",
       "email": "Email",
       "phone": "Téléphone",
       "property": "Mon logement",
@@ -122,7 +124,8 @@
     "grossNote": "Moyenne mensuelle des revenus annuels bruts, du 25e au 75e percentile. Frais, charges et impôts exclus. Saisonnalité, disponibilité et type de bien à étudier ; revenus non garantis.",
     "personalReview": "Votre bien mérite une estimation personnalisée",
     "personalReviewText": "Nous étudierons les locations comparables à {city}, votre type de bien et vos disponibilités pour préparer votre fourchette de revenus.",
-    "month": "mois"
+    "month": "mois",
+    "notice": "En envoyant, vous acceptez que COOHOSTY utilise ces informations pour préparer votre estimation et vous contacter."
   },
   "admin": {
     "title": "Vue d’ensemble",

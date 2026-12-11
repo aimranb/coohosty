@@ -36,9 +36,9 @@ test('city cohosting keeps the same services, transparent arithmetic and city on
     await page.locator('#estimate-address').fill('Résidence test, appartement 4');
     await page.locator('#estimate button.estimate-next').click();
     await expect(page).toHaveURL(new RegExp(`/fr/estimate\\?market=${city}$`));
-    await expect(page.locator('#estimate-objective')).toBeVisible();
+    await expect(page.locator('#estimate-fullName')).toBeVisible();
     await page.reload();
-    await expect(page.locator('#estimate-objective')).toBeVisible();
+    await expect(page.locator('#estimate-fullName')).toBeVisible();
     const property = await page.evaluate(market => JSON.parse(sessionStorage.getItem(`coohosty-estimate-property-fr-${market}`)!), city);
     expect(property.city).toBe(name);
     expect(property.plan).toBe('COHOST');
@@ -71,7 +71,7 @@ test('switching city through site links updates the form and its continuation', 
     await page.locator('#estimate-address').fill(`Adresse ${name}`);
     await page.locator('#estimate .estimate-next').click();
     await expect(page).toHaveURL(new RegExp(`/fr/estimate\\?market=${city}$`));
-    await expect(page.locator('#estimate-objective')).toBeVisible();
+    await expect(page.locator('#estimate-fullName')).toBeVisible();
     await page.locator('.estimate-home-link').click();
     await expect(page.locator('#estimate-city')).toHaveValue(name);
   }

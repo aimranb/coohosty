@@ -4,12 +4,12 @@ import { trackMetaEvent } from '@/components/analytics/meta-pixel';
 import { useForm, type FieldError } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { ArrowRight, ArrowLeft, Check, House, LoaderCircle, Mail } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Check, House, LoaderCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { site, type Locale } from '@/config/site';
 import { cohostingCities, type CohostingCity } from '@/config/cohosting-cities';
-import { estimateSchema, estimateSteps, estimateTypes, estimateBedrooms, estimateGoals, estimateDurations, estimateStarts, type EstimateInput, type EstimateData } from '@/validations/estimate';
+import { estimateSchema, estimateSteps, estimateTypes, estimateBedrooms, type EstimateInput, type EstimateData } from '@/validations/estimate';
 import { Turnstile } from './turnstile';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 
@@ -19,7 +19,8 @@ const cities = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Agadir', 'Fès', 
 
 type PropertyDetails = Pick<EstimateInput, 'type' | 'bedrooms' | 'city' | 'address' | 'plan'>;
 
-export function EstimateBar({ locale, emailEnabled, completion = false, initialProperty, fixedCity }: { locale: Locale; emailEnabled: boolean; completion?: boolean; initialProperty?: PropertyDetails; fixedCity?: CohostingCity['name'] }) {
+// emailEnabled is still passed by pages but the form now always answers on WhatsApp.
+export function EstimateBar({ locale, completion = false, initialProperty, fixedCity }: { locale: Locale; emailEnabled?: boolean; completion?: boolean; initialProperty?: PropertyDetails; fixedCity?: CohostingCity['name'] }) {
   const router = useRouter();
   const t = useTranslations('estimate');
   const validation = useTranslations('form.validation');
@@ -36,7 +37,7 @@ export function EstimateBar({ locale, emailEnabled, completion = false, initialP
   const heading = useRef<HTMLHeadingElement>(null);
   const locked = useRef(false);
   const previousPayload = useRef('');
-  const form = useForm<EstimateInput, unknown, EstimateData>({ resolver: zodResolver(estimateSchema), mode: 'onSubmit', reValidateMode: 'onSubmit', defaultValues: { plan: 'COHOST', type: 'apartment', bedrooms: '2', city: fixedCity ?? '', address: '', fullName: '', email: '', phone: '', channel: emailEnabled ? 'email' : 'whatsapp', consent: false, locale, honeypot: '', submissionKey: '', ...initialProperty, ...(fixedCity ? { city: fixedCity } : {}) } });
+  const form = useForm<EstimateInput, unknown, EstimateData>({ resolver: zodResolver(estimateSchema), mode: 'onSubmit', reValidateMode: 'onSubmit', defaultValues: { plan: 'COHOST', type: 'apartment', bedrooms: '2', city: fixedCity ?? '', address: '', fullName: '', email: '', phone: '', channel: 'whatsapp', consent: true, locale, honeypot: '', submissionKey: '', ...initialProperty, ...(fixedCity ? { city: fixedCity } : {}) } });
   const { register, setValue, getValues, formState: { errors, isSubmitting } } = form;
   useEffect(() => {
     setValue('submissionKey', crypto.randomUUID());
@@ -98,14 +99,20 @@ export function EstimateBar({ locale, emailEnabled, completion = false, initialP
     const line = (key: string, value: string) => `• ${label(key)} : ${value}`;
     const sections = [
       [`*${label('property')}*`, line('plan', data.plan), line('type', t(`options.${data.type}`)), line('bedrooms', data.bedrooms), line('city', `${data.city}, ${label('country')}`), line('address', data.address)],
-      [`*${label('project')}*`, line('objective', t(`options.${data.objective}`)), line('duration', t(`options.${data.duration}`)), line('ready', t(`options.${data.ready}`))],
-      [`*${label('contact')}*`, line('fullName', data.fullName), line('email', data.email), ...(data.phone ? [line('phone', data.phone)] : [])],
-    ];
+      [`*${label('project')}*`, ...(data.objective ? [line('objective', t(`options.${data.objective}`))] : []), ...(data.duration ? [line('duration', t(`options.${data.duration}`))] : []), ...(data.ready ? [line('ready', t(`options.${data.ready}`))] : [])],
+      [`*${label('contact')}*`, line('fullName', data.fullName), line('phone', data.phone), ...(data.email ? [line('email', data.email)] : [])],
+    ].filter(section => section.length > 1);
     const revenue = benchmark ? `\n\n${t('benchmark')} : ${money(benchmark.lower)} – ${money(benchmark.upper)} / ${t('month')} (PriceLabs)` : '';
     return `${site.whatsapp}?text=${encodeURIComponent(`${t('whatsappIntro')}\n\n${sections.map(section => section.join('\n')).join('\n\n')}${revenue}`)}`;
   }
 
   function money(value: number) { return new Intl.NumberFormat(locale === 'ar' ? 'ar-MA' : locale === 'fr' ? 'fr-MA' : 'en-GB', { numberingSystem:'latn',  style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value); }
+  // One click: show the confirmation (fallback button) and open WhatsApp with the message ready.
+  function showWhatsApp(data: EstimateData, benchmark?: Benchmark | null) {
+    setResult({ channel: 'whatsapp', data, benchmark });
+    const url = whatsappUrl(data, benchmark);
+    window.setTimeout(() => window.location.assign(url), 500); // lets the Meta Lead event leave first
+  }
   async function submit(data: EstimateData) {
     if (locked.current) return;
     locked.current = true; setError('');
@@ -118,7 +125,7 @@ export function EstimateBar({ locale, emailEnabled, completion = false, initialP
       const response = await fetch('/api/estimate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
       const body = await response.json();
       if (!response.ok) {
-        if (data.channel === 'whatsapp') { setResult({ channel: 'whatsapp', data }); return; }
+        if (data.channel === 'whatsapp') { showWhatsApp(data); return; }
         if (body.fields) {
           for (const [name, message] of Object.entries(body.fields)) if (name in data) form.setError(name as keyof EstimateInput, { type: 'server', message: String(message) });
           const invalidStep = estimateSteps.findIndex(fields => fields.some(name => body.fields[name]));
@@ -126,9 +133,10 @@ export function EstimateBar({ locale, emailEnabled, completion = false, initialP
         }
         setError(t(body.error === 'rate' ? 'rateError' : body.error === 'email_unavailable' ? 'emailUnavailable' : 'error')); return;
       }
-      setResult({ channel: data.channel, data, benchmark: body.benchmark, delivery: body.delivery });
+      if (data.channel === 'whatsapp') showWhatsApp(data, body.benchmark);
+      else setResult({ channel: data.channel, data, benchmark: body.benchmark, delivery: body.delivery });
     } catch {
-      if (data.channel === 'whatsapp') setResult({ channel: 'whatsapp', data });
+      if (data.channel === 'whatsapp') showWhatsApp(data);
       else setError(t('error'));
     } finally { locked.current = false; }
   }
@@ -140,18 +148,17 @@ export function EstimateBar({ locale, emailEnabled, completion = false, initialP
     <button className="estimate-edit" onClick={() => { setResult(null); setStep(0); }}>{t('edit')}</button>
   </div>;
 
-  return <form id="estimate" className="estimate-bar" noValidate onSubmit={event => { event.preventDefault(); if (step < 2) void next(); else void form.handleSubmit(submit)(event); }} aria-label={t('title')}>
-    <div className="estimate-heading"><span><House size={15}/>{t('eyebrow')}</span><b>{step + 1}/3</b></div>
-    <h2 ref={heading} tabIndex={-1}>{t('title')}</h2><p className="estimate-intro">{t('subtitle')}</p>
-    <ol className="estimate-progress" aria-label={t('progress')}>{['property', 'plans', 'contact'].map((name, index) => <li key={name} className={index <= step ? 'is-active' : ''} aria-current={index === step ? 'step' : undefined}><span>{index < step ? <Check size={10}/> : index + 1}</span>{t(`steps.${name}`)}</li>)}</ol>
+  return <form id="estimate" className="estimate-bar" noValidate onSubmit={event => { event.preventDefault(); if (step < estimateSteps.length - 1) void next(); else void form.handleSubmit(submit)(event); }} aria-label={t('title')}>
+    <div className="estimate-heading"><span><House size={15}/>{t('eyebrow')}</span><b>{step + 1}/{estimateSteps.length}</b></div>
+    <h2 ref={heading} tabIndex={-1}>{t('title')}</h2>{step === 0 && <p className="estimate-intro">{t('subtitle')}</p>}
+    <ol className="estimate-progress" aria-label={t('progress')}>{['property', 'contact'].map((name, index) => <li key={name} className={index <= step ? 'is-active' : ''} aria-current={index === step ? 'step' : undefined}><span>{index < step ? <Check size={10}/> : index + 1}</span>{t(`steps.${name}`)}</li>)}</ol>
     <div className="estimate-fields estimate-step-fields" key={step}>
       {step === 0 && <>{select('type', estimateTypes)}{select('bedrooms', estimateBedrooms)}{input('city')}{input('address')}<datalist id="estimate-morocco-cities">{(fixedCity ? [fixedCity] : cities).map(city => <option key={city} value={city}/>)}</datalist><small className="estimate-full estimate-location-note">{t('allMorocco')}</small></>}
-      {step === 1 && <>{select('objective', estimateGoals, true)}{select('duration', estimateDurations, true)}{select('ready', estimateStarts, true)}</>}
-      {step === 2 && <>{input('fullName', true)}{input('email')}{input('phone')}<fieldset className="estimate-full estimate-channel"><legend>{t('fields.channel')}</legend>{(['email', 'whatsapp'] as const).map(channel => <label key={channel}><input type="radio" value={channel} disabled={channel === 'email' && !emailEnabled} {...register('channel')}/>{channel === 'email' ? <Mail size={15}/> : <WhatsAppIcon width={15} height={15}/>}<span>{channel === 'email' ? t('emailOption') : 'WhatsApp'}</span></label>)}</fieldset><div className="estimate-full"><label className="estimate-consent"><input type="checkbox" {...register('consent')} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? 'estimate-consent-error' : undefined}/><span>{t('consent')}</span></label>{fieldError('consent')}<Link className="estimate-privacy" href={`/${locale}/privacy`} target="_blank" rel="noopener noreferrer">{t('privacy')}</Link></div><Turnstile onToken={onToken}/></>}
+      {step === 1 && <>{input('fullName', true)}{input('phone')}{input('email')}<p className="estimate-full estimate-notice">{t('notice')} <Link className="estimate-privacy" href={`/${locale}/privacy`} target="_blank" rel="noopener noreferrer">{t('privacy')}</Link></p><Turnstile onToken={onToken}/></>}
     </div>
     <div className="estimate-honeypot" aria-hidden="true"><label htmlFor="estimate-company">Company</label><input id="estimate-company" tabIndex={-1} autoComplete="off" {...register('honeypot')}/></div>
     {error && <p className="estimate-submit-error" role="alert">{error}</p>}
-    <div className="estimate-actions">{step > 0 && <button type="button" className="estimate-back" disabled={isSubmitting} onClick={() => showStep(step - 1)} aria-label={t('back')}><ArrowLeft size={16}/></button>}<button className="estimate-next" type="submit" disabled={isSubmitting}>{isSubmitting ? <><LoaderCircle className="estimate-spinner" size={16}/>{t('sending')}</> : <>{t(step < 2 ? 'next' : 'submit')}<ArrowRight size={16}/></>}</button></div>
+    <div className="estimate-actions">{step > 0 && <button type="button" className="estimate-back" disabled={isSubmitting} onClick={() => showStep(step - 1)} aria-label={t('back')}><ArrowLeft size={16}/></button>}<button className="estimate-next" type="submit" disabled={isSubmitting}>{isSubmitting ? <><LoaderCircle className="estimate-spinner" size={16}/>{t('sending')}</> : <>{t(step < estimateSteps.length - 1 ? 'next' : 'submit')}{step < estimateSteps.length - 1 ? <ArrowRight size={16}/> : <WhatsAppIcon width={16} height={16}/>}</>}</button></div>
     <div className="estimate-footer">{t('footer')}</div>
   </form>;
 }

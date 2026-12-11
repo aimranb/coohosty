@@ -17,13 +17,16 @@ export async function POST(request: Request) {
     try { raw = await readJson(request, 12000); } catch { return NextResponse.json({ error: 'invalid' }, { status: 400 }); }
     const parsed = estimateSchema.safeParse(raw);
     if (!parsed.success) return NextResponse.json({ error: 'validation', fields: Object.fromEntries(parsed.error.issues.map(issue => [String(issue.path[0]), issue.message])) }, { status: 422 });
-    if (parsed.data.channel === 'email' && (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM)) return NextResponse.json({ error: 'email_unavailable' }, { status: 503 });
-    if (parsed.data.channel === 'whatsapp' && !process.env.PRICELABS_REVENUE_API_KEY) return NextResponse.json({ ok: true, delivery: 'whatsapp_prepared', benchmark: null });
+    if (parsed.data.channel === 'email' && (!parsed.data.email || !process.env.RESEND_API_KEY || !process.env.EMAIL_FROM)) return NextResponse.json({ error: 'email_unavailable' }, { status: 503 });
     if (!await rateLimit(`estimate:${requestIp(request)}`, 5, 3600)) return NextResponse.json({ error: 'rate' }, { status: 429, headers: { 'Retry-After': '3600' } });
     if (!await verifyTurnstile(parsed.data.turnstileToken)) return NextResponse.json({ error: 'verification' }, { status: 400 });
-    const benchmark = await revenueBenchmark(parsed.data);
-    if (parsed.data.channel === 'whatsapp') return NextResponse.json({ ok: true, delivery: 'whatsapp_prepared', benchmark });
+    const benchmark = process.env.PRICELABS_REVENUE_API_KEY ? await revenueBenchmark(parsed.data) : null;
+    // Every request, including WhatsApp ones, is saved so it appears in the admin.
     const result = await storeEstimate(parsed.data, benchmark);
+    if (parsed.data.channel === 'whatsapp') {
+      try { await deliverEmails(result.id); } catch { console.error('Estimate notification remains in the email outbox'); }
+      return NextResponse.json({ ok: true, delivery: 'whatsapp_prepared', benchmark }, { status: 201 });
+    }
     let delivery = 'queued';
     try {
       await deliverEmails(result.id);
