@@ -4,7 +4,7 @@ import { EstimateBar } from '@/components/forms/estimate-bar';
 import { isLocale } from '@/config/site';
 import { LandingIntro } from './landing-intro';
 
-export async function Hero({ market, withIntro = true }: { market?: 'marrakech'; withIntro?: boolean } = {}) {
+export async function Hero({ market }: { market?: 'marrakech' } = {}) {
   const t = await getTranslations('hero');
   const estimateTitle = await getTranslations('estimate');
   const showcase = await getTranslations('showcase');
@@ -18,7 +18,7 @@ export async function Hero({ market, withIntro = true }: { market?: 'marrakech';
   ];
   const requestedLocale = await getLocale();
   const locale = isLocale(requestedLocale) ? requestedLocale : 'fr';
-  return <>{!market && withIntro && <LandingIntro locale={locale}/>}<div className="hero-surface">
+  return <>{!market && <LandingIntro locale={locale}/>}<div className="hero-surface">
     <section className="hero container">
       {market && <h1 className="sr-only">{estimateTitle('title')}</h1>}
       <div className="hero-copy">

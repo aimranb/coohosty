@@ -19,8 +19,3 @@
 @media(max-width:760px){.intro{padding:65px 20px 60px;background-size:40px 40px}.inner h1{font-size:clamp(38px,8.6vw,56px);letter-spacing:-1.6px}.description{margin-top:28px;font-size:17px}.services{gap:14px;font-size:13px}.services>span:first-child{width:100%;justify-content:center}.services svg{width:18px;height:18px}.cta{min-height:64px;font-size:16px;border-radius:18px;padding:18px 23px;gap:16px;margin-top:30px}.presence{margin-top:35px}.cities{gap:7px}.cities>span{font-size:12px;padding:9px 11px}}
 @media(prefers-reduced-motion:reduce){.cta,.cta svg{transition:none}.cta:hover{transform:none}.cta:hover svg{transform:none}:global([dir=rtl]) .cta:hover svg{transform:rotate(180deg)}}
 @media(max-width:760px){.intro{padding-top:116px;padding-bottom:90px}}
-.titleAccent{color:#c8553d}
-.intro .description{font-weight:500;font-size:clamp(17px,1.7vw,21px);color:#3d4649;max-width:720px}
-.services{gap:12px 22px;color:#1f2a2e;font-weight:600}.services svg{color:#2e6f5e}
-@media(max-width:760px){.services{flex-direction:column;gap:10px;font-size:15px}.services>span:first-child{width:auto}}
-:global([dir=rtl]) .titleAccent{white-space:normal}

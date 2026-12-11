@@ -12,7 +12,7 @@ export const site = {
   social: { instagram: '', linkedin: '' },
   company: { legalName: '', registrationNumber: '', taxIdentifier: '', dataProtectionRegistration: '', address: '', privacyRetentionDays: 365 },
   seo: { defaultLocale: 'fr', socialImage: '/opengraph-image', twitterCard: 'summary_large_image' } as const,
-  navigation: ['how-it-works', 'services', 'plans', 'contact'] as const,
+  navigation: ['services', 'revenue', 'plans', 'contact'] as const,
   images: { hero: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1800&q=85' },
   prices: { AUDIT: { fr: 'Sur devis', en: 'On request', ar: 'حسب الطلب' }, OPTIMIZE: { fr: 'Sur devis', en: 'On request', ar: 'حسب الطلب' }, COHOST: { fr: 'Sur devis', en: 'On request', ar: 'حسب الطلب' } },
   planInfo: [
