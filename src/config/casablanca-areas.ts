@@ -8,7 +8,7 @@
 // tel qu'affiché pour chaque quartier dont la page indique qu'il fait partie du marché Casablanca. Les autres quartiers
 // ne sont pas visibles sans abonnement.
 
-export type AreaSource = { name: string; period: string; cityAnnualRevenue: number; currency: 'MAD' | 'USD'; revenueLabel: string; url: string };
+export type AreaSource = { name: string; period: string; cityAnnualRevenue: number; cityAdr: number; currency: 'MAD' | 'USD'; revenueLabel: string; url: string };
 export type CasablancaArea = {
   id: string; name: string; source: 'airroi' | 'airbtics';
   listings: number; annualRevenue: number; adr: number; occupancy: number;
@@ -16,8 +16,8 @@ export type CasablancaArea = {
 };
 
 export const areaSources: Record<CasablancaArea['source'], AreaSource> = {
-  airroi: { name: 'AirROI', period: 'nov. 2025 – oct. 2026', cityAnnualRevenue: 63010, currency: 'MAD', revenueLabel: 'Revenu moyen / an', url: 'https://www.airroi.com/airbnb-data/morocco/casablanca-settat/casablanca' },
-  airbtics: { name: 'Airbtics', period: '12 mois jusqu’à oct. 2026', cityAnnualRevenue: 11500, currency: 'USD', revenueLabel: 'Revenu typique / an', url: 'https://app.airbtics.com/airbnb-data/0/0/casablanca,%20maroc' },
+  airroi: { name: 'AirROI', period: 'nov. 2025 – oct. 2026', cityAnnualRevenue: 63010, cityAdr: 754, currency: 'MAD', revenueLabel: 'Revenu moyen / an', url: 'https://www.airroi.com/airbnb-data/morocco/casablanca-settat/casablanca' },
+  airbtics: { name: 'Airbtics', period: '12 mois jusqu’à oct. 2026', cityAnnualRevenue: 11500, cityAdr: 64, currency: 'USD', revenueLabel: 'Revenu typique / an', url: 'https://app.airbtics.com/airbnb-data/0/0/casablanca,%20maroc' },
 };
 
 // Airbtics : chiffres en dollars, tels qu'affichés (Casablanca entière : 11,5 k$, 48 %, 64 $, 4 725 annonces).
@@ -43,6 +43,8 @@ export const casablancaAreas: CasablancaArea[] = [
 ];
 
 export const areaIndex = (area: CasablancaArea) => area.annualRevenue / areaSources[area.source].cityAnnualRevenue;
+/** Prix moyen par nuit du secteur comparé à celui de Casablanca, dans la même source. */
+export const areaAdrFactor = (area: CasablancaArea) => area.adr / areaSources[area.source].cityAdr;
 
 const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-']/g, ' ').replace(/\s+/g, ' ').trim();
 

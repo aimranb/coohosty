@@ -4,7 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { cityBaselines, comparableScenarios, estimatorCities, marketScenarios, ownerKeeps, pricelabsScenarios, type Comparable, type EstimatorCity } from '@/lib/estimator';
 import type { RequestPrefill } from '@/lib/estimate-prefill';
-import { areaIndex, areaSources, casablancaAreas, suggestArea } from '@/config/casablanca-areas';
+import { areaAdrFactor, areaIndex, areaSources, casablancaAreas, suggestArea } from '@/config/casablanca-areas';
+import { defaultPricing, listingCriteria, monthlyProjection, pricingPlan, scoreListing, SEASONALITY_SOURCE, suggestedBasePrice, type Level, type ListingAnswers, type PricingSettings } from '@/lib/audit-tools';
 import styles from './estimator.module.css';
 
 type Benchmark = { lower: number; upper: number; currency: string; listings: number; retrievedAt: string };
@@ -13,6 +14,7 @@ type State = {
   owner: string; phone: string; date: string; city: EstimatorCity; address: string; type: string; bedrooms: number; standing: number; adjustment: number;
   situation: 'empty' | 'long' | 'str'; current: number; commission: number; airbnbFee: number; charges: number; eurRate: number;
   wins: number[]; comparables: Comparable[]; plan: Plan; note: string; area: string;
+  listing: ListingAnswers; pricing: Partial<PricingSettings>;
 };
 
 const WINS = ['Photos professionnelles', 'Titre et description réécrits en français et en anglais', 'Prix ajustés chaque jour selon la demande', 'Serrure à code pour arrivée autonome', 'Wi-Fi rapide et espace de travail', 'Literie et linge de qualité hôtelière', 'Climatisation ou chauffage', 'Durée minimale de séjour adaptée', 'Guide d’accueil et règlement intérieur'];
@@ -24,7 +26,7 @@ const PLANS: Record<Plan, [string, string]> = {
 const STORAGE = 'coohosty-admin-estimator';
 const SOURCE_IDS = ['airbtics', 'airroi'] as const;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const initial = (): State => ({ owner: '', phone: '', date: today(), city: 'Casablanca', address: '', type: 'Appartement', bedrooms: 2, standing: 0, adjustment: 0, situation: 'empty', current: 0, commission: 20, airbnbFee: 3, charges: 600, eurRate: 10.8, wins: [0, 1, 2], comparables: [], plan: 'COHOST', note: '', area: '' });
+const initial = (): State => ({ owner: '', phone: '', date: today(), city: 'Casablanca', address: '', type: 'Appartement', bedrooms: 2, standing: 0, adjustment: 0, situation: 'empty', current: 0, commission: 20, airbnbFee: 3, charges: 600, eurRate: 10.8, wins: [0, 1, 2], comparables: [], plan: 'COHOST', note: '', area: '', listing: {}, pricing: {} });
 const mad = (value: number) => `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(value))} MAD`;
 const bedroomLabel = (n: number) => (n === 0 ? 'studio' : n >= 4 ? `${n} chambres` : n === 1 ? '1 chambre' : `${n} chambres`);
 
@@ -51,6 +53,18 @@ export function Estimator({ pricelabs, request }: { pricelabs: boolean; request?
   const areaAdjustment = useMemo(() => (area ? { name: area.name, index: areaIndex(area), source: areaSources[area.source].name, period: area.period ?? areaSources[area.source].period } : null), [area]);
   const scenarios = useMemo(() => (benchmark ? pricelabsScenarios(benchmark, rate) : comparableScenarios(s.comparables, s.adjustment) ?? marketScenarios(s.city, s.bedrooms, s.adjustment, areaAdjustment)), [benchmark, rate, s.comparables, s.adjustment, s.city, s.bedrooms, areaAdjustment]);
   const keep = ownerKeeps(scenarios.mid, s.airbnbFee, s.commission, s.charges);
+  const isCasablanca = s.city === 'Casablanca';
+  const validComparables = s.comparables.filter(item => item.nightly > 0 && item.occupancy > 0 && item.occupancy <= 100);
+  const comparablesNightly = validComparables.length >= 3 ? validComparables.reduce((sum, item) => sum + item.nightly, 0) / validComparables.length : null;
+  const suggestedBase = isCasablanca || comparablesNightly
+    ? suggestedBasePrice(s.bedrooms, s.adjustment, comparablesNightly, area ? areaAdrFactor(area) : 1)
+    : (cityBaselines[s.city].adr ?? 0) * (1 + s.adjustment / 100);
+  const pricingSettings: PricingSettings = { ...defaultPricing(suggestedBase), ...s.pricing };
+  const prices = pricingPlan(pricingSettings);
+  const months = monthlyProjection(scenarios.mid);
+  const listingScore = scoreListing(s.listing);
+  const showScore = s.situation === 'str' && listingScore.score !== null;
+  const setPricing = (key: keyof PricingSettings, value: string) => update(p => { const next = { ...p.pricing }; if (value === '') delete next[key]; else next[key] = Number(value); return { ...p, pricing: next }; });
   const title = `${s.type}, ${bedroomLabel(s.bedrooms)}${s.address ? ` à ${s.address}` : ''}, ${s.city}`;
   const years = [{ label: 'Prudent', value: scenarios.low * 12 }, { label: 'Moyen', value: scenarios.mid * 12, tone: 'dark' }, { label: benchmark ? 'Haut' : 'Optimisé', value: scenarios.high * 12, tone: 'accent' }, ...(s.situation === 'long' && s.current ? [{ label: 'Location à l’année', value: s.current * 12 }] : [])];
   const maxYear = Math.max(...years.map(year => year.value), 1);
@@ -83,6 +97,17 @@ export function Estimator({ pricelabs, request }: { pricelabs: boolean; request?
     setBusy(false);
   }
 
+  // Le navigateur propose le titre de la page comme nom du fichier PDF.
+  function downloadPdf() {
+    const previous = document.title;
+    const name = (s.owner.trim() || title).replace(/[^\p{L}\p{N} _-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+    document.title = `Estimation COOHOSTY - ${name}${s.date ? ` - ${s.date}` : ''}`;
+    const restore = () => { document.title = previous; window.removeEventListener('afterprint', restore); };
+    window.addEventListener('afterprint', restore);
+    setStatus('Dans la fenêtre qui s’ouvre, choisissez « Enregistrer au format PDF » comme destination, puis « Enregistrer ».');
+    window.print();
+  }
+
   async function copySummary() {
     const text = `Bonjour ${s.owner}, voici l’estimation COOHOSTY pour votre ${title.toLowerCase()} :\n• Revenus estimés : ${mad(scenarios.low)} à ${mad(scenarios.high)} par mois (moyen ${mad(scenarios.mid)})\n• Ce que vous gardez (moyen) : environ ${mad(keep.keeps)} par mois après frais Airbnb, commission de ${s.commission} % et charges\n• Commission uniquement sur les réservations, période d’essai de 3 mois\nJe vous envoie l’audit complet en PDF. On en parle quand vous voulez ?`;
     try { await navigator.clipboard.writeText(text); setStatus('Résumé copié : collez-le dans WhatsApp.'); } catch { setStatus('Copie impossible dans ce navigateur.'); }
@@ -96,7 +121,7 @@ export function Estimator({ pricelabs, request }: { pricelabs: boolean; request?
 
   return <div className={styles.page}>
     <div className={`admin-heading ${styles.noPrint}`}><div><h1>Estimateur de revenus</h1><p>Remplissez la fiche pendant le rendez-vous. L’audit se met à jour à droite.</p></div>
-      <div className={styles.actions}>{request && <button type="button" className="button" disabled={busy} onClick={saveToRequest}>Enregistrer dans la demande</button>}<button type="button" className={request ? 'button button-outline' : 'button'} onClick={() => window.print()}>Enregistrer l’audit en PDF</button><button type="button" className="button button-outline" onClick={copySummary}>Copier le résumé WhatsApp</button><button type="button" className="button button-outline" onClick={() => { setS(request ? fromRequest(request) : initial()); setBenchmark(null); setStatus(''); }}>{request ? 'Repartir de la demande' : 'Nouvel audit'}</button><button type="button" className="button button-outline" onClick={restore}>Reprendre le dernier audit</button></div></div>
+      <div className={styles.actions}>{request && <button type="button" className="button" disabled={busy} onClick={saveToRequest}>Enregistrer dans la demande</button>}<button type="button" className={request ? 'button button-outline' : 'button'} onClick={downloadPdf}>Télécharger le PDF</button><button type="button" className="button button-outline" onClick={copySummary}>Copier le résumé WhatsApp</button><button type="button" className="button button-outline" onClick={() => { setS(request ? fromRequest(request) : initial()); setBenchmark(null); setStatus(''); }}>{request ? 'Repartir de la demande' : 'Nouvel audit'}</button><button type="button" className="button button-outline" onClick={restore}>Reprendre le dernier audit</button></div></div>
     {request && <div className={`${styles.request} ${styles.noPrint}`}><p>Demande de <strong>{request.owner}</strong>{request.cityLabel ? ` · ${request.cityLabel}` : ''} : la fiche est préremplie avec ses réponses.</p><Link href={`/admin/requests/${request.requestId}`}>← Retour à la demande</Link>{!request.city && <p className={styles.warning}>{request.cityLabel || 'Cette ville'} n’a pas de moyenne de marché dans l’estimateur. Ajoutez au moins 3 annonces comparables (ou utilisez PriceLabs) pour une estimation fiable.</p>}</div>}
     {status && <p className={`${styles.status} ${styles.noPrint}`} role="status">{status}</p>}
     <div className={styles.layout}>
@@ -140,9 +165,25 @@ export function Estimator({ pricelabs, request }: { pricelabs: boolean; request?
         <fieldset><legend>Améliorations rapides</legend>
           {WINS.map((win, index) => <label key={win} className={styles.check}><input type="checkbox" checked={s.wins.includes(index)} onChange={e => set('wins', e.target.checked ? [...s.wins, index] : s.wins.filter(i => i !== index))}/>{win}</label>)}
         </fieldset>
+        {s.situation === 'str' && <fieldset><legend>Note de l’annonce actuelle</legend>
+          <p className={styles.hint}>Regardez l’annonce du propriétaire et notez chaque point. La note sur 100 et la liste des corrections apparaissent dans l’audit.</p>
+          {listingCriteria.map(item => <label key={item.id}>{item.label} ({item.points} pts)<select value={s.listing[item.id] ?? ''} onChange={e => update(p => { const listing = { ...p.listing }; if (e.target.value) listing[item.id] = e.target.value as Level; else delete listing[item.id]; return { ...p, listing }; })}><option value="">— Non évalué</option><option value="ok">Bien : {item.levels.ok}</option><option value="mid">Moyen : {item.levels.mid}</option><option value="ko">À corriger : {item.levels.ko}</option></select></label>)}
+          {listingScore.score !== null && <p className={styles.hint}>Note actuelle : <strong>{listingScore.score}/100</strong> ({listingScore.rated} critères sur {listingScore.total} évalués).</p>}
+        </fieldset>}
+        <fieldset><legend>Stratégie de prix</legend>
+          <p className={styles.hint}>Prix de base proposé : {mad(suggestedBase)} par nuit ({comparablesNightly ? 'moyenne des annonces comparables' : isCasablanca ? `prix moyen des logements de même taille à Casablanca${area ? `, corrigé par le secteur ${area.name}` : ''}` : `prix moyen à ${s.city}`}, ajusté du standing). Laissez vide pour garder la proposition.</p>
+          <div className={styles.two}><label>Prix de base / nuit (MAD)<input type="number" min={0} step={10} placeholder={String(Math.round(suggestedBase / 10) * 10)} value={s.pricing.base ?? ''} onChange={e => setPricing('base', e.target.value)}/></label><label>Séjour minimum (nuits)<input type="number" min={1} max={30} placeholder="2" value={s.pricing.minStay ?? ''} onChange={e => setPricing('minStay', e.target.value)}/></label></div>
+          <div className={styles.two}><label>Prix minimum : −% du prix de base<input type="number" min={0} max={80} placeholder="25" value={s.pricing.minPercent ?? ''} onChange={e => setPricing('minPercent', e.target.value)}/></label><label>Prix maximum : +% du prix de base<input type="number" min={0} max={300} placeholder="50" value={s.pricing.maxPercent ?? ''} onChange={e => setPricing('maxPercent', e.target.value)}/></label></div>
+          <div className={styles.two}><label>Week-end (ven. et sam.) : +%<input type="number" min={0} max={100} placeholder="10" value={s.pricing.weekendPercent ?? ''} onChange={e => setPricing('weekendPercent', e.target.value)}/></label><label>Remise de lancement : −%<input type="number" min={0} max={60} placeholder="20" value={s.pricing.launchPercent ?? ''} onChange={e => setPricing('launchPercent', e.target.value)}/></label></div>
+        </fieldset>
         <fieldset><legend>Recommandation</legend>
           <label>Offre conseillée<select id="est-plan" value={s.plan} onChange={e => set('plan', e.target.value as Plan)}><option value="COHOST">COHOST</option><option value="OPTIMIZE">OPTIMIZE</option><option value="AUDIT">AUDIT (490 MAD)</option></select></label>
           <label>Notes pour le propriétaire<textarea id="est-note" value={s.note} onChange={e => set('note', e.target.value)}/></label>
+        </fieldset>
+        <fieldset className={styles.download}><legend>Télécharger l’estimation</legend>
+          <p className={styles.hint}>Le PDF reprend l’audit affiché à droite : revenus estimés, ce que garde le propriétaire, la source des chiffres et la recommandation. Il est nommé avec le nom du propriétaire et la date.</p>
+          <button type="button" className="button" onClick={downloadPdf}>Télécharger le PDF</button>
+          <p className={styles.hint}>Sur ordinateur, choisissez « Enregistrer au format PDF » comme destination. Sur téléphone, appuyez sur « Imprimer », puis sur le bouton de partage pour enregistrer ou envoyer le PDF sur WhatsApp.</p>
         </fieldset>
       </form>
 
@@ -168,6 +209,21 @@ export function Estimator({ pricelabs, request }: { pricelabs: boolean; request?
         <p className={styles.cmp}>{cmp}</p>
         <h3>Sur une année</h3><p className={styles.method}>Revenus des réservations avant frais et commission{s.situation === 'long' && s.current ? ', comparés au loyer annuel actuel' : ''}.</p>
         <div className={styles.rows}>{years.map(year => <div className={styles.row} key={year.label}><span>{year.label}</span><i className={year.tone === 'dark' ? styles.dark : year.tone === 'accent' ? styles.accent : ''} style={{ width: `${(year.value / maxYear * 100).toFixed(1)}%` }}/><b>{mad(year.value)}</b></div>)}</div>
+        {isCasablanca && <><h3>Mois par mois</h3><p className={styles.method}>Revenus estimés des réservations (scénario moyen) répartis selon la saisonnalité de Casablanca, et prix conseillé par nuit. Hautes saisons : juillet à septembre, décembre et janvier. Source : {SEASONALITY_SOURCE}.</p>
+          <table className={`${styles.table} ${styles.months}`}><thead><tr><th>Mois</th><th>Revenus estimés</th><th>Prix conseillé / nuit</th></tr></thead><tbody>{months.map((month, index) => <tr key={month.month} className={month.low ? styles.low : undefined}><td>{month.month}</td><td>{mad(month.revenue)}</td><td>{mad(prices.months[index].price)}</td></tr>)}</tbody></table></>}
+        {showScore && <><h3>Note de l’annonce actuelle</h3>
+          <div className={styles.score}><b>{listingScore.score}<small>/100</small></b><span>{listingScore.verdict}{listingScore.rated < listingScore.total ? ` (${listingScore.rated} critères sur ${listingScore.total} évalués)` : ''}</span></div>
+          {listingScore.fixes.length > 0 && <><p className={styles.method}>Corrections à faire, de la plus importante à la moins importante :</p><ol className={styles.fixes}>{listingScore.fixes.map(item => <li key={item.id}><strong>{item.label}</strong> (+{Math.round(item.gain)} pts) : {item.fix}</li>)}</ol></>}</>}
+        <h3>Stratégie de prix recommandée</h3>
+        <table className={styles.table}><tbody>
+          <tr><td>Prix de base</td><td>{mad(prices.base)} / nuit</td></tr>
+          <tr><td>Week-end (vendredi et samedi)</td><td>{mad(prices.weekend)} / nuit</td></tr>
+          <tr><td>Prix minimum (dernière minute, basse saison)</td><td>{mad(prices.min)} / nuit</td></tr>
+          <tr><td>Prix maximum (événements, haute saison)</td><td>{mad(prices.max)} / nuit</td></tr>
+          <tr><td>Séjour minimum</td><td>{pricingSettings.minStay} nuit{pricingSettings.minStay > 1 ? 's' : ''} (1 nuit pour combler un trou de calendrier)</td></tr>
+          <tr><td>Lancement : 3 premières réservations</td><td>{mad(prices.launch)} / nuit (−{pricingSettings.launchPercent} %)</td></tr>
+        </tbody></table>
+        <p className={styles.method}>Règles de départ : les prix sont ensuite ajustés chaque jour selon la demande avec PriceLabs. La remise de lancement sert à obtenir les premiers avis rapidement.</p>
         {s.wins.length > 0 && <><h3>Ce que nous améliorons en priorité</h3><ul>{s.wins.map(i => <li key={i}>{WINS[i]}</li>)}</ul></>}
         <h3>Notre recommandation</h3>
         <div className={styles.reco}><b>{PLANS[s.plan][0]}</b><p>{PLANS[s.plan][1].replace('{c}', String(s.commission))}</p>{s.note && <p>{s.note}</p>}</div>
