@@ -1,23 +1,34 @@
-// Secteurs de Casablanca pour l'estimateur interne.
+// Secteurs et quartiers de Casablanca pour l'estimateur interne.
 // Chaque ligne reprend une seule source, telle que publiée, avec sa période. L'indice compare le revenu moyen du secteur
 // au revenu moyen de tout Casablanca dans la même source : il n'y a ni conversion de devises ni mélange de sources.
 // AirROI (relevé le 17 décembre 2026) : revenus bruts des réservations par annonce active, avant ménage, frais de plateforme,
 // gestion et taxes. Le marché « Casablanca » d'AirROI regroupe les annonces qui ne sont pas rattachées à un arrondissement
 // séparé, dont la plupart des annonces du Maârif.
+// Airbtics (compte gratuit, relevé le 17 décembre 2026, données jusqu'à octobre 2026) : revenu annuel typique en dollars,
+// tel qu'affiché pour chaque quartier dont la page indique qu'il fait partie du marché Casablanca. Les autres quartiers
+// ne sont pas visibles sans abonnement.
 
-export type AreaSource = { name: string; period: string; cityAnnualRevenue: number; url: string };
+export type AreaSource = { name: string; period: string; cityAnnualRevenue: number; currency: 'MAD' | 'USD'; revenueLabel: string; url: string };
 export type CasablancaArea = {
-  id: string; name: string; source: 'airroi';
+  id: string; name: string; source: 'airroi' | 'airbtics';
   listings: number; annualRevenue: number; adr: number; occupancy: number;
   aliases: string[]; note?: string; period?: string;
 };
 
 export const areaSources: Record<CasablancaArea['source'], AreaSource> = {
-  airroi: { name: 'AirROI', period: 'nov. 2025 – oct. 2026', cityAnnualRevenue: 63010, url: 'https://www.airroi.com/airbnb-data/morocco/casablanca-settat/casablanca' },
+  airroi: { name: 'AirROI', period: 'nov. 2025 – oct. 2026', cityAnnualRevenue: 63010, currency: 'MAD', revenueLabel: 'Revenu moyen / an', url: 'https://www.airroi.com/airbnb-data/morocco/casablanca-settat/casablanca' },
+  airbtics: { name: 'Airbtics', period: '12 mois jusqu’à oct. 2026', cityAnnualRevenue: 11500, currency: 'USD', revenueLabel: 'Revenu typique / an', url: 'https://app.airbtics.com/airbnb-data/0/0/casablanca,%20maroc' },
 };
 
-// Revenu annuel moyen, prix moyen par nuit et occupation en MAD, tels qu'affichés par AirROI.
+// Airbtics : chiffres en dollars, tels qu'affichés (Casablanca entière : 11,5 k$, 48 %, 64 $, 4 725 annonces).
+// Ces quartiers passent en premier pour la suggestion automatique, car ils sont plus précis que les arrondissements.
 export const casablancaAreas: CasablancaArea[] = [
+  { id: 'bourgogne', name: 'Bourgogne', source: 'airbtics', listings: 342, annualRevenue: 13100, adr: 66, occupancy: 53, aliases: ['bourgogne'] },
+  { id: 'racine', name: 'Racine', source: 'airbtics', listings: 345, annualRevenue: 13000, adr: 74, occupancy: 47, aliases: ['racine'] },
+  { id: 'gauthier', name: 'Gauthier', source: 'airbtics', listings: 192, annualRevenue: 11200, adr: 64, occupancy: 47, aliases: ['gauthier'] },
+  { id: 'anfa-quartier', name: 'Anfa (quartier)', source: 'airbtics', listings: 156, annualRevenue: 11100, adr: 66, occupancy: 45, aliases: ['anfa'] },
+  { id: 'maarif', name: 'Maârif', source: 'airbtics', listings: 1971, annualRevenue: 10600, adr: 63, occupancy: 45, aliases: ['maarif', 'maârif'] },
+// AirROI : revenu annuel moyen, prix moyen par nuit et occupation en MAD, tels qu'affichés.
   { id: 'bouskoura', name: 'Bouskoura', source: 'airroi', listings: 53, annualRevenue: 122481, adr: 1175, occupancy: 37, aliases: ['bouskoura', 'ville verte', 'golf city'], note: 'Beaucoup de villas : à comparer avec des annonces de même taille.' },
   { id: 'sidi-belyout', name: 'Sidi Belyout (Gauthier, centre-ville, ancienne médina)', source: 'airroi', listings: 358, annualRevenue: 74577, adr: 823, occupancy: 34, aliases: ['sidi belyout', 'gauthier', 'centre ville', 'centre-ville', 'ancienne medina'] },
   { id: 'dar-bouazza', name: 'Dar Bouazza', source: 'airroi', listings: 129, annualRevenue: 71367, adr: 1333, occupancy: 29, aliases: ['dar bouazza'], note: 'Beaucoup de villas : à comparer avec des annonces de même taille.' },
