@@ -14,6 +14,7 @@ import { CopyLink } from '@/components/admin/copy-link';
 import { ListingAuditReport } from '@/components/listing-audit/report';
 import { site } from '@/config/site';
 import fr from '../../../../../../messages/fr.json';
+const outline = { background: 'white', color: '#15120f', borderColor: '#ded6ca' };
 export default async function RequestDetails({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin(); const { id } = await params;
   const request = await db.auditRequest.findUnique({ where: { id }, include: { property: { include: { photos: true } }, activities: { include: { user: { select: { email: true } } }, orderBy: { createdAt: 'desc' } }, emails: true } });
@@ -29,7 +30,7 @@ export default async function RequestDetails({ params }: { params: Promise<{ id:
     const message = paid ? `Bonjour ${request.fullName}, votre audit COOHOSTY (${number}) est prêt : ${link}` : `Bonjour ${request.fullName}, merci pour votre demande d’audit (${number}). Votre note est prête. Pour recevoir l’audit complet, le montant est de ${LISTING_AUDIT_PRICE} MAD par virement : ${link}`;
     return <section className="admin-panel" id="audit-annonce"><h2>Audit d’annonce · {number}</h2>
       <p style={{ fontSize: 13, marginBottom: 14 }}>{paid ? `Paiement reçu : l’audit complet est visible par le propriétaire.` : `En attente du virement de ${LISTING_AUDIT_PRICE} MAD. Vérifiez votre compte, puis cliquez sur « Paiement reçu ».`}{audit ? ` Note : ${audit.score ?? '—'}/100 · ${audit.fixes.length} corrections.` : ' L’audit automatique n’a pas pu être préparé : faites-le avec l’estimateur et envoyez-le sur WhatsApp.'}</p>
-      <div className="detail-actions">{!paid && <PaymentButton id={id}/>}<CopyLink url={link}/><a className="button button-outline" href={`https://wa.me/${request.phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">Envoyer le lien sur WhatsApp</a><a className="button button-outline" href={link} target="_blank" rel="noopener noreferrer">Voir la page du propriétaire</a></div>
+      <div className="detail-actions">{!paid && <PaymentButton id={id}/>}<CopyLink url={link}/><a className="button button-outline" style={outline} href={`https://wa.me/${request.phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">Envoyer le lien sur WhatsApp</a><a className="button button-outline" style={outline} href={link} target="_blank" rel="noopener noreferrer">Voir la page du propriétaire</a></div>
       {audit && <details><summary style={{ cursor: 'pointer', fontSize: 13 }}>Lire l’audit complet</summary><div style={{ marginTop: 16 }}><ListingAuditReport audit={audit} order={number}/></div></details>}
     </section>;
   })() : null;
