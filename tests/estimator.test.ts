@@ -5,7 +5,9 @@ import { parseRevenueBenchmark } from '@/server/revenue-benchmark';
 describe('admin estimator', () => {
   it('uses the Casablanca median for the same bedroom count and keeps the managed uplift at 20 %', () => {
     const result = marketScenarios('Casablanca', 2, 0);
-    expect(Math.round(result.mid)).toBe(Math.round(69200 / 12));
+    expect(Math.round(result.mid)).toBe(Math.round(54700 / 12));
+    expect(Math.round(marketScenarios('Casablanca', 0, 0).mid)).toBe(Math.round(32700 / 12));
+    expect(Math.round(marketScenarios('Casablanca', 6, 0).mid)).toBe(Math.round(93300 / 12));
     expect(result.high / result.mid).toBeCloseTo(1.2);
     expect(result.source).toBe('market');
   });
