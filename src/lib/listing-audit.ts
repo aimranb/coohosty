@@ -1,0 +1,152 @@
+// Audit d'annonce en ligne : le propriétaire colle le lien et le contenu de son annonce, Claude prépare l'audit,
+// le propriétaire voit un aperçu et reçoit l'audit complet après le virement de 490 MAD.
+// Ce fichier contient ce qui est partagé entre le site, l'API et l'admin (aucun appel externe ici).
+import { z } from 'zod';
+import { locales } from '@/config/site';
+import { estimatorCities, marketScenarios, cityBaselines, type EstimatorCity, type Scenarios } from './estimator';
+import { listingCriteria, scoreListing, monthlyProjection, suggestedBasePrice, pricingPlan, defaultPricing, type Level } from './audit-tools';
+import { casablancaAreas, areaSources, areaIndex, areaAdrFactor } from '@/config/casablanca-areas';
+
+export const LISTING_AUDIT_SOURCE = 'listing-audit';
+export const LISTING_AUDIT_PRICE = 490;
+export const PAYMENT_PREFIX = 'Paiement reçu';
+export const AUDIT_MARKER = '\n\n=== AUDIT JSON ===\n';
+export const MAX_IMAGES = 6;
+export const MAX_IMAGE_CHARS = 900_000;
+
+export const listingTypes = ['apartment', 'studio', 'villa', 'riad'] as const;
+export const typeLabels: Record<typeof listingTypes[number], string> = { apartment: 'Appartement', studio: 'Studio', villa: 'Villa', riad: 'Riad ou maison' };
+export const auditCities = [...estimatorCities, 'other'] as const;
+
+const PLATFORMS: { id: string; name: string; hosts: RegExp }[] = [
+  { id: 'airbnb', name: 'Airbnb', hosts: /(^|\.)airbnb\.[a-z.]{2,8}$/ },
+  { id: 'booking', name: 'Booking.com', hosts: /(^|\.)booking\.com$/ },
+  { id: 'vrbo', name: 'Vrbo', hosts: /(^|\.)(vrbo\.com|abritel\.fr|homeaway\.[a-z.]{2,8})$/ },
+];
+/** Plateforme d'un lien d'annonce, ou null si le lien n'est pas une annonce Airbnb, Booking.com ou Vrbo. */
+export function platformOf(url: string) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    const host = parsed.hostname.toLowerCase();
+    return PLATFORMS.find(platform => platform.hosts.test(host)) ?? null;
+  } catch { return null; }
+}
+
+const text = (max: number) => z.string().trim().max(max, 'tooLong').refine(value => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value), 'invalid');
+const optionalNumber = (max: number) => z.union([z.literal(''), z.coerce.number().finite().min(0).max(max)]).optional().transform(value => value === '' || value === undefined ? null : value);
+
+export const listingAuditSchema = z.object({
+  listingUrl: z.string().trim().max(1000).refine(value => platformOf(value) !== null, 'url'),
+  title: text(200).pipe(z.string().min(3, 'required')),
+  description: text(8000).default(''),
+  city: z.enum(auditCities), cityOther: text(80).default(''),
+  areaId: z.string().max(40).default(''),
+  type: z.enum(listingTypes), bedrooms: z.coerce.number().int().min(0).max(10),
+  nightlyPrice: optionalNumber(100_000), rating: optionalNumber(5), reviews: optionalNumber(100_000),
+  images: z.array(z.object({ mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']), data: z.string().min(100).max(MAX_IMAGE_CHARS).regex(/^[A-Za-z0-9+/=]+$/) })).min(1, 'images').max(MAX_IMAGES, 'images'),
+  fullName: text(120).pipe(z.string().min(2, 'required')),
+  phone: z.string().trim().max(24).refine(value => /^\+?[\d ().-]{8,24}$/.test(value) && value.replace(/\D/g, '').length >= 8 && value.replace(/\D/g, '').length <= 15, 'phone'),
+  email: z.union([z.literal(''), z.email('email').max(254)]).default('').transform(value => value.trim().toLowerCase()),
+  consent: z.boolean().refine(value => value, 'consent'),
+  locale: z.enum(locales), submissionKey: z.uuid(), honeypot: z.string().max(0, 'invalid'), turnstileToken: z.string().max(2048).optional(),
+}).refine(value => value.city !== 'other' || value.cityOther.length >= 2, { path: ['cityOther'], message: 'required' });
+export type ListingAuditInput = z.input<typeof listingAuditSchema>;
+export type ListingAuditData = z.output<typeof listingAuditSchema>;
+
+// Ce que Claude renvoie (format JSON imposé).
+export const criterionIds = listingCriteria.map(item => item.id) as [string, ...string[]];
+export const modelOutputSchema = z.object({
+  summary: z.string(),
+  strengths: z.array(z.string()),
+  criteria: z.array(z.object({ id: z.enum(criterionIds), level: z.enum(['ok', 'mid', 'ko', 'unknown']), observation: z.string(), fix: z.string() })),
+  titles: z.array(z.object({ lang: z.enum(['fr', 'en']), text: z.string() })),
+  descriptionFr: z.string(), descriptionEn: z.string(),
+  photoPlan: z.array(z.string()), amenitiesToAdd: z.array(z.string()),
+  pricingAdvice: z.string(), visibilityActions: z.array(z.string()),
+});
+export type ModelOutput = z.infer<typeof modelOutputSchema>;
+
+// Données de marché utilisées pour l'audit (les mêmes que l'estimateur de l'admin).
+export type MarketContext = {
+  city: string; marketCity: EstimatorCity | null; areaName: string | null;
+  area: { adr: number; occupancy: number; listings: number; currency: 'MAD' | 'USD'; source: string; period: string } | null;
+  scenarios: Scenarios | null; pricing: ReturnType<typeof pricingPlan> | null; months: ReturnType<typeof monthlyProjection> | null;
+};
+export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther' | 'areaId' | 'bedrooms'>): MarketContext {
+  if (input.city === 'other') return { city: input.cityOther, marketCity: null, areaName: null, area: null, scenarios: null, pricing: null, months: null };
+  const city = input.city;
+  const area = city === 'Casablanca' ? casablancaAreas.find(item => item.id === input.areaId) ?? null : null;
+  const source = area ? areaSources[area.source] : null;
+  const scenarios = marketScenarios(city, input.bedrooms, 0, area && source ? { name: area.name, index: areaIndex(area), source: source.name, period: area.period ?? source.period } : null);
+  const base = city === 'Casablanca' ? suggestedBasePrice(input.bedrooms, 0, null, area ? areaAdrFactor(area) : 1) : cityBaselines[city].adr ?? null;
+  return {
+    city, marketCity: city, areaName: area?.name ?? null,
+    area: area && source ? { adr: area.adr, occupancy: area.occupancy, listings: area.listings, currency: source.currency, source: source.name, period: area.period ?? source.period } : null,
+    scenarios, pricing: base ? pricingPlan(defaultPricing(base)) : null, months: city === 'Casablanca' ? monthlyProjection(scenarios.mid) : null,
+  };
+}
+
+// L'audit complet, tel qu'il est enregistré dans la demande.
+export type ListingAudit = {
+  version: 1; createdAt: string; model: string;
+  listing: { url: string; platform: string; title: string; city: string; areaName: string | null; type: string; bedrooms: number; nightlyPrice: number | null; rating: number | null; reviews: number | null; images: number };
+  score: number | null; verdict: string;
+  fixes: { id: string; label: string; fix: string; gain: number }[];
+  criteria: (ModelOutput['criteria'][number] & { label: string; points: number })[];
+  ai: Omit<ModelOutput, 'criteria'>;
+  market: MarketContext;
+};
+
+export function buildAudit(data: ListingAuditData, output: ModelOutput, model: string, now = new Date()): ListingAudit {
+  const market = marketContext(data);
+  const byId = new Map(output.criteria.map(item => [item.id, item]));
+  const answers = Object.fromEntries([...byId].filter(([, item]) => item.level !== 'unknown').map(([id, item]) => [id, item.level as Level]));
+  const scored = scoreListing(answers);
+  const { criteria: _criteria, ...ai } = output;
+  void _criteria;
+  return {
+    version: 1, createdAt: now.toISOString(), model,
+    listing: { url: data.listingUrl, platform: platformOf(data.listingUrl)?.name ?? '', title: data.title, city: market.city, areaName: market.areaName, type: typeLabels[data.type], bedrooms: data.bedrooms, nightlyPrice: data.nightlyPrice, rating: data.rating, reviews: data.reviews, images: data.images.length },
+    score: scored.score, verdict: scored.verdict,
+    fixes: scored.fixes.map(item => ({ ...item, fix: byId.get(item.id)?.fix.trim() || item.fix })),
+    criteria: listingCriteria.map(item => ({ id: item.id, label: item.label, points: item.points, level: byId.get(item.id)?.level ?? 'unknown', observation: byId.get(item.id)?.observation ?? '', fix: byId.get(item.id)?.fix ?? '' })),
+    ai, market,
+  };
+}
+
+/** Aperçu montré avant le paiement : la note et les points à corriger, sans le contenu des corrections. */
+export function auditPreview(audit: ListingAudit) {
+  return {
+    score: audit.score, verdict: audit.verdict, fixesCount: audit.fixes.length,
+    fixLabels: audit.fixes.map(item => item.label), topFix: audit.fixes[0] ? { label: audit.fixes[0].label, fix: audit.fixes[0].fix } : null,
+    revenue: audit.market.scenarios ? { low: Math.round(audit.market.scenarios.low / 100) * 100, high: Math.round(audit.market.scenarios.high / 100) * 100 } : null,
+    titles: audit.ai.titles.length, strengths: audit.ai.strengths.length,
+  };
+}
+export type AuditPreview = ReturnType<typeof auditPreview>;
+
+export const orderNumber = (id: string) => `AUD-${id.slice(-6).toUpperCase()}`;
+
+// La demande garde les réponses du propriétaire en texte (lisibles dans l'admin et par « Estimer ce bien »),
+// puis l'audit en JSON après une ligne de séparation.
+export function requestComments(data: ListingAuditData, labels: { type: string; bedrooms: string; city: string; address: string }, audit?: ListingAudit | null) {
+  const platform = platformOf(data.listingUrl)?.name ?? '';
+  const market = marketContext(data);
+  const lines = [
+    `${labels.type}: ${typeLabels[data.type]}`, `${labels.bedrooms}: ${data.bedrooms}`, `${labels.city}: ${market.city}`, `${labels.address}: ${market.areaName ?? ''}`,
+    `Annonce (${platform}): ${data.listingUrl}`, `Titre: ${data.title}`,
+    ...(data.nightlyPrice !== null ? [`Prix par nuit: ${data.nightlyPrice} MAD`] : []),
+    ...(data.rating !== null ? [`Note: ${data.rating}`] : []), ...(data.reviews !== null ? [`Avis: ${data.reviews}`] : []),
+    `Captures: ${data.images.length}`, `Commande audit: ${LISTING_AUDIT_PRICE} MAD par virement`,
+  ];
+  return lines.join('\n') + (audit ? AUDIT_MARKER + JSON.stringify(audit) : '');
+}
+export function splitComments(comments: string | null): { text: string; audit: ListingAudit | null } {
+  if (!comments) return { text: '', audit: null };
+  const index = comments.indexOf(AUDIT_MARKER);
+  if (index < 0) return { text: comments, audit: null };
+  try { return { text: comments.slice(0, index), audit: JSON.parse(comments.slice(index + AUDIT_MARKER.length)) as ListingAudit }; }
+  catch { return { text: comments.slice(0, index), audit: null }; }
+}
+export const isPaid = (activities: { action: string }[]) => activities.some(activity => activity.action.startsWith(PAYMENT_PREFIX));

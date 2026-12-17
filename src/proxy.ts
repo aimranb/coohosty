@@ -23,7 +23,8 @@ export function proxy(request: NextRequest) {
   headers.set('x-cohosty-market', market);
   if (isLocale(segment) && parts[1] !== 'blog') {
     const valid = parts.length === 1
-      || (parts.length === 2 && ['legal', 'privacy', 'estimate'].includes(parts[1]))
+      || (parts.length === 2 && ['legal', 'privacy', 'estimate', 'audit-annonce'].includes(parts[1]))
+      || (parts.length === 3 && parts[1] === 'audit-annonce' && /^[a-z0-9]{10,40}$/.test(parts[2]))
       || (parts.length === 3 && parts[1] === 'services' && (site.planInfo.some(plan => plan.id.toLowerCase() === parts[2]) || cohostingCities.some(city => `/${parts.slice(1).join('/')}` === city.path)));
     if (!valid) return NextResponse.rewrite(new URL('/_not-found', request.url), { status: 404, request: { headers }, headers: { 'X-Robots-Tag': 'noindex' } });
   }
