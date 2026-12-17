@@ -123,7 +123,7 @@
     "basis": "PriceLabs · {count} annonces proches avec le même nombre de chambres.",
     "grossNote": "Moyenne mensuelle des revenus annuels bruts, du 25e au 75e percentile. Frais, charges et impôts exclus. Saisonnalité, disponibilité et type de bien à étudier ; revenus non garantis.",
     "personalReview": "Votre bien mérite une estimation personnalisée",
-    "personalReviewText": "Nous étudierons les locations comparables à {city}, votre type de bien et vos disponibilités pour préparer votre fourchette de revenus.",
+    "personalReviewText": "Nous étudierons les locations comparables à {city}, votre type de bien et vos disponibilités pour préparer votre fourchette de revenus. Vous recevrez votre estimation personnalisée sur WhatsApp sous 24 h.",
     "month": "mois",
     "notice": "En envoyant, vous acceptez que COOHOSTY utilise ces informations pour préparer votre estimation et vous contacter."
   },
@@ -728,12 +728,14 @@
     "email": "Nous écrire"
   },
   "offerPolicy": {
+    "auditLabel": "490 MAD",
+    "auditDetail": "Analyse de votre annonce et plan d’action. Montant déduit de votre première commission si vous choisissez COHOST dans les 30 jours.",
     "quoteLabel": "Sur devis",
-    "quoteDetail": "AUDIT et OPTIMIZE : une proposition adaptée à votre bien, avant engagement.",
+    "quoteDetail": "OPTIMIZE : une proposition adaptée à votre bien, avant engagement.",
     "cohostLabel": "15 à 20 % de commission",
-    "cohostDetail": "Gestion complète à Casablanca et Meknès : 20 % par réservation. Gestion digitale dans les autres villes : 15 %. Même calcul par réservation ou sur le total du mois.",
+    "cohostDetail": "Gestion complète à Casablanca et Meknès : 20 % par réservation. Gestion digitale dans les autres villes : 15 %. Calculée sur le montant versé par Airbnb ; les frais de ménage payés par le voyageur couvrent le ménage. Pas de réservation, pas de commission.",
     "scopeTitle": "Un taux clair. Un périmètre écrit.",
-    "scopeDetail": "La commission rémunère la gestion et la coordination prévues dans votre offre. Votre proposition distingue ces honoraires des frais de plateforme, des taxes et des coûts de ménage, de linge, de photographie, de maintenance et d’assurance. Leur prise en charge et la base exacte de calcul sont précisées avant engagement.",
+    "scopeDetail": "La commission rémunère la gestion et la coordination prévues dans votre offre. Votre proposition distingue ces honoraires des frais de plateforme, des taxes et des coûts de ménage, de linge, de photographie, de maintenance et d’assurance. La commission est calculée sur le montant versé par Airbnb pour chaque réservation ; la prise en charge des autres coûts est précisée avant engagement.",
     "teamEyebrow": "À VOS CÔTÉS",
     "teamTitle": "COOHOSTY, votre interlocuteur pour votre bien.",
     "teamIntro": "Nous accompagnons les propriétaires au Maroc, de l’analyse de leur annonce à la coordination de leurs séjours. Vous choisissez le niveau d’accompagnement qui correspond à votre logement.",
@@ -744,6 +746,6 @@
     "commitment3": "Un suivi adapté",
     "detail3": "AUDIT analyse votre annonce. OPTIMIZE pilote les revenus. COHOST ajoute la coordination des réservations et des voyageurs.",
     "contact": "Parlons de votre logement",
-    "initialEstimate": "L’estimation initiale est gratuite et sans engagement. Les prestations AUDIT et OPTIMIZE font ensuite l’objet d’un devis."
+    "initialEstimate": "L’estimation initiale est gratuite et sans engagement. AUDIT coûte 490 MAD, déduits si vous choisissez COHOST ; OPTIMIZE fait l’objet d’un devis."
   }
 }

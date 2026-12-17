@@ -14,7 +14,7 @@ export const site = {
   seo: { defaultLocale: 'fr', socialImage: '/opengraph-image', twitterCard: 'summary_large_image' } as const,
   navigation: ['services', 'revenue', 'plans', 'contact'] as const,
   images: { hero: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1800&q=85' },
-  prices: { AUDIT: { fr: 'Sur devis', en: 'On request', ar: 'حسب الطلب' }, OPTIMIZE: { fr: 'Sur devis', en: 'On request', ar: 'حسب الطلب' }, COHOST: { fr: 'Sur devis', en: 'On request', ar: 'حسب الطلب' } },
+  prices: { AUDIT: { fr: '490 MAD', en: '490 MAD', ar: '490 درهم' }, OPTIMIZE: { fr: 'Sur devis', en: 'On request', ar: 'حسب الطلب' }, COHOST: { fr: 'Sur devis', en: 'On request', ar: 'حسب الطلب' } },
   planInfo: [
     { id: 'AUDIT', highlights: ["listing", "competitors", "pricing", "action"], number: '01', featured: false, features: ['listing', 'title', 'photos', 'amenities', 'competitors', 'pricing', 'occupancy', 'opportunities', 'action'] },
     { id: 'OPTIMIZE', highlights: ["dynamic", "pricelabs", "calendar", "report"], number: '02', featured: false, features: ['dynamic', 'monitoring', 'market', 'pricelabs', 'calendar', 'minimum', 'weekday', 'seasonal', 'revenue', 'report'] },

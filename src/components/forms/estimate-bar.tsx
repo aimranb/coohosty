@@ -13,7 +13,7 @@ import { estimateSchema, estimateSteps, estimateTypes, estimateBedrooms, type Es
 import { Turnstile } from './turnstile';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 
-type Benchmark = { lower: number; upper: number; currency: 'EUR'; listings: number; retrievedAt: string; provider: 'PriceLabs'; bedrooms: number };
+type Benchmark = { lower: number; upper: number; currency: string; listings: number; retrievedAt: string; provider: 'PriceLabs'; bedrooms: number };
 type Result = { channel: 'email' | 'whatsapp'; data: EstimateData; benchmark?: Benchmark | null; delivery?: string };
 const cities = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Agadir', 'Fès', 'Meknès', 'Essaouira', 'Tétouan', 'Oujda', 'El Jadida', 'Kénitra', 'Mohammedia', 'Chefchaouen', 'Ifrane', 'Dakhla', 'Nador', 'Ouarzazate', 'Safi', 'Béni Mellal'];
 

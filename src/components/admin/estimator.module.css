@@ -1,0 +1,55 @@
+.page { --accent: #e0874f; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.status { background: #fff7f0; border: 1px solid #f1d2bb; border-radius: 8px; padding: 12px 14px; font-size: 13px; margin: 0 0 18px; }
+.layout { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.form { display: flex; flex-direction: column; gap: 16px; }
+.form fieldset { border: 1px solid var(--line); border-radius: 10px; background: white; margin: 0; padding: 18px; display: grid; gap: 12px; min-width: 0; }
+.form legend { font-weight: 600; font-size: 15px; padding: 0 4px; }
+.form label { display: grid; gap: 5px; font-size: 12px; }
+.form input, .form select, .form textarea { width: 100%; min-height: 42px; font-size: 16px; }
+.form textarea { min-height: 70px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.hint { font-size: 12px; color: var(--muted); margin: 0; }
+.comp { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 42px; gap: 6px; align-items: end; }
+.comp button { min-height: 42px; border: 1px solid var(--line); border-radius: 8px; background: white; cursor: pointer; }
+.check { display: flex !important; grid-template-columns: none; align-items: center; gap: 10px; font-size: 13px !important; }
+.check input { width: 18px; min-height: 18px; accent-color: var(--accent); }
+.paper { background: white; color: #151515; border: 1px solid var(--line); border-radius: 10px; padding: clamp(18px, 3vw, 40px); position: sticky; top: 16px; }
+.top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid #151515; padding-bottom: 14px; }
+.top div { text-align: end; font-size: 12px; color: #555; }
+.paper h2 { font-size: clamp(22px, 2.6vw, 30px); font-weight: 700; margin: 22px 0 6px; line-height: 1.15; }
+.paper h3 { font-size: 16px; font-weight: 700; margin: 24px 0 10px; }
+.sub { color: #555; margin: 0; }
+.big { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.big div { border: 1px solid #e3ddd3; border-radius: 10px; padding: 12px; }
+.big .mid { background: #151515; color: white; border-color: #151515; }
+.big small { display: block; font-size: 12px; opacity: .75; }
+.big b { display: block; font-size: clamp(17px, 2.2vw, 24px); font-weight: 700; margin-top: 4px; }
+.big span { font-size: 12px; opacity: .75; }
+.method { font-size: 12px; color: #555; margin-top: 10px; }
+.table { white-space: normal; font-size: 14px; }
+.table td { padding: 8px 0; }
+.table td:last-child { text-align: end; font-variant-numeric: tabular-nums; }
+.total td { font-weight: 700; font-size: 16px; border-bottom: 2px solid #151515; }
+.cmp { font-size: 14px; margin-top: 10px; }
+.rows { display: grid; gap: 8px; }
+.row { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) minmax(0, 7.5em); gap: 10px; align-items: center; font-size: 13px; }
+.row i { display: block; height: 13px; border-radius: 4px; background: #e3ddd3; }
+.row i.dark { background: #151515; }
+.row i.accent { background: var(--accent); }
+.row b { text-align: end; }
+.paper ul { margin: 0; padding-inline-start: 20px; font-size: 14px; list-style: disc; }
+.paper li { margin: 4px 0; }
+.reco { background: #fbeee4; border-radius: 10px; padding: 14px 16px; font-size: 14px; }
+.reco p { margin: 6px 0 0; }
+.fine { font-size: 11px; color: #666; margin-top: 22px; border-top: 1px solid #eee; padding-top: 10px; }
+@media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } .paper { position: static; } }
+@media (max-width: 560px) { .big { grid-template-columns: minmax(0, 1fr); } .two { grid-template-columns: minmax(0, 1fr); } }
+@media print {
+  :global(.admin-header), .noPrint { display: none !important; }
+  :global(.admin-body) { background: white !important; }
+  :global(.admin-main) { width: 100% !important; padding: 0 !important; }
+  .layout { display: block; }
+  .paper { border: 0; padding: 0; position: static; }
+  .paper h3, .reco, .big, .table { break-inside: avoid; }
+}
