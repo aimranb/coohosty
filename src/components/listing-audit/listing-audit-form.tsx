@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowRight, LoaderCircle, Lock, X } from 'lucide-react';
+import { ArrowRight, ImagePlus, LoaderCircle, Lock, X } from 'lucide-react';
 import { trackMetaEvent } from '@/components/analytics/meta-pixel';
 import { Turnstile } from '@/components/forms/turnstile';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
@@ -96,27 +96,46 @@ export function ListingAuditForm({ locale, payment }: { locale: Locale; payment:
 
   return <form onSubmit={submit} noValidate>
     <section className={styles.card}>
-      <h2>{t('listingTitle')}</h2><p className={styles.help}>{t('listingHelp')}</p>
+      <h2>{t('section1')}</h2>
+      <div className={styles.field} style={{ marginTop: 14 }}><label htmlFor="la-url">{t('fields.listingUrl')}</label><input id="la-url" type="url" inputMode="url" autoComplete="off" placeholder="https://www.airbnb.com/rooms/…" value={values.listingUrl} onChange={set('listingUrl')} {...aria('listingUrl')}/><p className={styles.hint}>{t('fields.listingUrlHint')}</p>{fieldError('listingUrl')}</div>
+    </section>
+    <section className={styles.card}>
+      <h2>{t('section2')}</h2><p className={styles.help}>{t('section2Help')}</p>
       <div className={styles.grid}>
-        <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-url">{t('fields.listingUrl')}</label><input id="la-url" type="url" inputMode="url" autoComplete="off" placeholder="https://www.airbnb.com/rooms/…" value={values.listingUrl} onChange={set('listingUrl')} {...aria('listingUrl')}/><p className={styles.hint}>{t('fields.listingUrlHint')}</p>{fieldError('listingUrl')}</div>
         <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-title">{t('fields.title')}</label><input id="la-title" value={values.title} onChange={set('title')} maxLength={200} {...aria('title')}/>{fieldError('title')}</div>
-        <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-description">{t('fields.description')} <span className={styles.optional}>{t('fields.optional')}</span></label><textarea id="la-description" value={values.description} onChange={set('description')} maxLength={8000} {...aria('description')}/><p className={styles.hint}>{t('fields.descriptionHint')}</p>{fieldError('description')}</div>
+        <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-description">{t('fields.description')} <span className={styles.optional}>{t('fields.optional')}</span></label><textarea id="la-description" value={values.description} onChange={set('description')} maxLength={8000} {...aria('description')}/>{fieldError('description')}</div>
+        <div className={`${styles.field} ${styles.full}`}>
+          <span className={styles.label}>{t('fields.images')}</span>
+          <input id="la-images" className={styles.fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={images.length >= MAX_IMAGES} onChange={event => { void addImages(event.target.files); event.target.value = ''; }} {...aria('images')}/>
+          <label htmlFor="la-images" className={styles.uploadButton} data-disabled={images.length >= MAX_IMAGES}><ImagePlus size={20}/>{t('addImages')} ({images.length}/{MAX_IMAGES})</label>
+          {images.length > 0 && <div className={styles.thumbs}>{images.map((image, index) => <div className={styles.thumb} key={image.url.slice(-40) + index}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={image.url} alt=""/>
+              <button type="button" aria-label={t('fields.remove')} onClick={() => setImages(current => current.filter((_, item) => item !== index))}><X size={13}/></button></div>)}</div>}
+          <p className={styles.hint}>{t('fields.imagesHint')}</p><p className={styles.hint}>{t('screenshotHow')}</p>{fieldError('images')}
+        </div>
+      </div>
+    </section>
+    <section className={styles.card}>
+      <h2>{t('section3')}</h2>
+      <div className={styles.grid} style={{ marginTop: 14 }}>
         <div className={styles.field}><label htmlFor="la-city">{t('fields.city')}</label><select id="la-city" value={values.city} onChange={event => setValues(current => ({ ...current, city: event.target.value, areaId: '' }))}>{estimatorCities.map(city => <option key={city} value={city}>{city}</option>)}<option value="other">{t('fields.otherCity')}</option></select></div>
         {values.city === 'Casablanca' && <div className={styles.field}><label htmlFor="la-area">{t('fields.area')}</label><select id="la-area" value={values.areaId} onChange={set('areaId')}><option value="">{t('fields.areaUnknown')}</option><optgroup label={t('fields.areaGroupPrecise')}>{casablancaAreas.filter(area => area.source === 'airbtics').map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup><optgroup label={t('fields.areaGroupDistricts')}>{casablancaAreas.filter(area => area.source === 'airroi').map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup></select></div>}
         {values.city === 'other' && <div className={styles.field}><label htmlFor="la-city-other">{t('fields.cityOther')}</label><input id="la-city-other" value={values.cityOther} onChange={set('cityOther')} maxLength={80} {...aria('cityOther')}/>{fieldError('cityOther')}</div>}
         <div className={styles.field}><label htmlFor="la-type">{t('fields.type')}</label><select id="la-type" value={values.type} onChange={set('type')}>{listingTypes.map(type => <option key={type} value={type}>{t(`types.${type}`)}</option>)}</select></div>
         <div className={styles.field}><label htmlFor="la-bedrooms">{t('fields.bedrooms')}</label><select id="la-bedrooms" value={values.bedrooms} onChange={set('bedrooms')}><option value="0">{t('fields.studio')}</option>{[1, 2, 3, 4, 5, 6].map(count => <option key={count} value={count}>{count}</option>)}</select></div>
-        <div className={styles.field}><label htmlFor="la-price">{t('fields.nightlyPrice')} <span className={styles.optional}>{t('fields.optional')}</span></label><input id="la-price" type="number" inputMode="numeric" min={0} value={values.nightlyPrice} onChange={set('nightlyPrice')} {...aria('nightlyPrice')}/>{fieldError('nightlyPrice')}</div>
-        <div className={styles.field}><label htmlFor="la-rating">{t('fields.rating')} <span className={styles.optional}>{t('fields.optional')}</span></label><input id="la-rating" type="number" inputMode="decimal" min={0} max={5} step="0.01" value={values.rating} onChange={set('rating')} {...aria('rating')}/>{fieldError('rating')}</div>
-        <div className={styles.field}><label htmlFor="la-reviews">{t('fields.reviews')} <span className={styles.optional}>{t('fields.optional')}</span></label><input id="la-reviews" type="number" inputMode="numeric" min={0} value={values.reviews} onChange={set('reviews')} {...aria('reviews')}/>{fieldError('reviews')}</div>
-        <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-images">{t('fields.images')}</label><div className={styles.upload}><input id="la-images" type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={images.length >= MAX_IMAGES} onChange={event => { void addImages(event.target.files); event.target.value = ''; }} {...aria('images')}/>{images.length > 0 && <div className={styles.thumbs}>{images.map((image, index) => <div className={styles.thumb} key={image.url.slice(-40) + index}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={image.url} alt=""/>
-              <button type="button" aria-label={t('fields.remove')} onClick={() => setImages(current => current.filter((_, item) => item !== index))}><X size={13}/></button></div>)}</div>}</div><p className={styles.hint}>{t('fields.imagesHint')} ({images.length}/{MAX_IMAGES})</p>{fieldError('images')}</div>
       </div>
+      <details className={styles.more} open={Boolean(errors.nightlyPrice || errors.rating || errors.reviews) || undefined}>
+        <summary>{t('moreDetails')}</summary>
+        <div className={styles.grid} style={{ marginTop: 14 }}>
+          <div className={styles.field}><label htmlFor="la-price">{t('fields.nightlyPrice')}</label><input id="la-price" type="number" inputMode="numeric" min={0} value={values.nightlyPrice} onChange={set('nightlyPrice')} {...aria('nightlyPrice')}/>{fieldError('nightlyPrice')}</div>
+          <div className={styles.field}><label htmlFor="la-rating">{t('fields.rating')}</label><input id="la-rating" type="number" inputMode="decimal" min={0} max={5} step="0.01" value={values.rating} onChange={set('rating')} {...aria('rating')}/>{fieldError('rating')}</div>
+          <div className={styles.field}><label htmlFor="la-reviews">{t('fields.reviews')}</label><input id="la-reviews" type="number" inputMode="numeric" min={0} value={values.reviews} onChange={set('reviews')} {...aria('reviews')}/>{fieldError('reviews')}</div>
+        </div>
+      </details>
     </section>
     <section className={styles.card}>
-      <h2>{t('contactTitle')}</h2><p className={styles.help}>{t('contactHelp')}</p>
+      <h2>{t('section4')}</h2><p className={styles.help}>{t('contactHelp')}</p>
       <div className={styles.grid}>
         <div className={styles.field}><label htmlFor="la-name">{t('fields.fullName')}</label><input id="la-name" autoComplete="name" value={values.fullName} onChange={set('fullName')} {...aria('fullName')}/>{fieldError('fullName')}</div>
         <div className={styles.field}><label htmlFor="la-phone">{t('fields.phone')}</label><input id="la-phone" type="tel" autoComplete="tel" placeholder="+212 6…" value={values.phone} onChange={set('phone')} {...aria('phone')}/>{fieldError('phone')}</div>
@@ -125,7 +144,8 @@ export function ListingAuditForm({ locale, payment }: { locale: Locale; payment:
         <input ref={honeypot} className="honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" name="company"/>
         <Turnstile onToken={onToken}/>
       </div>
-      <div className={styles.actions} style={{ marginTop: 20 }}><span className={styles.hint}>490 MAD · {t('deducted')}</span><button className="button" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="spinner" size={16}/>{t('analysing')}</> : <>{t('submit')}<ArrowRight size={16}/></>}</button></div>
+      <button className={`button ${styles.submit}`} type="submit" disabled={busy}>{busy ? <><LoaderCircle className="spinner" size={18}/>{t('analysing')}</> : <>{t('submit')}<ArrowRight size={18}/></>}</button>
+      <p className={styles.hint} style={{ textAlign: 'center', marginTop: 10 }}>{t('submitNote')}</p>
       {busy && <p className={styles.waiting} role="status">{t('analysingText')}</p>}
       {error && <p className={styles.alert} role="alert">{error}</p>}
     </section>

@@ -751,18 +751,14 @@
   "listingAudit": {
     "metaTitle": "Audit de votre annonce Airbnb, Booking ou Vrbo | COOHOSTY",
     "metaDescription": "Envoyez votre annonce : note sur 100, corrections, nouveaux titres et descriptions, prix conseillé et revenus possibles. Audit complet à 490 MAD.",
-    "eyebrow": "AUDIT D’ANNONCE",
-    "title": "Votre annonce mérite plus de réservations",
-    "intro": "Collez le lien de votre annonce, ajoutez quelques captures d’écran et recevez tout de suite votre note sur 100. L’audit complet coûte 490 MAD, déduits si vous confiez ensuite votre logement à COOHOSTY.",
-    "step1": "1. Votre annonce",
-    "step1Text": "Le lien, le titre, la description et 2 à 6 captures.",
-    "step2": "2. Votre note",
-    "step2Text": "Note sur 100 et nombre de corrections, en 1 à 2 minutes.",
-    "step3": "3. L’audit complet",
-    "step3Text": "Après le virement de 490 MAD : corrections, textes, prix et revenus.",
-    "listingTitle": "Votre annonce",
-    "listingHelp": "Les plateformes ne permettent pas de lire une annonce à partir du lien seul : copiez son titre et sa description, puis ajoutez des captures d’écran.",
-    "contactTitle": "Vos coordonnées",
+    "title": "Faites auditer votre annonce",
+    "intro": "Envoyez votre annonce Airbnb, Booking.com ou Vrbo. Vous recevez tout de suite votre note gratuite sur 100. L’audit complet coûte 490 MAD.",
+    "step1": "Envoyez votre annonce",
+    "step1Text": "Le lien, le titre et quelques captures d’écran. 2 minutes.",
+    "step2": "Recevez votre note gratuite",
+    "step2Text": "Votre note sur 100 et la correction la plus importante, en 1 à 2 minutes.",
+    "step3": "Payez 490 MAD par virement",
+    "step3Text": "Seulement si vous voulez l’audit complet. Déduits si vous nous confiez ensuite votre logement.",
     "contactHelp": "Nous vous envoyons le lien de votre audit sur WhatsApp.",
     "fields": {
       "listingUrl": "Lien de l’annonce",
@@ -798,7 +794,7 @@
       "villa": "Villa",
       "riad": "Riad ou maison"
     },
-    "submit": "Obtenir ma note",
+    "submit": "Voir ma note gratuite",
     "analysing": "Analyse en cours…",
     "analysingText": "Nous lisons votre annonce et vos captures. Cela prend 1 à 2 minutes, ne fermez pas la page.",
     "errors": {
@@ -844,6 +840,20 @@
     "notFoundText": "Ce lien d’audit n’est pas valide.",
     "print": "Télécharger le PDF",
     "newAudit": "Faire un autre audit",
-    "preparingText": "Paiement reçu. Votre audit est en préparation : nous vous envoyons le lien sur WhatsApp dès qu’il est prêt."
+    "preparingText": "Paiement reçu. Votre audit est en préparation : nous vous envoyons le lien sur WhatsApp dès qu’il est prêt.",
+    "step4": "Recevez l’audit complet",
+    "step4Text": "Toutes les corrections, nouveaux titres et descriptions, prix conseillé, en PDF.",
+    "freeTitle": "Gratuit",
+    "freeItems": "Note sur 100 · nombre de corrections · la correction n° 1",
+    "paidTitle": "Audit complet · 490 MAD",
+    "section1": "1. Le lien de votre annonce",
+    "section2": "2. Le contenu de l’annonce",
+    "section2Help": "Les plateformes ne permettent pas de lire une annonce avec le lien seul : copiez le titre et la description, puis ajoutez 2 à 6 captures d’écran.",
+    "section3": "3. Votre logement",
+    "moreDetails": "Plus de détails (facultatif)",
+    "section4": "4. Vos coordonnées",
+    "addImages": "Ajouter des captures d’écran",
+    "screenshotHow": "Ouvrez votre annonce, puis faites une capture : sur téléphone, appuyez en même temps sur volume bas et marche ; sur ordinateur Windows, appuyez sur Windows + Maj + S.",
+    "submitNote": "Gratuit et sans engagement. Vous payez seulement si vous voulez l’audit complet."
   }
 }
