@@ -92,3 +92,29 @@
   .card { box-shadow: none; border: 0; padding: 0; }
   .section { break-inside: avoid; }
 }
+
+/* Version simplifiée */
+.steps { grid-template-columns: repeat(4, 1fr); }
+.steps li { position: relative; padding-top: 44px; }
+.stepNumber { position: absolute; top: 12px; inset-inline-start: 14px; width: 24px; height: 24px; border-radius: 50%; background: #171717; color: white; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+.steps strong { font-size: 13px; margin-bottom: 6px; }
+.offer { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin-top: 12px; }
+.offer > div { border: 1px solid #e8e8e8; border-radius: 10px; padding: 14px; }
+.offer strong { font-size: 13px; display: block; margin-bottom: 4px; }
+.offer p { font-size: 12px; line-height: 1.7; }
+.offerPaid { background: #171717; }
+.offerPaid strong { color: white; }
+.offerPaid p { color: #cfcfcf; }
+.label { display: block; font-size: 12px; font-weight: 500; margin-bottom: 8px; }
+.uploadButton { display: flex !important; align-items: center; justify-content: center; gap: 10px; border: 2px dashed #bdbdbd; border-radius: 12px; padding: 22px 16px; background: #fafafa; font-size: 14px !important; font-weight: 500; cursor: pointer; margin: 0 !important; }
+.uploadButton:hover { border-color: #171717; background: #f3f3f3; }
+.uploadButton[data-disabled=true] { opacity: .5; cursor: default; }
+.fileInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.fileInput:focus-visible + .uploadButton { outline: 2px solid #171717; outline-offset: 3px; }
+.more { margin-top: 16px; border-top: 1px solid #eee; padding-top: 12px; }
+.more summary { cursor: pointer; font-size: 13px; font-weight: 500; color: #444; }
+.submit { width: 100%; justify-content: center !important; font-size: 15px !important; padding: 18px 22px !important; margin-top: 22px; gap: 12px !important; }
+@media (max-width: 640px) {
+  .steps { grid-template-columns: 1fr 1fr; }
+  .offer { grid-template-columns: 1fr; }
+}
