@@ -36,7 +36,7 @@ export function CohostingCommission({ locale, market }: { locale: Locale; market
         <div className={styles.modeSwitch} role="group" aria-label={copy.example}>{(['reservation', 'month'] as const).map(value => <button type="button" key={value} aria-pressed={mode === value} onClick={() => setMode(value)}>{copy[value]}</button>)}</div>
         <label className={styles.amountLabel} htmlFor="commission-amount">{copy.base}<output htmlFor="commission-amount" dir="ltr">{money(amount)}</output></label>
         <input id="commission-amount" type="range" min="1000" max="50000" step="500" value={amount} onChange={event => setAmount(Number(event.target.value))} aria-valuetext={money(amount)}/>
-        <div className={styles.calculationRows} aria-live="polite" aria-atomic="true"><div><span>{copy.management}<small>{percent} %</small></span><strong data-commission-value dir="ltr">{money(commission)}</strong></div><div><span>{copy.balance}<small>80 %</small></span><strong data-balance-value dir="ltr">{money(amount - commission)}</strong></div></div>
+        <div className={styles.calculationRows} aria-live="polite" aria-atomic="true"><div><span>{copy.management}<small>{percent} %</small></span><strong data-commission-value dir="ltr">{money(commission)}</strong></div><div><span>{copy.balance}<small>{100 - percent} %</small></span><strong data-balance-value dir="ltr">{money(amount - commission)}</strong></div></div>
         <div className={styles.shareBar} aria-hidden="true"><span/><span/></div>
         <p className={styles.explanation}>{copy.explanation}</p>
         <PlanButton plan="COHOST" className={`button ${styles.commissionCta}`}>{copy.start}<ArrowUpRight size={17}/></PlanButton>

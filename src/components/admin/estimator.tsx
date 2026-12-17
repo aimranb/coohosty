@@ -1,0 +1,150 @@
+'use client';
+import { useMemo, useState } from 'react';
+import Image from 'next/image';
+import { cityBaselines, comparableScenarios, estimatorCities, marketScenarios, ownerKeeps, pricelabsScenarios, type Comparable, type EstimatorCity } from '@/lib/estimator';
+import styles from './estimator.module.css';
+
+type Benchmark = { lower: number; upper: number; currency: string; listings: number; retrievedAt: string };
+type Plan = 'COHOST' | 'OPTIMIZE' | 'AUDIT';
+type State = {
+  owner: string; phone: string; date: string; city: EstimatorCity; address: string; type: string; bedrooms: number; standing: number; adjustment: number;
+  situation: 'empty' | 'long' | 'str'; current: number; commission: number; airbnbFee: number; charges: number; eurRate: number;
+  wins: number[]; comparables: Comparable[]; plan: Plan; note: string;
+};
+
+const WINS = ['Photos professionnelles', 'Titre et description réécrits en français et en anglais', 'Prix ajustés chaque jour selon la demande', 'Serrure à code pour arrivée autonome', 'Wi-Fi rapide et espace de travail', 'Literie et linge de qualité hôtelière', 'Climatisation ou chauffage', 'Durée minimale de séjour adaptée', 'Guide d’accueil et règlement intérieur'];
+const PLANS: Record<Plan, [string, string]> = {
+  COHOST: ['COHOST : gestion complète', 'Annonce, prix, voyageurs, arrivées, ménage et rapport mensuel. Commission de {c} % du montant versé par Airbnb, rien si pas de réservation. Période d’essai de 3 mois.'],
+  OPTIMIZE: ['OPTIMIZE : gestion des prix', 'Vous gardez la relation avec les voyageurs ; nous pilotons les prix et le calendrier, avec un rapport mensuel. Tarif sur devis.'],
+  AUDIT: ['AUDIT : audit et plan d’action', 'Analyse complète de votre annonce et plan d’action détaillé pour 490 MAD, déduits de votre première commission si vous choisissez COHOST dans les 30 jours.'],
+};
+const STORAGE = 'coohosty-admin-estimator';
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const initial = (): State => ({ owner: '', phone: '', date: today(), city: 'Casablanca', address: '', type: 'Appartement', bedrooms: 2, standing: 0, adjustment: 0, situation: 'empty', current: 0, commission: 20, airbnbFee: 3, charges: 600, eurRate: 10.8, wins: [0, 1, 2], comparables: [], plan: 'COHOST', note: '' });
+const mad = (value: number) => `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(value))} MAD`;
+const bedroomLabel = (n: number) => (n === 0 ? 'studio' : n >= 4 ? `${n} chambres` : n === 1 ? '1 chambre' : `${n} chambres`);
+
+export function Estimator({ pricelabs }: { pricelabs: boolean }) {
+  const [s, setS] = useState<State>(initial);
+  const [benchmark, setBenchmark] = useState<Benchmark | null>(null);
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  // Enregistré sur cet appareil à chaque modification, repris seulement à la demande.
+  const update = (next: (previous: State) => State) => setS(previous => { const value = next(previous); try { localStorage.setItem(STORAGE, JSON.stringify(value)); } catch { /* stockage indisponible */ } return value; });
+  function restore() {
+    try { const raw = localStorage.getItem(STORAGE); if (!raw) { setStatus('Aucun audit enregistré sur cet appareil.'); return; } setS({ ...initial(), ...JSON.parse(raw) as Partial<State> }); setBenchmark(null); setStatus('Dernier audit repris.'); } catch { setStatus('Aucun audit enregistré sur cet appareil.'); }
+  }
+
+  const set = <K extends keyof State>(key: K, value: State[K]) => update(previous => ({ ...previous, [key]: value }));
+  const rate = benchmark && benchmark.currency !== 'MAD' ? s.eurRate : 1;
+  const scenarios = useMemo(() => (benchmark ? pricelabsScenarios(benchmark, rate) : comparableScenarios(s.comparables, s.adjustment) ?? marketScenarios(s.city, s.bedrooms, s.adjustment)), [benchmark, rate, s.comparables, s.adjustment, s.city, s.bedrooms]);
+  const keep = ownerKeeps(scenarios.mid, s.airbnbFee, s.commission, s.charges);
+  const title = `${s.type}, ${bedroomLabel(s.bedrooms)}${s.address ? ` à ${s.address}` : ''}, ${s.city}`;
+  const years = [{ label: 'Prudent', value: scenarios.low * 12 }, { label: 'Moyen', value: scenarios.mid * 12, tone: 'dark' }, { label: benchmark ? 'Haut' : 'Optimisé', value: scenarios.high * 12, tone: 'accent' }, ...(s.situation === 'long' && s.current ? [{ label: 'Location à l’année', value: s.current * 12 }] : [])];
+  const maxYear = Math.max(...years.map(year => year.value), 1);
+  const baseline = cityBaselines[s.city];
+
+  async function askPriceLabs() {
+    if (!s.address.trim()) { setStatus('Indiquez d’abord l’adresse ou le quartier du bien.'); return; }
+    setBusy(true); setStatus('Recherche PriceLabs…');
+    try {
+      const response = await fetch('/api/admin/estimator', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ city: s.city, address: s.address, bedrooms: s.bedrooms }) });
+      if (response.status === 401) { setStatus('Votre session a expiré : reconnectez-vous à l’espace admin.'); setBusy(false); return; }
+      if (!response.ok) throw new Error();
+      const data = await response.json() as { configured: boolean; benchmark: Benchmark | null };
+      if (!data.configured) setStatus('La clé PriceLabs n’est pas encore ajoutée sur le site. Calcul basé sur la moyenne du marché.');
+      else if (!data.benchmark) setStatus('PriceLabs n’a pas assez d’annonces comparables pour cette adresse (minimum 10). Ajoutez des annonces comparables ci-dessous.');
+      else { setBenchmark(data.benchmark); setStatus(`PriceLabs : ${data.benchmark.listings} annonces comparables trouvées.`); }
+    } catch { setStatus('La recherche PriceLabs a échoué. Réessayez dans un instant.'); }
+    setBusy(false);
+  }
+
+  async function copySummary() {
+    const text = `Bonjour ${s.owner}, voici l’estimation COOHOSTY pour votre ${title.toLowerCase()} :\n• Revenus estimés : ${mad(scenarios.low)} à ${mad(scenarios.high)} par mois (moyen ${mad(scenarios.mid)})\n• Ce que vous gardez (moyen) : environ ${mad(keep.keeps)} par mois après frais Airbnb, commission de ${s.commission} % et charges\n• Commission uniquement sur les réservations, période d’essai de 3 mois\nJe vous envoie l’audit complet en PDF. On en parle quand vous voulez ?`;
+    try { await navigator.clipboard.writeText(text); setStatus('Résumé copié : collez-le dans WhatsApp.'); } catch { setStatus('Copie impossible dans ce navigateur.'); }
+  }
+
+  const cmp = s.situation === 'long' && s.current
+    ? `Aujourd’hui loué à l’année ${mad(s.current)} par mois : ${keep.keeps > s.current ? `la location courte durée rapporterait environ ${mad(keep.keeps - s.current)} de plus par mois dans le scénario moyen.` : 'la location à l’année reste comparable ou supérieure dans le scénario moyen ; la décision dépend du scénario visé.'}`
+    : s.situation === 'str' && s.current ? `Revenu Airbnb actuel : ${mad(s.current)} par mois. Objectif avec COOHOSTY : ${mad(scenarios.high)} par mois de réservations.`
+    : 'Aujourd’hui le bien est vide : chaque réservation est un revenu en plus.';
+  const sourceLabel = scenarios.source === 'pricelabs' ? `Données PriceLabs${benchmark?.currency !== 'MAD' ? ` (euros convertis à ${s.eurRate} MAD)` : ''}` : scenarios.source === 'comparables' ? 'Annonces comparables relevées' : 'Moyenne du marché AirROI';
+
+  return <div className={styles.page}>
+    <div className={`admin-heading ${styles.noPrint}`}><div><h1>Estimateur de revenus</h1><p>Remplissez la fiche pendant le rendez-vous. L’audit se met à jour à droite.</p></div>
+      <div className={styles.actions}><button type="button" className="button" onClick={() => window.print()}>Enregistrer l’audit en PDF</button><button type="button" className="button button-outline" onClick={copySummary}>Copier le résumé WhatsApp</button><button type="button" className="button button-outline" onClick={() => { setS(initial()); setBenchmark(null); setStatus(''); }}>Nouvel audit</button><button type="button" className="button button-outline" onClick={restore}>Reprendre le dernier audit</button></div></div>
+    {status && <p className={`${styles.status} ${styles.noPrint}`} role="status">{status}</p>}
+    <div className={styles.layout}>
+      <form className={`${styles.form} ${styles.noPrint}`} onSubmit={event => event.preventDefault()}>
+        <fieldset><legend>Le propriétaire</legend>
+          <label>Nom<input id="est-owner" value={s.owner} onChange={e => set('owner', e.target.value)}/></label>
+          <div className={styles.two}><label>Téléphone<input id="est-phone" inputMode="tel" value={s.phone} onChange={e => set('phone', e.target.value)}/></label><label>Date<input id="est-date" type="date" value={s.date} onChange={e => set('date', e.target.value)}/></label></div>
+        </fieldset>
+        <fieldset><legend>Le bien</legend>
+          <div className={styles.two}><label>Ville<select id="est-city" value={s.city} onChange={e => { const city = e.target.value as EstimatorCity; update(p => ({ ...p, city, commission: cityBaselines[city].commission })); setBenchmark(null); }}>{estimatorCities.map(city => <option key={city}>{city}</option>)}</select></label>
+            <label>Adresse ou quartier<input id="est-address" value={s.address} onChange={e => { set('address', e.target.value); setBenchmark(null); }}/></label></div>
+          <div className={styles.two}><label>Type<select id="est-type" value={s.type} onChange={e => set('type', e.target.value)}>{['Appartement', 'Studio', 'Villa', 'Riad ou maison'].map(type => <option key={type}>{type}</option>)}</select></label>
+            <label>Chambres<select id="est-bedrooms" value={s.bedrooms} onChange={e => { set('bedrooms', Number(e.target.value)); setBenchmark(null); }}>{[0, 1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n === 0 ? 'Studio' : n}</option>)}</select></label></div>
+          <button type="button" className="button" disabled={busy} onClick={askPriceLabs}>{busy ? 'Recherche…' : pricelabs ? 'Chercher les chiffres PriceLabs' : 'Chercher PriceLabs (clé à ajouter)'}</button>
+          {benchmark && benchmark.currency !== 'MAD' && <label>Taux euro → dirham (à vérifier)<input id="est-rate" type="number" step="0.01" min="1" value={s.eurRate} onChange={e => set('eurRate', Number(e.target.value) || 1)}/></label>}
+          <label>Standing<select id="est-standing" value={s.standing} onChange={e => update(p => ({ ...p, standing: Number(e.target.value), adjustment: Number(e.target.value) }))}><option value={-15}>Basique</option><option value={0}>Bon</option><option value={15}>Haut de gamme</option></select></label>
+          <label>Ajustement manuel : {s.adjustment > 0 ? '+' : ''}{s.adjustment} %<input id="est-adjust" type="range" min={-40} max={60} step={5} value={s.adjustment} onChange={e => set('adjustment', Number(e.target.value))}/></label>
+          <p className={styles.hint}>L’ajustement s’applique à la moyenne du marché et aux comparables, pas aux chiffres PriceLabs.</p>
+          <div className={styles.two}><label>Situation actuelle<select id="est-situation" value={s.situation} onChange={e => set('situation', e.target.value as State['situation'])}><option value="empty">Vide</option><option value="long">Loué à l’année</option><option value="str">Déjà sur Airbnb</option></select></label>
+            {s.situation !== 'empty' && <label>{s.situation === 'long' ? 'Loyer actuel / mois (MAD)' : 'Revenu Airbnb / mois (MAD)'}<input id="est-current" type="number" min={0} step={100} value={s.current || ''} onChange={e => set('current', Number(e.target.value))}/></label>}</div>
+        </fieldset>
+        <fieldset><legend>Annonces comparables</legend>
+          <p className={styles.hint}>Facultatif. Avec 3 annonces ou plus (même quartier, même nombre de chambres), le calcul se base sur elles quand PriceLabs n’est pas utilisé.</p>
+          {s.comparables.map((item, index) => <div className={styles.comp} key={index}>
+            <label>Annonce<input value={item.name} onChange={e => set('comparables', s.comparables.map((c, i) => i === index ? { ...c, name: e.target.value } : c))}/></label>
+            <label>Prix / nuit<input type="number" min={0} value={item.nightly || ''} onChange={e => set('comparables', s.comparables.map((c, i) => i === index ? { ...c, nightly: Number(e.target.value) } : c))}/></label>
+            <label>Occupation %<input type="number" min={0} max={100} value={item.occupancy || ''} onChange={e => set('comparables', s.comparables.map((c, i) => i === index ? { ...c, occupancy: Number(e.target.value) } : c))}/></label>
+            <button type="button" aria-label="Supprimer l’annonce" onClick={() => set('comparables', s.comparables.filter((_, i) => i !== index))}>✕</button></div>)}
+          <button type="button" className="button button-outline" onClick={() => set('comparables', [...s.comparables, { name: '', nightly: 0, occupancy: 0 }])}>Ajouter une annonce</button>
+        </fieldset>
+        <fieldset><legend>Frais et commission</legend>
+          <div className={styles.two}><label>Commission (%)<input id="est-commission" type="number" min={0} max={50} value={s.commission} onChange={e => set('commission', Number(e.target.value))}/></label><label>Frais Airbnb hôte (%)<input id="est-fee" type="number" min={0} max={20} step={0.5} value={s.airbnbFee} onChange={e => set('airbnbFee', Number(e.target.value))}/></label></div>
+          <label>Charges du propriétaire / mois (MAD)<input id="est-charges" type="number" min={0} step={50} value={s.charges} onChange={e => set('charges', Number(e.target.value))}/></label>
+        </fieldset>
+        <fieldset><legend>Améliorations rapides</legend>
+          {WINS.map((win, index) => <label key={win} className={styles.check}><input type="checkbox" checked={s.wins.includes(index)} onChange={e => set('wins', e.target.checked ? [...s.wins, index] : s.wins.filter(i => i !== index))}/>{win}</label>)}
+        </fieldset>
+        <fieldset><legend>Recommandation</legend>
+          <label>Offre conseillée<select id="est-plan" value={s.plan} onChange={e => set('plan', e.target.value as Plan)}><option value="COHOST">COHOST</option><option value="OPTIMIZE">OPTIMIZE</option><option value="AUDIT">AUDIT (490 MAD)</option></select></label>
+          <label>Notes pour le propriétaire<textarea id="est-note" value={s.note} onChange={e => set('note', e.target.value)}/></label>
+        </fieldset>
+      </form>
+
+      <article className={styles.paper} id="audit">
+        <div className={styles.top}><Image src="/logo/full.svg" alt="COOHOSTY" width={216} height={52} unoptimized/><div>Audit et estimation de revenus<br/>{s.date && new Date(`${s.date}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}<br/>+212 663 448 785 · coohosty.com</div></div>
+        <h2>{title}</h2>
+        {s.owner && <p className={styles.sub}>Préparé pour {s.owner}</p>}
+        <div className={styles.big}>
+          <div><small>Scénario prudent</small><b>{mad(scenarios.low)}</b><span>par mois</span></div>
+          <div className={styles.mid}><small>Scénario moyen</small><b>{mad(scenarios.mid)}</b><span>par mois</span></div>
+          <div><small>{scenarios.source === 'pricelabs' ? 'Scénario haut' : 'Avec gestion optimisée'}</small><b>{mad(scenarios.high)}</b><span>par mois</span></div>
+        </div>
+        <p className={styles.method}><strong>{sourceLabel}.</strong> {scenarios.method}{scenarios.source === 'market' && baseline.topQuartile ? ` Les 25 % meilleures annonces de ${s.city} dépassent ${mad(baseline.topQuartile)} par mois.` : ''}</p>
+        <h3>Ce que vous gardez chaque mois (scénario moyen)</h3>
+        <table className={styles.table}><tbody>
+          <tr><td>Revenus des réservations</td><td>{mad(scenarios.mid)}</td></tr>
+          <tr><td>Frais Airbnb ({s.airbnbFee} %)</td><td>− {mad(keep.fee)}</td></tr>
+          <tr><td>Montant versé par Airbnb</td><td>{mad(keep.payout)}</td></tr>
+          <tr><td>Commission COOHOSTY ({s.commission} %)</td><td>− {mad(keep.commission)}</td></tr>
+          <tr><td>Charges (eau, électricité, internet…)</td><td>− {mad(keep.charges)}</td></tr>
+          <tr className={styles.total}><td>Vous gardez</td><td>{mad(keep.keeps)}</td></tr>
+        </tbody></table>
+        <p className={styles.cmp}>{cmp}</p>
+        <h3>Sur une année</h3><p className={styles.method}>Revenus des réservations avant frais et commission{s.situation === 'long' && s.current ? ', comparés au loyer annuel actuel' : ''}.</p>
+        <div className={styles.rows}>{years.map(year => <div className={styles.row} key={year.label}><span>{year.label}</span><i className={year.tone === 'dark' ? styles.dark : year.tone === 'accent' ? styles.accent : ''} style={{ width: `${(year.value / maxYear * 100).toFixed(1)}%` }}/><b>{mad(year.value)}</b></div>)}</div>
+        {s.wins.length > 0 && <><h3>Ce que nous améliorons en priorité</h3><ul>{s.wins.map(i => <li key={i}>{WINS[i]}</li>)}</ul></>}
+        <h3>Notre recommandation</h3>
+        <div className={styles.reco}><b>{PLANS[s.plan][0]}</b><p>{PLANS[s.plan][1].replace('{c}', String(s.commission))}</p>{s.note && <p>{s.note}</p>}</div>
+        <h3>Prochaines étapes</h3>
+        <ul><li>Validation de l’offre et signature du contrat de co-hosting.</li><li>Remise des clés et inventaire avec photos.</li><li>Annonce en ligne sous 10 jours, sur votre compte Airbnb avec COOHOSTY en co-hôte.</li><li>Rapport mensuel : réservations, revenus, avis.</li></ul>
+        <p className={styles.fine}>Estimation indicative. {scenarios.source === 'pricelabs' ? `Source PriceLabs, consultée le ${benchmark ? new Date(benchmark.retrievedAt).toLocaleDateString('fr-FR') : ''} : fourchette des revenus annuels entre le 25e et le 75e percentile des annonces comparables, divisée par 12.` : 'Sources : statistiques AirROI des annonces Airbnb actives (déc. 2025 – nov. 2026) et annonces comparables relevées. Le scénario optimisé ajoute 20 %, l’écart moyen constaté à Casablanca entre logements gérés par une conciergerie et logements gérés par leur propriétaire.'} Revenus non garantis : saison, disponibilités, équipements et réglementation (autorisation prévue par la loi 80-14) peuvent les faire varier.</p>
+      </article>
+    </div>
+  </div>;
+}

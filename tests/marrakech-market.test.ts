@@ -22,7 +22,7 @@ describe('Marrakech market isolation and discovery', () => {
     expect(fr.faq.items.price.answer).toContain('COHOST');
     expect(fr.faq.items.price.answer).toContain('20 %');
     expect(fr.faq.items.price.answer).toContain('15 % pour la gestion digitale');
-    expect(fr.faq.items.price.answer).toContain('AUDIT et OPTIMIZE sont sur devis');
+    expect(fr.faq.items.price.answer).toContain('AUDIT coûte 490 MAD');
   });
   it('sets market context from the actual route and overwrites spoofed incoming context', () => {
     for (const locale of ['fr', 'en', 'ar']) {

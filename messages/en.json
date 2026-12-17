@@ -123,7 +123,7 @@
     "basis": "PriceLabs · {count} nearby listings with the same bedroom count.",
     "grossNote": "Average month from annual 25th–75th percentile gross revenue. Fees, costs and taxes excluded. Seasonality, availability and property type need personal review; earnings are not guaranteed.",
     "personalReview": "Your property deserves a tailored estimate",
-    "personalReviewText": "We will review comparable rentals in {city}, your property type and availability to prepare your income range.",
+    "personalReviewText": "We will review comparable rentals in {city}, your property type and availability to prepare your income range. You will receive your personalised estimate on WhatsApp within 24 hours.",
     "month": "month",
     "notice": "By sending, you agree that COOHOSTY may use this information to prepare your estimate and contact you."
   },
@@ -657,7 +657,7 @@
       },
       "price": {
         "question": "How is pricing determined?",
-        "answer": "AUDIT and OPTIMIZE are quoted individually. For COHOST, the commission is 20% per booking for full management in Casablanca and Meknes, and 15% for digital management in other cities. The result is the same per booking or on the monthly total. Your written proposal specifies the calculation basis, services and who pays other costs."
+        "answer": "AUDIT costs 490 MAD, deducted from your first commission if you choose COHOST; OPTIMIZE is quoted individually. For COHOST, the commission is 20% per booking for full management in Casablanca and Meknes, and 15% for digital management in other cities. The result is the same per booking or on the monthly total. Your written proposal specifies the calculation basis, services and who pays other costs."
       },
       "guarantees": {
         "question": "Do you guarantee higher revenue or five-star reviews?",
@@ -728,12 +728,14 @@
     "email": "Email us"
   },
   "offerPolicy": {
+    "auditLabel": "490 MAD",
+    "auditDetail": "Listing analysis and action plan. Deducted from your first commission if you choose COHOST within 30 days.",
     "quoteLabel": "On request",
-    "quoteDetail": "AUDIT and OPTIMIZE: a proposal tailored to your property, before you commit.",
+    "quoteDetail": "OPTIMIZE: a proposal tailored to your property, before you commit.",
     "cohostLabel": "15–20% management commission",
-    "cohostDetail": "Full management in Casablanca and Meknes: 20% per booking. Digital management in other cities: 15%. Same result per booking or on the monthly total.",
+    "cohostDetail": "Full management in Casablanca and Meknes: 20% per booking. Digital management in other cities: 15%. Calculated on the amount Airbnb pays out; the cleaning fee paid by guests covers cleaning. No booking, no commission.",
     "scopeTitle": "A clear rate. A written scope.",
-    "scopeDetail": "The commission covers the management and coordination agreed in your offer. Your proposal separates these fees from platform fees, taxes and cleaning, linen, photography, maintenance and insurance costs. Who pays these costs and the exact calculation basis are specified before you commit.",
+    "scopeDetail": "The commission covers the management and coordination agreed in your offer. Your proposal separates these fees from platform fees, taxes and cleaning, linen, photography, maintenance and insurance costs. The commission is calculated on the amount Airbnb pays out for each booking; who pays the other costs is specified before you commit.",
     "teamEyebrow": "BY YOUR SIDE",
     "teamTitle": "COOHOSTY, your point of contact for your property.",
     "teamIntro": "We support property owners in Morocco, from analysing their listing to coordinating guest stays. Choose the level of support that fits your home.",
@@ -744,6 +746,6 @@
     "commitment3": "Support that fits",
     "detail3": "AUDIT analyses your listing. OPTIMIZE manages revenue. COHOST adds booking and guest coordination.",
     "contact": "Let’s discuss your property",
-    "initialEstimate": "The initial income estimate is free, with no commitment. AUDIT and OPTIMIZE services are then quoted individually."
+    "initialEstimate": "The initial income estimate is free, with no commitment. AUDIT costs 490 MAD, deducted if you choose COHOST; OPTIMIZE is quoted individually."
   }
 }
