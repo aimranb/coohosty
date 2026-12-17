@@ -2,14 +2,14 @@ import { expect, test } from '@playwright/test';
 
 test('offers distinguish free estimates, quoted services and cohosting commission', async ({ page }) => {
   await page.goto('/fr', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('[data-offer-terms="AUDIT"]')).toContainText('Sur devis');
+  await expect(page.locator('[data-offer-terms="AUDIT"]')).toContainText('490 MAD');
   await expect(page.locator('[data-offer-terms="OPTIMIZE"]')).toContainText('Sur devis');
   await expect(page.locator('[data-offer-terms="COHOST"]')).toContainText('20 %');
   await expect(page.locator('.offer-scope, .offer-scope-detail')).toHaveCount(0);
   await expect(page.locator('#market-study .analysis-network-hub')).toBeVisible();
   const pricing = page.locator('#faq details').filter({ hasText: 'Comment sont fixés les tarifs' });
   await pricing.locator('summary').click();
-  await expect(pricing.locator('.faq-answer')).toContainText('AUDIT et OPTIMIZE sont sur devis');
+  await expect(pricing.locator('.faq-answer')).toContainText('AUDIT coûte 490 MAD');
   await expect(pricing.locator('.faq-answer')).toContainText('20 %');
 });
 
