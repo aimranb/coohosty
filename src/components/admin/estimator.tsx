@@ -1,7 +1,10 @@
 'use client';
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { cityBaselines, comparableScenarios, estimatorCities, marketScenarios, ownerKeeps, pricelabsScenarios, type Comparable, type EstimatorCity } from '@/lib/estimator';
+import type { RequestPrefill } from '@/lib/estimate-prefill';
+import { areaIndex, areaSources, casablancaAreas, suggestArea } from '@/config/casablanca-areas';
 import styles from './estimator.module.css';
 
 type Benchmark = { lower: number; upper: number; currency: string; listings: number; retrievedAt: string };
@@ -9,7 +12,7 @@ type Plan = 'COHOST' | 'OPTIMIZE' | 'AUDIT';
 type State = {
   owner: string; phone: string; date: string; city: EstimatorCity; address: string; type: string; bedrooms: number; standing: number; adjustment: number;
   situation: 'empty' | 'long' | 'str'; current: number; commission: number; airbnbFee: number; charges: number; eurRate: number;
-  wins: number[]; comparables: Comparable[]; plan: Plan; note: string;
+  wins: number[]; comparables: Comparable[]; plan: Plan; note: string; area: string;
 };
 
 const WINS = ['Photos professionnelles', 'Titre et description réécrits en français et en anglais', 'Prix ajustés chaque jour selon la demande', 'Serrure à code pour arrivée autonome', 'Wi-Fi rapide et espace de travail', 'Literie et linge de qualité hôtelière', 'Climatisation ou chauffage', 'Durée minimale de séjour adaptée', 'Guide d’accueil et règlement intérieur'];
@@ -20,12 +23,17 @@ const PLANS: Record<Plan, [string, string]> = {
 };
 const STORAGE = 'coohosty-admin-estimator';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const initial = (): State => ({ owner: '', phone: '', date: today(), city: 'Casablanca', address: '', type: 'Appartement', bedrooms: 2, standing: 0, adjustment: 0, situation: 'empty', current: 0, commission: 20, airbnbFee: 3, charges: 600, eurRate: 10.8, wins: [0, 1, 2], comparables: [], plan: 'COHOST', note: '' });
+const initial = (): State => ({ owner: '', phone: '', date: today(), city: 'Casablanca', address: '', type: 'Appartement', bedrooms: 2, standing: 0, adjustment: 0, situation: 'empty', current: 0, commission: 20, airbnbFee: 3, charges: 600, eurRate: 10.8, wins: [0, 1, 2], comparables: [], plan: 'COHOST', note: '', area: '' });
 const mad = (value: number) => `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(value))} MAD`;
 const bedroomLabel = (n: number) => (n === 0 ? 'studio' : n >= 4 ? `${n} chambres` : n === 1 ? '1 chambre' : `${n} chambres`);
 
-export function Estimator({ pricelabs }: { pricelabs: boolean }) {
-  const [s, setS] = useState<State>(initial);
+const fromRequest = (request: RequestPrefill): State => {
+  const city = request.city ?? 'Casablanca';
+  return { ...initial(), owner: request.owner, phone: request.phone, city, address: request.address, type: request.type, bedrooms: request.bedrooms, commission: cityBaselines[city].commission, area: city === 'Casablanca' ? suggestArea(request.address)?.id ?? '' : '' };
+};
+
+export function Estimator({ pricelabs, request }: { pricelabs: boolean; request?: RequestPrefill }) {
+  const [s, setS] = useState<State>(() => (request ? fromRequest(request) : initial()));
   const [benchmark, setBenchmark] = useState<Benchmark | null>(null);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,7 +46,9 @@ export function Estimator({ pricelabs }: { pricelabs: boolean }) {
 
   const set = <K extends keyof State>(key: K, value: State[K]) => update(previous => ({ ...previous, [key]: value }));
   const rate = benchmark && benchmark.currency !== 'MAD' ? s.eurRate : 1;
-  const scenarios = useMemo(() => (benchmark ? pricelabsScenarios(benchmark, rate) : comparableScenarios(s.comparables, s.adjustment) ?? marketScenarios(s.city, s.bedrooms, s.adjustment)), [benchmark, rate, s.comparables, s.adjustment, s.city, s.bedrooms]);
+  const area = s.city === 'Casablanca' ? casablancaAreas.find(item => item.id === s.area) ?? null : null;
+  const areaAdjustment = useMemo(() => (area ? { name: area.name, index: areaIndex(area), source: areaSources[area.source].name, period: area.period ?? areaSources[area.source].period } : null), [area]);
+  const scenarios = useMemo(() => (benchmark ? pricelabsScenarios(benchmark, rate) : comparableScenarios(s.comparables, s.adjustment) ?? marketScenarios(s.city, s.bedrooms, s.adjustment, areaAdjustment)), [benchmark, rate, s.comparables, s.adjustment, s.city, s.bedrooms, areaAdjustment]);
   const keep = ownerKeeps(scenarios.mid, s.airbnbFee, s.commission, s.charges);
   const title = `${s.type}, ${bedroomLabel(s.bedrooms)}${s.address ? ` à ${s.address}` : ''}, ${s.city}`;
   const years = [{ label: 'Prudent', value: scenarios.low * 12 }, { label: 'Moyen', value: scenarios.mid * 12, tone: 'dark' }, { label: benchmark ? 'Haut' : 'Optimisé', value: scenarios.high * 12, tone: 'accent' }, ...(s.situation === 'long' && s.current ? [{ label: 'Location à l’année', value: s.current * 12 }] : [])];
@@ -49,7 +59,7 @@ export function Estimator({ pricelabs }: { pricelabs: boolean }) {
     if (!s.address.trim()) { setStatus('Indiquez d’abord l’adresse ou le quartier du bien.'); return; }
     setBusy(true); setStatus('Recherche PriceLabs…');
     try {
-      const response = await fetch('/api/admin/estimator', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ city: s.city, address: s.address, bedrooms: s.bedrooms }) });
+      const response = await fetch('/api/admin/estimator', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ city: request && !request.city ? request.cityLabel : s.city, address: s.address, bedrooms: s.bedrooms }) });
       if (response.status === 401) { setStatus('Votre session a expiré : reconnectez-vous à l’espace admin.'); setBusy(false); return; }
       if (!response.ok) throw new Error();
       const data = await response.json() as { configured: boolean; benchmark: Benchmark | null };
@@ -57,6 +67,18 @@ export function Estimator({ pricelabs }: { pricelabs: boolean }) {
       else if (!data.benchmark) setStatus('PriceLabs n’a pas assez d’annonces comparables pour cette adresse (minimum 10). Ajoutez des annonces comparables ci-dessous.');
       else { setBenchmark(data.benchmark); setStatus(`PriceLabs : ${data.benchmark.listings} annonces comparables trouvées.`); }
     } catch { setStatus('La recherche PriceLabs a échoué. Réessayez dans un instant.'); }
+    setBusy(false);
+  }
+
+  async function saveToRequest() {
+    if (!request) return;
+    setBusy(true); setStatus('Enregistrement dans la demande…');
+    try {
+      const response = await fetch(`/api/admin/requests/${request.requestId}/estimate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ low: Math.round(scenarios.low), mid: Math.round(scenarios.mid), high: Math.round(scenarios.high), keeps: Math.round(keep.keeps), commission: s.commission, source: scenarios.source, plan: s.plan }) });
+      if (response.status === 401) setStatus('Votre session a expiré : reconnectez-vous à l’espace admin.');
+      else if (!response.ok) throw new Error();
+      else setStatus(`Estimation enregistrée dans la demande de ${request.owner}.`);
+    } catch { setStatus('L’enregistrement a échoué. Réessayez dans un instant.'); }
     setBusy(false);
   }
 
@@ -73,7 +95,8 @@ export function Estimator({ pricelabs }: { pricelabs: boolean }) {
 
   return <div className={styles.page}>
     <div className={`admin-heading ${styles.noPrint}`}><div><h1>Estimateur de revenus</h1><p>Remplissez la fiche pendant le rendez-vous. L’audit se met à jour à droite.</p></div>
-      <div className={styles.actions}><button type="button" className="button" onClick={() => window.print()}>Enregistrer l’audit en PDF</button><button type="button" className="button button-outline" onClick={copySummary}>Copier le résumé WhatsApp</button><button type="button" className="button button-outline" onClick={() => { setS(initial()); setBenchmark(null); setStatus(''); }}>Nouvel audit</button><button type="button" className="button button-outline" onClick={restore}>Reprendre le dernier audit</button></div></div>
+      <div className={styles.actions}>{request && <button type="button" className="button" disabled={busy} onClick={saveToRequest}>Enregistrer dans la demande</button>}<button type="button" className={request ? 'button button-outline' : 'button'} onClick={() => window.print()}>Enregistrer l’audit en PDF</button><button type="button" className="button button-outline" onClick={copySummary}>Copier le résumé WhatsApp</button><button type="button" className="button button-outline" onClick={() => { setS(request ? fromRequest(request) : initial()); setBenchmark(null); setStatus(''); }}>{request ? 'Repartir de la demande' : 'Nouvel audit'}</button><button type="button" className="button button-outline" onClick={restore}>Reprendre le dernier audit</button></div></div>
+    {request && <div className={`${styles.request} ${styles.noPrint}`}><p>Demande de <strong>{request.owner}</strong>{request.cityLabel ? ` · ${request.cityLabel}` : ''} : la fiche est préremplie avec ses réponses.</p><Link href={`/admin/requests/${request.requestId}`}>← Retour à la demande</Link>{!request.city && <p className={styles.warning}>{request.cityLabel || 'Cette ville'} n’a pas de moyenne de marché dans l’estimateur. Ajoutez au moins 3 annonces comparables (ou utilisez PriceLabs) pour une estimation fiable.</p>}</div>}
     {status && <p className={`${styles.status} ${styles.noPrint}`} role="status">{status}</p>}
     <div className={styles.layout}>
       <form className={`${styles.form} ${styles.noPrint}`} onSubmit={event => event.preventDefault()}>
@@ -82,15 +105,21 @@ export function Estimator({ pricelabs }: { pricelabs: boolean }) {
           <div className={styles.two}><label>Téléphone<input id="est-phone" inputMode="tel" value={s.phone} onChange={e => set('phone', e.target.value)}/></label><label>Date<input id="est-date" type="date" value={s.date} onChange={e => set('date', e.target.value)}/></label></div>
         </fieldset>
         <fieldset><legend>Le bien</legend>
-          <div className={styles.two}><label>Ville<select id="est-city" value={s.city} onChange={e => { const city = e.target.value as EstimatorCity; update(p => ({ ...p, city, commission: cityBaselines[city].commission })); setBenchmark(null); }}>{estimatorCities.map(city => <option key={city}>{city}</option>)}</select></label>
-            <label>Adresse ou quartier<input id="est-address" value={s.address} onChange={e => { set('address', e.target.value); setBenchmark(null); }}/></label></div>
+          <div className={styles.two}><label>Ville<select id="est-city" value={s.city} onChange={e => { const city = e.target.value as EstimatorCity; update(p => ({ ...p, city, commission: cityBaselines[city].commission, area: city === 'Casablanca' ? p.area : '' })); setBenchmark(null); }}>{estimatorCities.map(city => <option key={city}>{city}</option>)}</select></label>
+            <label>Adresse ou quartier<input id="est-address" value={s.address} onChange={e => { const address = e.target.value; update(p => ({ ...p, address, area: p.area || (p.city === 'Casablanca' ? suggestArea(address)?.id ?? '' : '') })); setBenchmark(null); }}/></label></div>
           <div className={styles.two}><label>Type<select id="est-type" value={s.type} onChange={e => set('type', e.target.value)}>{['Appartement', 'Studio', 'Villa', 'Riad ou maison'].map(type => <option key={type}>{type}</option>)}</select></label>
             <label>Chambres<select id="est-bedrooms" value={s.bedrooms} onChange={e => { set('bedrooms', Number(e.target.value)); setBenchmark(null); }}>{[0, 1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n === 0 ? 'Studio' : n}</option>)}</select></label></div>
+          {s.city === 'Casablanca' && <><label>Secteur de Casablanca<select id="est-area" value={s.area} onChange={e => set('area', e.target.value)}><option value="">Tout Casablanca (sans secteur)</option>{casablancaAreas.map(item => <option key={item.id} value={item.id}>{item.name} · indice {areaIndex(item).toFixed(2).replace('.', ',')}</option>)}</select></label>
+            {area?.note && <p className={styles.hint}>{area.note}</p>}
+            <details className={styles.ranking}><summary>Classement des secteurs ({areaSources.airroi.name}, {areaSources.airroi.period})</summary>
+              <table><thead><tr><th>Secteur</th><th>Revenu / an</th><th>Nuit</th><th>Occup.</th><th>Annonces</th></tr></thead><tbody>{casablancaAreas.map(item => <tr key={item.id} className={item.id === s.area ? styles.current : undefined}><td>{item.name}</td><td>{mad(item.annualRevenue)}</td><td>{mad(item.adr)}</td><td>{item.occupancy} %</td><td>{item.listings}{item.period ? '*' : ''}</td></tr>)}</tbody></table>
+              <p className={styles.hint}>Revenus bruts moyens par annonce active, toutes tailles confondues, avant ménage, frais de plateforme, gestion et taxes. * Aïn Sebaâ : mai 2025 – avr. 2026. <a href={areaSources.airroi.url} target="_blank" rel="noopener noreferrer">Source AirROI</a></p>
+            </details></>}
           <button type="button" className="button" disabled={busy} onClick={askPriceLabs}>{busy ? 'Recherche…' : pricelabs ? 'Chercher les chiffres PriceLabs' : 'Chercher PriceLabs (clé à ajouter)'}</button>
           {benchmark && benchmark.currency !== 'MAD' && <label>Taux euro → dirham (à vérifier)<input id="est-rate" type="number" step="0.01" min="1" value={s.eurRate} onChange={e => set('eurRate', Number(e.target.value) || 1)}/></label>}
           <label>Standing<select id="est-standing" value={s.standing} onChange={e => update(p => ({ ...p, standing: Number(e.target.value), adjustment: Number(e.target.value) }))}><option value={-15}>Basique</option><option value={0}>Bon</option><option value={15}>Haut de gamme</option></select></label>
           <label>Ajustement manuel : {s.adjustment > 0 ? '+' : ''}{s.adjustment} %<input id="est-adjust" type="range" min={-40} max={60} step={5} value={s.adjustment} onChange={e => set('adjustment', Number(e.target.value))}/></label>
-          <p className={styles.hint}>L’ajustement s’applique à la moyenne du marché et aux comparables, pas aux chiffres PriceLabs.</p>
+          <p className={styles.hint}>L’ajustement s’applique à la moyenne du marché et aux comparables, pas aux chiffres PriceLabs. Le secteur ne sert que pour la moyenne du marché.</p>
           <div className={styles.two}><label>Situation actuelle<select id="est-situation" value={s.situation} onChange={e => set('situation', e.target.value as State['situation'])}><option value="empty">Vide</option><option value="long">Loué à l’année</option><option value="str">Déjà sur Airbnb</option></select></label>
             {s.situation !== 'empty' && <label>{s.situation === 'long' ? 'Loyer actuel / mois (MAD)' : 'Revenu Airbnb / mois (MAD)'}<input id="est-current" type="number" min={0} step={100} value={s.current || ''} onChange={e => set('current', Number(e.target.value))}/></label>}</div>
         </fieldset>
@@ -143,7 +172,7 @@ export function Estimator({ pricelabs }: { pricelabs: boolean }) {
         <div className={styles.reco}><b>{PLANS[s.plan][0]}</b><p>{PLANS[s.plan][1].replace('{c}', String(s.commission))}</p>{s.note && <p>{s.note}</p>}</div>
         <h3>Prochaines étapes</h3>
         <ul><li>Validation de l’offre et signature du contrat de co-hosting.</li><li>Remise des clés et inventaire avec photos.</li><li>Annonce en ligne sous 10 jours, sur votre compte Airbnb avec COOHOSTY en co-hôte.</li><li>Rapport mensuel : réservations, revenus, avis.</li></ul>
-        <p className={styles.fine}>Estimation indicative. {scenarios.source === 'pricelabs' ? `Source PriceLabs, consultée le ${benchmark ? new Date(benchmark.retrievedAt).toLocaleDateString('fr-FR') : ''} : fourchette des revenus annuels entre le 25e et le 75e percentile des annonces comparables, divisée par 12.` : 'Sources : statistiques AirROI des annonces Airbnb actives (déc. 2025 – nov. 2026) et annonces comparables relevées. Le scénario optimisé ajoute 20 %, l’écart moyen constaté à Casablanca entre logements gérés par une conciergerie et logements gérés par leur propriétaire.'} Revenus non garantis : saison, disponibilités, équipements et réglementation (autorisation prévue par la loi 80-14) peuvent les faire varier.</p>
+        <p className={styles.fine}>Estimation indicative. {scenarios.source === 'pricelabs' ? `Source PriceLabs, consultée le ${benchmark ? new Date(benchmark.retrievedAt).toLocaleDateString('fr-FR') : ''} : fourchette des revenus annuels entre le 25e et le 75e percentile des annonces comparables, divisée par 12.` : `Sources : statistiques AirROI des annonces Airbnb actives (Casablanca : nov. 2025 – oct. 2026${area ? `, secteur ${area.name}` : ''}) et annonces comparables relevées. Le scénario optimisé ajoute 20 %, l’écart moyen constaté à Casablanca entre logements gérés par une conciergerie et logements gérés par leur propriétaire.`} Revenus non garantis : saison, disponibilités, équipements et réglementation (autorisation prévue par la loi 80-14) peuvent les faire varier.</p>
       </article>
     </div>
   </div>;

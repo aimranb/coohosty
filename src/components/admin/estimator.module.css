@@ -53,3 +53,11 @@
   .paper { border: 0; padding: 0; position: static; }
   .paper h3, .reco, .big, .table { break-inside: avoid; }
 }
+.request{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:16px;font-size:12px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between}
+.request a{color:var(--muted);font-size:11px}
+.warning{flex-basis:100%;color:#9a3412;background:#fff7ed;border-radius:6px;padding:8px 10px}
+.ranking{font-size:11px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.ranking summary{cursor:pointer;font-weight:500}
+.ranking table{margin-top:8px;font-size:10px;white-space:normal}
+.ranking th,.ranking td{padding:6px 5px}
+.current td{background:#fff7ed;font-weight:600}
