@@ -1,0 +1,172 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { ArrowRight, LoaderCircle, Lock, X } from 'lucide-react';
+import { trackMetaEvent } from '@/components/analytics/meta-pixel';
+import { Turnstile } from '@/components/forms/turnstile';
+import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
+import { site, type Locale } from '@/config/site';
+import { estimatorCities } from '@/lib/estimator';
+import { casablancaAreas } from '@/config/casablanca-areas';
+import { listingAuditSchema, listingTypes, MAX_IMAGES, MAX_IMAGE_CHARS, type AuditPreview } from '@/lib/listing-audit';
+import styles from './listing-audit.module.css';
+
+export type PaymentDetails = { beneficiary: string; bank: string; rib: string } | null;
+type Order = { id: string; key: string; number: string; amount: number };
+type Result = { order: Order; preview: AuditPreview | null; manual?: boolean };
+type Image = { mediaType: 'image/jpeg'; data: string; url: string };
+
+const fields = { listingUrl: '', title: '', description: '', city: 'Casablanca', cityOther: '', areaId: '', type: 'apartment', bedrooms: '2', nightlyPrice: '', rating: '', reviews: '', fullName: '', phone: '', email: '' };
+type Fields = typeof fields;
+
+// Réduit chaque capture (1400 px, JPEG) pour rester sous la limite d'envoi et réduire le coût de l'analyse.
+async function compress(file: File): Promise<Image> {
+  const bitmap = await createImageBitmap(file);
+  for (const [size, quality] of [[1400, 0.82], [1100, 0.7], [900, 0.6]] as const) {
+    const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL('image/jpeg', quality);
+    const data = url.slice(url.indexOf(',') + 1);
+    if (data.length <= MAX_IMAGE_CHARS) { bitmap.close(); return { mediaType: 'image/jpeg', data, url }; }
+  }
+  bitmap.close();
+  throw new Error('too large');
+}
+
+export function ListingAuditForm({ locale, payment }: { locale: Locale; payment: PaymentDetails }) {
+  const t = useTranslations('listingAudit');
+  const [values, setValues] = useState<Fields>(fields);
+  const [images, setImages] = useState<Image[]>([]);
+  const [consent, setConsent] = useState(true);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Result | null>(null);
+  const submissionKey = useRef('');
+  const token = useRef('');
+  const honeypot = useRef<HTMLInputElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { submissionKey.current = crypto.randomUUID(); }, []);
+  useEffect(() => { if (result) { trackMetaEvent('Lead', { content_name: 'listing-audit' }); resultRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [result]);
+  const onToken = useCallback((value: string) => { token.current = value; }, []);
+
+  const set = (name: keyof Fields) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setValues(current => ({ ...current, [name]: event.target.value }));
+  const message = (code: string) => (['required', 'url', 'phone', 'email', 'consent', 'images', 'tooLong'].includes(code) ? t(`errors.${code}`) : t('errors.invalid'));
+  const fieldError = (name: string) => errors[name] ? <p className={styles.error} id={`${name}-error`}>{message(errors[name])}</p> : null;
+  const aria = (name: string) => ({ 'aria-invalid': Boolean(errors[name]), 'aria-describedby': errors[name] ? `${name}-error` : undefined });
+
+  async function addImages(files: FileList | null) {
+    if (!files) return;
+    setError('');
+    const room = MAX_IMAGES - images.length;
+    const added: Image[] = [];
+    for (const file of Array.from(files).slice(0, room)) {
+      try { added.push(await compress(file)); } catch { setError(t('errors.imageRead')); }
+    }
+    setImages(current => [...current, ...added].slice(0, MAX_IMAGES));
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setError('');
+    const payload = { ...values, images: images.map(({ mediaType, data }) => ({ mediaType, data })), consent, locale, submissionKey: submissionKey.current, honeypot: honeypot.current?.value ?? '', turnstileToken: token.current || undefined };
+    const parsed = listingAuditSchema.safeParse(payload);
+    if (!parsed.success) {
+      setErrors(Object.fromEntries(parsed.error.issues.map(issue => [String(issue.path[0]), issue.message])));
+      setError(t('errors.form'));
+      return;
+    }
+    setErrors({}); setBusy(true);
+    try {
+      const response = await fetch('/api/listing-audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (response.status === 422 && body.fields) { setErrors(body.fields); setError(t('errors.form')); }
+        else setError(t(`errors.${response.status === 429 ? 'rate' : body.error === 'verification' ? 'verification' : 'unavailable'}`));
+        return;
+      }
+      setResult({ order: body.order, preview: body.preview, manual: body.manual });
+    } catch { setError(t('errors.unavailable')); } finally { setBusy(false); }
+  }
+
+  if (result) return <div ref={resultRef}><AuditOrder locale={locale} result={result} payment={payment}/></div>;
+
+  return <form onSubmit={submit} noValidate>
+    <section className={styles.card}>
+      <h2>{t('listingTitle')}</h2><p className={styles.help}>{t('listingHelp')}</p>
+      <div className={styles.grid}>
+        <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-url">{t('fields.listingUrl')}</label><input id="la-url" type="url" inputMode="url" autoComplete="off" placeholder="https://www.airbnb.com/rooms/…" value={values.listingUrl} onChange={set('listingUrl')} {...aria('listingUrl')}/><p className={styles.hint}>{t('fields.listingUrlHint')}</p>{fieldError('listingUrl')}</div>
+        <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-title">{t('fields.title')}</label><input id="la-title" value={values.title} onChange={set('title')} maxLength={200} {...aria('title')}/>{fieldError('title')}</div>
+        <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-description">{t('fields.description')} <span className={styles.optional}>{t('fields.optional')}</span></label><textarea id="la-description" value={values.description} onChange={set('description')} maxLength={8000} {...aria('description')}/><p className={styles.hint}>{t('fields.descriptionHint')}</p>{fieldError('description')}</div>
+        <div className={styles.field}><label htmlFor="la-city">{t('fields.city')}</label><select id="la-city" value={values.city} onChange={event => setValues(current => ({ ...current, city: event.target.value, areaId: '' }))}>{estimatorCities.map(city => <option key={city} value={city}>{city}</option>)}<option value="other">{t('fields.otherCity')}</option></select></div>
+        {values.city === 'Casablanca' && <div className={styles.field}><label htmlFor="la-area">{t('fields.area')}</label><select id="la-area" value={values.areaId} onChange={set('areaId')}><option value="">{t('fields.areaUnknown')}</option><optgroup label={t('fields.areaGroupPrecise')}>{casablancaAreas.filter(area => area.source === 'airbtics').map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup><optgroup label={t('fields.areaGroupDistricts')}>{casablancaAreas.filter(area => area.source === 'airroi').map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup></select></div>}
+        {values.city === 'other' && <div className={styles.field}><label htmlFor="la-city-other">{t('fields.cityOther')}</label><input id="la-city-other" value={values.cityOther} onChange={set('cityOther')} maxLength={80} {...aria('cityOther')}/>{fieldError('cityOther')}</div>}
+        <div className={styles.field}><label htmlFor="la-type">{t('fields.type')}</label><select id="la-type" value={values.type} onChange={set('type')}>{listingTypes.map(type => <option key={type} value={type}>{t(`types.${type}`)}</option>)}</select></div>
+        <div className={styles.field}><label htmlFor="la-bedrooms">{t('fields.bedrooms')}</label><select id="la-bedrooms" value={values.bedrooms} onChange={set('bedrooms')}><option value="0">{t('fields.studio')}</option>{[1, 2, 3, 4, 5, 6].map(count => <option key={count} value={count}>{count}</option>)}</select></div>
+        <div className={styles.field}><label htmlFor="la-price">{t('fields.nightlyPrice')} <span className={styles.optional}>{t('fields.optional')}</span></label><input id="la-price" type="number" inputMode="numeric" min={0} value={values.nightlyPrice} onChange={set('nightlyPrice')} {...aria('nightlyPrice')}/>{fieldError('nightlyPrice')}</div>
+        <div className={styles.field}><label htmlFor="la-rating">{t('fields.rating')} <span className={styles.optional}>{t('fields.optional')}</span></label><input id="la-rating" type="number" inputMode="decimal" min={0} max={5} step="0.01" value={values.rating} onChange={set('rating')} {...aria('rating')}/>{fieldError('rating')}</div>
+        <div className={styles.field}><label htmlFor="la-reviews">{t('fields.reviews')} <span className={styles.optional}>{t('fields.optional')}</span></label><input id="la-reviews" type="number" inputMode="numeric" min={0} value={values.reviews} onChange={set('reviews')} {...aria('reviews')}/>{fieldError('reviews')}</div>
+        <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-images">{t('fields.images')}</label><div className={styles.upload}><input id="la-images" type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={images.length >= MAX_IMAGES} onChange={event => { void addImages(event.target.files); event.target.value = ''; }} {...aria('images')}/>{images.length > 0 && <div className={styles.thumbs}>{images.map((image, index) => <div className={styles.thumb} key={image.url.slice(-40) + index}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={image.url} alt=""/>
+              <button type="button" aria-label={t('fields.remove')} onClick={() => setImages(current => current.filter((_, item) => item !== index))}><X size={13}/></button></div>)}</div>}</div><p className={styles.hint}>{t('fields.imagesHint')} ({images.length}/{MAX_IMAGES})</p>{fieldError('images')}</div>
+      </div>
+    </section>
+    <section className={styles.card}>
+      <h2>{t('contactTitle')}</h2><p className={styles.help}>{t('contactHelp')}</p>
+      <div className={styles.grid}>
+        <div className={styles.field}><label htmlFor="la-name">{t('fields.fullName')}</label><input id="la-name" autoComplete="name" value={values.fullName} onChange={set('fullName')} {...aria('fullName')}/>{fieldError('fullName')}</div>
+        <div className={styles.field}><label htmlFor="la-phone">{t('fields.phone')}</label><input id="la-phone" type="tel" autoComplete="tel" placeholder="+212 6…" value={values.phone} onChange={set('phone')} {...aria('phone')}/>{fieldError('phone')}</div>
+        <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-email">{t('fields.email')} <span className={styles.optional}>{t('fields.optional')}</span></label><input id="la-email" type="email" autoComplete="email" value={values.email} onChange={set('email')} {...aria('email')}/>{fieldError('email')}</div>
+        <label className={`${styles.consent} ${styles.full}`}><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/>{t('fields.consent')}</label>{fieldError('consent')}
+        <input ref={honeypot} className="honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" name="company"/>
+        <Turnstile onToken={onToken}/>
+      </div>
+      <div className={styles.actions} style={{ marginTop: 20 }}><span className={styles.hint}>490 MAD · {t('deducted')}</span><button className="button" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="spinner" size={16}/>{t('analysing')}</> : <>{t('submit')}<ArrowRight size={16}/></>}</button></div>
+      {busy && <p className={styles.waiting} role="status">{t('analysingText')}</p>}
+      {error && <p className={styles.alert} role="alert">{error}</p>}
+    </section>
+  </form>;
+}
+
+export function AuditOrder({ locale, result, payment }: { locale: Locale; result: Result; payment: PaymentDetails }) {
+  const t = useTranslations('listingAudit');
+  const { order, preview } = result;
+  const link = `/${locale}/audit-annonce/${order.id}?k=${order.key}`;
+  const whatsapp = `${site.whatsapp}?text=${encodeURIComponent(t('whatsappMessage', { amount: order.amount, order: order.number }))}`;
+  const number = (value: number) => value.toLocaleString('fr-FR');
+  return <div>
+    <section className={styles.card}>
+      {preview ? <>
+        <p className="eyebrow"><span className="dot"/>{t('previewTitle').toUpperCase()}</p>
+        <div className={styles.scoreRow} style={{ marginTop: 16 }}>
+          <div className={styles.score}><div><strong>{preview.score ?? '—'}</strong><span>{t('outOf')}</span></div></div>
+          <div style={{ flex: 1, minWidth: 220 }}><p className={styles.verdict}>{preview.verdict}</p><p>{t('fixesFound', { count: preview.fixesCount })}</p>{preview.revenue && <p style={{ marginTop: 4 }}>{t('revenue', { low: number(preview.revenue.low), high: number(preview.revenue.high) })}</p>}</div>
+        </div>
+        {preview.topFix && <div className={styles.locked}><strong style={{ fontSize: 13 }}>{t('topFix')} · {preview.topFix.label}</strong><p style={{ fontSize: 13, marginTop: 6 }}>{preview.topFix.fix}</p></div>}
+        <div className={styles.locked}><strong style={{ fontSize: 13, display: 'flex', gap: 8, alignItems: 'center' }}><Lock size={14}/>{t('lockedTitle')}</strong>{preview.fixLabels.length > 1 && <ol start={2}>{preview.fixLabels.slice(1).map(label => <li key={label}>{label} — <span className={styles.blur} aria-hidden="true">xxxxxxxx xxxxxx xxxxxxx</span></li>)}</ol>}<p className={styles.hint} style={{ marginTop: 10 }}>{t('includes')}</p></div>
+      </> : <><h2>{t('manualTitle')}</h2><p className={styles.help} style={{ marginBottom: 0 }}>{t('manualText')}</p></>}
+    </section>
+    <OrderCard order={order} payment={payment} whatsapp={whatsapp} link={link}/>
+  </div>;
+}
+
+export function OrderCard({ order, payment, whatsapp, link }: { order: Order | Omit<Order, 'key' | 'id'>; payment: PaymentDetails; whatsapp: string; link?: string }) {
+  const t = useTranslations('listingAudit');
+  return <section className={`${styles.card} ${styles.order}`}>
+    <h2>{t('orderTitle')}</h2><p className={styles.help}>{t('deducted')}</p>
+    <div className={styles.orderLine}><span>{t('orderNumber')}</span><strong>{order.number}</strong></div>
+    <div className={styles.orderLine}><span>{t('amount')}</span><strong>{t('amountValue', { amount: order.amount })}</strong></div>
+    {payment ? <>
+      <div className={styles.orderLine}><span>{t('beneficiary')}</span><strong>{payment.beneficiary}</strong></div>
+      {payment.bank && <div className={styles.orderLine}><span>{t('bank')}</span><strong>{payment.bank}</strong></div>}
+      <div className={styles.orderLine}><span>{t('rib')}</span><strong><bdi>{payment.rib}</bdi></strong></div>
+      <div className={styles.orderLine}><span>{t('reference')}</span><strong>{order.number}</strong></div>
+    </> : <p className={styles.help} style={{ marginTop: 10 }}>{t('ribMissing')}</p>}
+    <div className={styles.buttons}><a className="button" href={whatsapp} target="_blank" rel="noopener noreferrer"><WhatsAppIcon width={16} height={16}/>{t('payWhatsapp')}</a>{link && <a className="button button-outline" href={link}>{t('auditLink')}<ArrowRight size={15}/></a>}</div>
+    {link && <p className={styles.hint} style={{ marginTop: 12 }}>{t('auditLinkText')}</p>}
+  </section>;
+}

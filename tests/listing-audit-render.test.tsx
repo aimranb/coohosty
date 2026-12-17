@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { NextIntlClientProvider } from 'next-intl';
+import { ListingAuditReport } from '@/components/listing-audit/report';
+import { AuditOrder, ListingAuditForm } from '@/components/listing-audit/listing-audit-form';
+import { auditPreview, buildAudit, listingAuditSchema } from '@/lib/listing-audit';
+import { listingCriteria } from '@/lib/audit-tools';
+import fr from '../messages/fr.json';
+
+const data = listingAuditSchema.parse({
+  listingUrl: 'https://www.airbnb.com/rooms/1', title: 'Bel appartement', city: 'Casablanca', areaId: 'maarif', type: 'apartment', bedrooms: '2',
+  images: [{ mediaType: 'image/jpeg', data: 'A'.repeat(200) }], fullName: 'Samir', phone: '+212600000000', consent: true, locale: 'fr',
+  submissionKey: '0f7b3a5e-2a6c-4c55-9a51-3a3f2a4b6c7d', honeypot: '',
+});
+const audit = buildAudit(data, {
+  summary: 'Bilan court.', strengths: ['Quartier central'],
+  criteria: listingCriteria.map(item => ({ id: item.id, level: item.id === 'title' ? 'ko' : 'ok', observation: 'Observation', fix: item.id === 'title' ? 'Mettre le quartier dans le titre.' : '' })),
+  titles: [{ lang: 'fr', text: 'Titre FR' }, { lang: 'en', text: 'Title EN' }], descriptionFr: 'Texte FR', descriptionEn: 'Text EN',
+  photoPlan: ['Séjour'], amenitiesToAdd: [], pricingAdvice: 'Conseil prix.', visibilityActions: ['Action'],
+}, 'test');
+const wrap = (node: React.ReactNode) => renderToStaticMarkup(<NextIntlClientProvider locale="fr" messages={{ listingAudit: fr.listingAudit }}>{node}</NextIntlClientProvider>);
+
+describe('listing audit pages', () => {
+  it('renders the full report with fixes, texts, prices and income', () => {
+    const html = renderToStaticMarkup(<ListingAuditReport audit={audit} order="AUD-ABC123"/>);
+    for (const text of ['Commande AUD-ABC123', 'Mettre le quartier dans le titre.', 'Titre FR', 'Texte FR', 'Prix de base', 'Revenus possibles', 'Juillet', 'déduits de votre première commission']) expect(html).toContain(text);
+  });
+  it('renders the form', () => {
+    const html = wrap(<ListingAuditForm locale="fr" payment={null}/>);
+    for (const text of ['Lien de l’annonce', 'Captures d’écran de l’annonce', 'Obtenir ma note', 'Racine']) expect(html).toContain(text);
+  });
+  it('shows the score, hides the detail and gives the bank details', () => {
+    const html = wrap(<AuditOrder locale="fr" result={{ order: { id: 'abc', key: 'k', number: 'AUD-ABC123', amount: 490 }, preview: auditPreview(audit) }} payment={{ beneficiary: 'Aimrane', bank: 'Banque', rib: '000 111 222' }}/>);
+    for (const text of ['1 correction trouvée', 'Mettre le quartier dans le titre.', 'AUD-ABC123', '490 MAD', '000 111 222', '/fr/audit-annonce/abc?k=k']) expect(html).toContain(text);
+    expect(html).not.toContain('Texte FR');
+  });
+});

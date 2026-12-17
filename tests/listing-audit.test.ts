@@ -1,0 +1,104 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { auditPreview, buildAudit, isPaid, listingAuditSchema, marketContext, orderNumber, platformOf, requestComments, splitComments, type ModelOutput } from '@/lib/listing-audit';
+import { prefillFromRequest } from '@/lib/estimate-prefill';
+import { listingCriteria } from '@/lib/audit-tools';
+import { generateAudit, marketBrief, userPrompt } from '@/server/listing-audit-ai';
+import en from '../messages/en.json';
+
+const image = { mediaType: 'image/jpeg' as const, data: 'A'.repeat(200) };
+const input = {
+  listingUrl: 'https://www.airbnb.fr/rooms/123456', title: 'Bel appartement', description: 'Appartement au Maârif.',
+  city: 'Casablanca', cityOther: '', areaId: 'racine', type: 'apartment', bedrooms: '2', nightlyPrice: '750', rating: '4.6', reviews: '12',
+  images: [image, image], fullName: 'Samir Alaoui', phone: '+212 600 000 000', email: '', consent: true, locale: 'fr',
+  submissionKey: '0f7b3a5e-2a6c-4c55-9a51-3a3f2a4b6c7d', honeypot: '',
+};
+const data = listingAuditSchema.parse(input);
+const output: ModelOutput = {
+  summary: 'Annonce correcte, photos sombres.', strengths: ['Bon quartier'],
+  criteria: listingCriteria.map((item, index) => ({ id: item.id, level: index === 0 ? 'ko' : index === 1 ? 'mid' : index === 10 ? 'unknown' : 'ok', observation: `Vu ${item.id}`, fix: index === 0 ? 'Refaire 30 photos en plein jour.' : '' })),
+  titles: [{ lang: 'fr', text: '2 ch. lumineux · Racine · Wi-Fi rapide' }, { lang: 'en', text: 'Bright 2BR · Racine · Fast Wi-Fi' }],
+  descriptionFr: 'Description FR', descriptionEn: 'Description EN', photoPlan: ['Séjour en premier'], amenitiesToAdd: ['Espace de travail'],
+  pricingAdvice: 'Baissez un peu en semaine.', visibilityActions: ['Activer la réservation instantanée'],
+};
+
+describe('listing audit input', () => {
+  it('accepts Airbnb, Booking.com and Vrbo links only', () => {
+    expect(platformOf('https://www.airbnb.com/rooms/1')?.name).toBe('Airbnb');
+    expect(platformOf('https://fr.airbnb.ma/rooms/1')?.name).toBe('Airbnb');
+    expect(platformOf('https://www.booking.com/hotel/ma/x.html')?.name).toBe('Booking.com');
+    expect(platformOf('https://www.vrbo.com/123')?.name).toBe('Vrbo');
+    expect(platformOf('https://airbnb.com.evil.example/rooms/1')).toBeNull();
+    expect(platformOf('javascript:alert(1)')).toBeNull();
+    expect(listingAuditSchema.safeParse({ ...input, listingUrl: 'https://example.com' }).success).toBe(false);
+  });
+  it('needs at least one screenshot and a city name when the city is not listed', () => {
+    expect(listingAuditSchema.safeParse({ ...input, images: [] }).success).toBe(false);
+    const other = listingAuditSchema.safeParse({ ...input, city: 'other', cityOther: '' });
+    expect(other.success).toBe(false);
+    expect(other.error?.issues[0].path[0]).toBe('cityOther');
+  });
+  it('turns optional numbers into null', () => {
+    const parsed = listingAuditSchema.parse({ ...input, nightlyPrice: '', rating: '', reviews: '' });
+    expect([parsed.nightlyPrice, parsed.rating, parsed.reviews]).toEqual([null, null, null]);
+    expect(data.bedrooms).toBe(2);
+  });
+});
+
+describe('listing audit result', () => {
+  const audit = buildAudit(data, output, 'test-model', new Date('2026-12-17T10:00:00Z'));
+  it('scores only the visible criteria and keeps the specific fix from the analysis', () => {
+    expect(audit.score).toBe(79); // 95 points notés (annulation non visible), 75 gagnés
+    expect(audit.fixes[0]).toMatchObject({ id: 'photos', fix: 'Refaire 30 photos en plein jour.', gain: 15 });
+    expect(audit.fixes[1]).toMatchObject({ id: 'cover', gain: 5 });
+    expect(audit.criteria.find(item => item.id === 'cancellation')?.level).toBe('unknown');
+  });
+  it('uses the same market data as the estimator', () => {
+    expect(audit.market.areaName).toBe('Racine');
+    expect(audit.market.scenarios?.mid).toBeCloseTo(54700 / 12 * 13000 / 11500, 0);
+    expect(audit.market.months).toHaveLength(12);
+    expect(marketContext({ city: 'other', cityOther: 'Rabat', areaId: '', bedrooms: 2 }).scenarios).toBeNull();
+  });
+  it('shows only the score, labels and first fix before payment', () => {
+    const preview = auditPreview(audit);
+    expect(preview).toMatchObject({ score: 79, fixesCount: 2, fixLabels: ['Photos', 'Première photo'], topFix: { label: 'Photos' } });
+    expect(JSON.stringify(preview)).not.toContain('Description FR');
+  });
+  it('stores the audit after the readable answers and reads it back', () => {
+    const comments = requestComments(data, en.estimate.fields, audit);
+    const { text, audit: stored } = splitComments(comments);
+    expect(text).toContain('Annonce (Airbnb): https://www.airbnb.fr/rooms/123456');
+    expect(text).not.toContain('Description FR');
+    expect(stored?.score).toBe(79);
+    const prefill = prefillFromRequest({ id: 'r1', fullName: 'Samir', phone: '+212', comments, property: null });
+    expect(prefill).toMatchObject({ city: 'Casablanca', bedrooms: 2, address: 'Racine' });
+  });
+  it('unlocks only after a payment entry and numbers the order', () => {
+    expect(isPaid([{ action: 'Estimation · x' }])).toBe(false);
+    expect(isPaid([{ action: 'Paiement reçu · 490 MAD par virement' }])).toBe(true);
+    expect(orderNumber('cmabc123xyz789')).toBe('AUD-XYZ789');
+  });
+});
+
+describe('listing audit prompt', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+  it('gives Claude the market figures and the criteria', () => {
+    const prompt = userPrompt(data);
+    expect(prompt).toContain('secteur Racine');
+    expect(prompt).toContain('photos (Photos, 15 points)');
+    expect(marketBrief({ ...data, city: 'other', cityOther: 'Rabat' })).toContain('Pas de données de marché fiables');
+  });
+  it('sends the screenshots and reads the JSON answer', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(output) }] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(generateAudit(data)).resolves.toMatchObject({ summary: output.summary });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.messages[0].content.filter((block: { type: string }) => block.type === 'image')).toHaveLength(2);
+    expect(body.output_config.format.type).toBe('json_schema');
+  });
+  it('refuses an answer that does not match the format', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"summary":1}' }] }), { status: 200 })));
+    await expect(generateAudit(data)).rejects.toThrow('schema');
+  });
+});

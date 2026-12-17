@@ -1,0 +1,95 @@
+import 'server-only';
+import { listingCriteria } from '@/lib/audit-tools';
+import { criterionIds, marketContext, modelOutputSchema, platformOf, typeLabels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
+
+export const auditModel = () => process.env.ANTHROPIC_MODEL?.trim() || 'claude-sonnet-5-5';
+export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+
+const str = (description?: string) => ({ type: 'string', ...(description ? { description } : {}) });
+const list = (description: string) => ({ type: 'array', description, items: { type: 'string' } });
+const outputSchema = {
+  type: 'object', additionalProperties: false,
+  properties: {
+    summary: str('Bilan en 2 ou 3 phrases simples, pour le propriétaire.'),
+    strengths: list('Points forts réels de l’annonce, 2 à 4 éléments.'),
+    criteria: { type: 'array', description: 'Un élément par critère, dans l’ordre donné.', items: { type: 'object', additionalProperties: false, properties: {
+      id: { type: 'string', enum: criterionIds }, level: { type: 'string', enum: ['ok', 'mid', 'ko', 'unknown'] },
+      observation: str('Ce que vous voyez, concrètement, en une phrase.'), fix: str('La correction précise à faire pour cette annonce, en une ou deux phrases. Vide si le niveau est ok.'),
+    }, required: ['id', 'level', 'observation', 'fix'] } },
+    titles: { type: 'array', description: '2 titres en français puis 2 en anglais, 50 caractères maximum chacun.', items: { type: 'object', additionalProperties: false, properties: { lang: { type: 'string', enum: ['fr', 'en'] }, text: str() }, required: ['lang', 'text'] } },
+    descriptionFr: str('Nouvelle description en français, 600 à 1000 caractères.'),
+    descriptionEn: str('La même description en anglais.'),
+    photoPlan: list('Plan photo : ordre et contenu des photos à faire ou refaire, 5 à 8 éléments.'),
+    amenitiesToAdd: list('Équipements à cocher ou à ajouter, seulement s’ils sont plausibles ou absents des captures.'),
+    pricingAdvice: str('Conseil de prix en 2 à 4 phrases, appuyé sur les chiffres du marché fournis.'),
+    visibilityActions: list('Actions pour remonter dans les résultats de recherche, 4 à 6 éléments, sans promesse de classement.'),
+  },
+  required: ['summary', 'strengths', 'criteria', 'titles', 'descriptionFr', 'descriptionEn', 'photoPlan', 'amenitiesToAdd', 'pricingAdvice', 'visibilityActions'],
+};
+
+const SYSTEM = `Vous êtes l'auditeur d'annonces de COOHOSTY, conciergerie de location courte durée au Maroc.
+Vous analysez une annonce Airbnb, Booking.com ou Vrbo à partir du texte et des captures d'écran fournis par son propriétaire.
+Règles :
+- Appuyez-vous uniquement sur ce qui est fourni. N'inventez aucun équipement, aucune vue, aucune distance, aucun avis.
+- Si un critère ne peut pas être jugé avec les captures et le texte, mettez le niveau « unknown » et dites ce qu'il faudrait voir.
+- Dans les nouvelles descriptions, n'affirmez que ce qui est visible ou donné ; mettez « [à confirmer] » pour un détail probable mais non vérifié.
+- Les titres font 50 caractères au plus (limite d'Airbnb) : atout principal + quartier ou ville.
+- Pour le prix, servez-vous des chiffres du marché donnés. Ne promettez jamais la première page ni un revenu garanti.
+- Écrivez en français simple, en vouvoyant le propriétaire, sans jargon. Les phrases sont courtes et concrètes.
+- Si les captures ne montrent pas une annonce de location, dites-le dans le bilan et mettez les critères en « unknown ».`;
+
+function criteriaGuide() {
+  return listingCriteria.map(item => `- ${item.id} (${item.label}, ${item.points} points) : ok = ${item.levels.ok} ; mid = ${item.levels.mid} ; ko = ${item.levels.ko}`).join('\n');
+}
+const money = (value: number) => `${Math.round(value).toLocaleString('fr-FR')} MAD`;
+export function marketBrief(data: ListingAuditData) {
+  const market = marketContext(data);
+  if (!market.scenarios) return `Ville : ${market.city}. Pas de données de marché fiables pour cette ville : donnez des conseils de prix qualitatifs, sans chiffre inventé.`;
+  const lines = [`Ville : ${market.city}${market.areaName ? `, secteur ${market.areaName}` : ''}.`,
+    `Revenu mensuel estimé pour ce type de logement : ${money(market.scenarios.low)} (prudent) à ${money(market.scenarios.high)} (bien géré), médiane ${money(market.scenarios.mid)}. Méthode : ${market.scenarios.method}`];
+  if (market.area) lines.push(`Secteur : ${market.area.listings} annonces actives, ${market.area.occupancy} % d'occupation, prix moyen ${market.area.adr} ${market.area.currency} par nuit (${market.area.source}, ${market.area.period}).`);
+  if (market.pricing) lines.push(`Prix de base conseillé par nos données : ${market.pricing.base} MAD par nuit (plancher ${market.pricing.min}, week-end ${market.pricing.weekend}, lancement ${market.pricing.launch}).`);
+  return lines.join('\n');
+}
+
+export function userPrompt(data: ListingAuditData) {
+  const platform = platformOf(data.listingUrl)?.name ?? 'inconnue';
+  return [`Plateforme : ${platform}. Lien : ${data.listingUrl}`,
+    `Type : ${typeLabels[data.type]}, ${data.bedrooms} chambre(s).`,
+    `Titre actuel : ${data.title}`,
+    `Description actuelle : ${data.description || '(non fournie)'}`,
+    `Prix actuel par nuit : ${data.nightlyPrice ?? 'non fourni'} MAD. Note : ${data.rating ?? 'non fournie'}. Nombre d'avis : ${data.reviews ?? 'non fourni'}.`,
+    `${data.images.length} capture(s) d'écran jointe(s) ci-dessus.`, '',
+    'Données de marché COOHOSTY :', marketBrief(data), '',
+    'Critères à noter (un élément par critère, dans cet ordre) :', criteriaGuide(), '',
+    'Rendez l’audit au format JSON demandé.'].join('\n');
+}
+
+export class AuditGenerationError extends Error {}
+
+/** Demande l'audit à Claude et vérifie la réponse. */
+export async function generateAudit(data: ListingAuditData): Promise<ModelOutput> {
+  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
+  if (!apiKey) throw new AuditGenerationError('missing key');
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', signal: AbortSignal.timeout(240_000),
+    headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': process.env.ANTHROPIC_VERSION?.trim() || '2026-10-21' },
+    body: JSON.stringify({
+      model: auditModel(), max_tokens: 16000, system: SYSTEM,
+      messages: [{ role: 'user', content: [
+        ...data.images.map(image => ({ type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } })),
+        { type: 'text', text: userPrompt(data) },
+      ] }],
+      output_config: { format: { type: 'json_schema', schema: outputSchema } },
+    }),
+  });
+  if (!response.ok) throw new AuditGenerationError(`api ${response.status}`);
+  const body = await response.json() as { stop_reason?: string; content?: { type: string; text?: string }[] };
+  if (body.stop_reason === 'refusal' || body.stop_reason === 'max_tokens') throw new AuditGenerationError(body.stop_reason);
+  const text = (body.content ?? []).filter(block => block.type === 'text').map(block => block.text ?? '').join('');
+  let parsed: unknown;
+  try { parsed = JSON.parse(text); } catch { throw new AuditGenerationError('json'); }
+  const output = modelOutputSchema.safeParse(parsed);
+  if (!output.success) throw new AuditGenerationError('schema');
+  return output.data;
+}

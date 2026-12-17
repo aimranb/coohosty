@@ -1,6 +1,7 @@
 import { site } from '@/config/site';
 import { escapeHtml } from '@/lib/escape';
 import { requestSections, type FullRequest } from '@/lib/request-data';
+import { orderNumber, splitComments, LISTING_AUDIT_SOURCE } from '@/lib/listing-audit';
 import fr from '../../messages/fr.json';
 import en from '../../messages/en.json';
 import ar from '../../messages/ar.json';
@@ -18,6 +19,9 @@ export function customerEmail(request: FullRequest) {
   return { subject: `COOHOSTY — ${t.success}`, html: frame(`<p style="font-size:15px">${escapeHtml(request.fullName)},</p><h2 style="font-size:22px;font-weight:500">${escapeHtml(t.success)}</h2><p style="font-size:14px;line-height:1.8;color:#73717f">${escapeHtml(t.successText)}</p>`, locale) };
 }
 export function internalEmail(request: FullRequest) {
+  if (request.source === LISTING_AUDIT_SOURCE) {
+    return { subject: `COOHOSTY — Nouvel audit d’annonce ${orderNumber(request.id)} — ${request.fullName}`, html: frame(`<h2 style="font-size:22px">Nouvel audit d’annonce (${escapeHtml(orderNumber(request.id))})</h2><p><strong>Nom :</strong> ${escapeHtml(request.fullName)}<br><strong>WhatsApp :</strong> ${escapeHtml(request.phone)}<br><strong>Email :</strong> ${escapeHtml(request.email || '—')}</p><div style="white-space:pre-wrap;font-size:14px;line-height:1.8">${escapeHtml(splitComments(request.comments).text)}</div><p>Le propriétaire doit faire un virement de 490 MAD. Après réception, cliquez sur « Paiement reçu » dans la demande.</p><p><a href="${site.url}/admin/requests/${request.id}" style="color:#bc5200">Ouvrir la demande dans l’administration</a></p>`) };
+  }
   if (request.source === 'hero-estimate') {
     return { subject: `COOHOSTY — New income estimate request — ${request.fullName}`, html: frame(`<h2 style="font-size:22px;color:#bc5200">New property income estimate</h2><p><strong>Name:</strong> ${escapeHtml(request.fullName)}<br><strong>Email:</strong> ${escapeHtml(request.email)}<br><strong>Phone:</strong> ${escapeHtml(request.phone || 'Not provided')}</p><div style="white-space:pre-wrap;font-size:14px;line-height:1.8">${escapeHtml(request.comments || '')}</div><p><a href="${site.url}/admin/requests/${request.id}" style="color:#bc5200">Open enquiry in administration</a></p>`) };
   }
