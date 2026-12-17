@@ -3,9 +3,11 @@ import { areaIndex, areaSources, casablancaAreas, suggestArea } from '@/config/c
 import { marketScenarios } from '@/lib/estimator';
 
 describe('Casablanca areas', () => {
-  it('ranks the areas from the highest to the lowest average revenue, each with its source', () => {
-    const revenues = casablancaAreas.map(area => area.annualRevenue);
-    expect(revenues).toEqual([...revenues].sort((a, b) => b - a));
+  it('ranks the areas of each source from the highest to the lowest revenue, each with its source', () => {
+    for (const source of ['airroi', 'airbtics'] as const) {
+      const revenues = casablancaAreas.filter(area => area.source === source).map(area => area.annualRevenue);
+      expect(revenues).toEqual([...revenues].sort((a, b) => b - a));
+    }
     for (const area of casablancaAreas) expect(areaSources[area.source]).toBeDefined();
     expect(new Set(casablancaAreas.map(area => area.id)).size).toBe(casablancaAreas.length);
   });
@@ -13,11 +15,13 @@ describe('Casablanca areas', () => {
     const casablanca = casablancaAreas.find(area => area.id === 'casablanca')!;
     expect(areaIndex(casablanca)).toBe(1);
     expect(areaIndex(casablancaAreas.find(area => area.id === 'sidi-belyout')!)).toBeCloseTo(74577 / 63010);
+    expect(areaIndex(casablancaAreas.find(area => area.id === 'racine')!)).toBeCloseTo(13000 / 11500);
   });
   it('suggests an area only for known names', () => {
-    expect(suggestArea('Rue de Bourgogne, Gauthier')?.id).toBe('sidi-belyout');
+    expect(suggestArea('Gauthier')?.id).toBe('gauthier');
+    expect(suggestArea('Centre-ville')?.id).toBe('sidi-belyout');
     expect(suggestArea('Aïn Diab')?.id).toBe('anfa');
-    expect(suggestArea('Maârif')?.id).toBe('casablanca');
+    expect(suggestArea('Maârif')?.id).toBe('maarif');
     expect(suggestArea('Hay Mohammadi')).toBeNull();
     expect(suggestArea('Anfaville')).toBeNull();
   });
