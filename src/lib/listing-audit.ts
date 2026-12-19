@@ -4,8 +4,9 @@
 import { z } from 'zod';
 import { locales } from '@/config/site';
 import { estimatorCities, occupancyScenarios, cityBaselines, type EstimatorCity, type Scenarios } from './estimator';
-import { listingCriteria, scoreListing, monthlyProjection, suggestedBasePrice, pricingPlan, defaultPricing, type Level } from './audit-tools';
-import { casablancaAreas, areaSources, areaAdrFactor, areaAdrMad, areaFromName } from '@/config/casablanca-areas';
+import { listingCriteria, scoreListing, monthlyProjection, pricingPlan, defaultPricing, type Level } from './audit-tools';
+import { studyBasePrice } from '@/config/casablanca-study';
+import { casablancaAreas, areaSources, areaAdrMad, areaFromName } from '@/config/casablanca-areas';
 
 export const LISTING_AUDIT_SOURCE = 'listing-audit';
 export const LISTING_AUDIT_PRICE = 490;
@@ -84,7 +85,8 @@ export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther'
   const area = city === 'Casablanca' ? casablancaAreas.find(item => item.id === input.areaId) ?? areaFromName(input.areaOther ?? '') : null;
   const writtenArea = city === 'Casablanca' && !area && input.areaOther ? input.areaOther : null;
   const source = area ? areaSources[area.source] : null;
-  const base = city === 'Casablanca' ? suggestedBasePrice(input.bedrooms, 0, null, area ? areaAdrFactor(area) : 1) : cityBaselines[city].adr ?? null;
+  // Casablanca : prix médian affiché par les annonces du même secteur (étude COOHOSTY), plutôt que la moyenne de toute la ville.
+  const base = city === 'Casablanca' ? studyBasePrice({ areaId: input.areaId, areaOther: input.areaOther, bedrooms: input.bedrooms }).price : cityBaselines[city].adr ?? null;
   // Le revenu part du prix de l'annonce ; sans prix donné, du prix de base conseillé.
   const nightly = input.nightlyPrice ?? (base ? Math.round(base / 10) * 10 : 0);
   const scenarios = occupancyScenarios({ city, nightly, area: area && source ? { name: area.name, occupancy: area.occupancy, source: source.name, period: area.period ?? source.period } : null });
@@ -125,7 +127,8 @@ export type ListingAudit = {
   version: 1; createdAt: string; model: string;
   listing: { url: string; platform: string; title: string; city: string; areaName: string | null; type: string; bedrooms: number; nightlyPrice: number | null; rating: number | null; reviews: number | null; images: number };
   score: number | null; verdict: string;
-  fixes: { id: string; label: string; fix: string; gain: number }[];
+  // mad : gain estimé en MAD par mois (absent des audits enregistrés avant le 19/12/2026).
+  fixes: { id: string; label: string; fix: string; gain: number; mad?: { low: number; high: number } }[];
   criteria: (ModelOutput['criteria'][number] & { label: string; points: number })[];
   ai: Omit<ModelOutput, 'criteria'>;
   market: MarketContext;
@@ -142,10 +145,29 @@ export function buildAudit(data: ListingAuditData, output: ModelOutput, model: s
     version: 1, createdAt: now.toISOString(), model,
     listing: { url: data.listingUrl, platform: platformOf(data.listingUrl)?.name ?? '', title: data.title, city: market.city, areaName: market.areaName, type: typeLabels[data.type], bedrooms: data.bedrooms, nightlyPrice: data.nightlyPrice, rating: data.rating, reviews: data.reviews, images: data.images.length },
     score: scored.score, verdict: scored.verdict,
-    fixes: orderFixes(scored.fixes.map(item => ({ ...item, fix: byId.get(item.id)?.fix.trim() || item.fix })), data.reviews),
+    fixes: withMadGains(orderFixes(scored.fixes.map(item => ({ ...item, fix: byId.get(item.id)?.fix.trim() || item.fix })), data.reviews), market.scenarios),
     criteria: listingCriteria.map(item => ({ id: item.id, label: item.label, points: item.points, level: byId.get(item.id)?.level ?? 'unknown', observation: byId.get(item.id)?.observation ?? '', fix: byId.get(item.id)?.fix ?? '' })),
     ai, market,
   };
+}
+
+/**
+ * Gain estimé en MAD par mois pour chaque correction : l'écart entre le revenu typique du quartier et celui d'une annonce
+ * bien gérée, réparti selon les points que rapporte chaque correction. Fourchette : de la moitié à la totalité de cette part.
+ * La somme des gains ne dépasse jamais cet écart. Estimation COOHOSTY, pas une garantie.
+ */
+export function withMadGains<T extends { gain: number }>(fixes: T[], scenarios: Scenarios | null): (T & { mad?: { low: number; high: number } })[] {
+  const potential = scenarios ? Math.max(0, scenarios.high - scenarios.mid) : 0;
+  const lost = fixes.reduce((sum, item) => sum + item.gain, 0);
+  if (!potential || !lost) return fixes;
+  const round = (value: number) => Math.round(value / 10) * 10;
+  return fixes.map(item => ({ ...item, mad: { low: round(potential * item.gain / lost / 2), high: round(potential * item.gain / lost) } }));
+}
+/** Gain total estimé si toutes les corrections sont faites, ou null pour un ancien audit. */
+export function totalMadGain(fixes: { mad?: { low: number; high: number } }[]) {
+  const withGain = fixes.filter(item => item.mad);
+  if (!withGain.length) return null;
+  return { low: withGain.reduce((sum, item) => sum + item.mad!.low, 0), high: withGain.reduce((sum, item) => sum + item.mad!.high, 0) };
 }
 
 /** Aperçu montré avant le paiement : la note et les points à corriger, sans le contenu des corrections. */
