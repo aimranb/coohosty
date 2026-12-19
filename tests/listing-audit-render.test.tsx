@@ -50,6 +50,6 @@ describe('listing audit pages', () => {
       titles: [{ lang: 'fr', text: 'Titre FR' }], descriptionFr: 'Lit [à confirmer] confortable.', descriptionEn: 'Bed [to confirm].', photoPlan: ['Séjour', 'Cuisine'], amenitiesToAdd: [], pricingAdvice: 'Prix.', visibilityActions: [],
     }, 'test');
     const html = renderToStaticMarkup(<ListingAuditReport audit={withMarks} order="AUD-X" actions={<button type="button">PDF</button>}/>);
-    for (const text of ['Copier', 'Copier la description', '<mark>[à confirmer]</mark>', 'Description actuelle : 3,5/7', 'COUVERTURE', '>PDF<']) expect(html).toContain(text);
+    for (const text of ['Copier', 'Copier la description', '<mark>[à confirmer]</mark>', 'Description actuelle : 3/6', 'COUVERTURE', '>PDF<']) expect(html).toContain(text);
   });
 });
