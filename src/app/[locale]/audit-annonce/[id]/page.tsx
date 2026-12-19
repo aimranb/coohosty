@@ -26,7 +26,7 @@ export default async function ListingAuditResult({ params, searchParams }: { par
   const { audit } = splitComments(request.comments);
   const paid = isPaid(request.activities);
   const messages = await getMessages();
-  if (paid && audit) return <main id="main-content" className={styles.page}><div className={`${styles.buttons} ${styles.noPrint}`} style={{ marginBottom: 16, marginTop: 0 }}><PrintButton label={t('print')} title={`Audit COOHOSTY ${number}`}/></div><ListingAuditReport audit={audit} order={number}/></main>;
+  if (paid && audit) return <main id="main-content" className={`${styles.page} ${styles.reportPage}`}><ListingAuditReport audit={audit} order={number} actions={<PrintButton label={t('print')} title={`Audit COOHOSTY ${number}`}/>}/></main>;
   const whatsapp = `${site.whatsapp}?text=${encodeURIComponent(t('whatsappMessage', { amount: LISTING_AUDIT_PRICE, order: number }))}`;
   return <main id="main-content" className={styles.page}>
     <section className={styles.card}><h1 style={{ fontSize: 28 }}>{paid ? t('manualTitle') : t('waitingTitle')}</h1><p className={styles.help} style={{ marginBottom: 0 }}>{paid ? t('preparingText') : t('waitingText')}</p></section>
