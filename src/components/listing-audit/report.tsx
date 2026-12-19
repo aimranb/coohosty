@@ -123,7 +123,7 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
 
     {market.scenarios && <section className={`${styles.wrap} ${styles.light}`}>
       <div className={styles.head}><div><small>07 · REVENUS</small><h3>Revenus possibles</h3></div></div>
-      <div className={styles.numbers}><div><span>Prudent</span><strong>{money(market.scenarios.low)}</strong></div><div><span>Médiane du marché</span><strong>{money(market.scenarios.mid)}</strong></div><div><span>Annonce bien gérée</span><strong>{money(market.scenarios.high)}</strong></div></div>
+      <div className={styles.numbers}><div><span>Prudent</span><strong>{money(market.scenarios.low)}</strong></div><div><span>Typique du quartier</span><strong>{money(market.scenarios.mid)}</strong></div><div><span>Annonce bien gérée</span><strong>{money(market.scenarios.high)}</strong></div></div>
       <p className={styles.note}>Par mois, réservations brutes avant frais de plateforme, ménage et charges. {market.scenarios.method}</p>
       {market.months && <div className="table-scroll"><table className={styles.table}><thead><tr><th>Mois</th><th>Revenu estimé</th><th>Occupation du marché</th></tr></thead><tbody>{market.months.map(month => <tr key={month.month}><td>{month.month}</td><td>{money(month.revenue)}</td><td>{month.occupancy.toLocaleString('fr-FR')} %</td></tr>)}</tbody></table></div>}
     </section>}
