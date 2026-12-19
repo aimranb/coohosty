@@ -5,6 +5,7 @@ import { listingCriteria } from '@/lib/audit-tools';
 import { generateAudit, marketBrief, userPrompt } from '@/server/listing-audit-ai';
 import { occupancyScenarios } from '@/lib/estimator';
 import { areaFromName, searchAreas } from '@/config/casablanca-areas';
+import { casablancaStudy, casablancaStudyBrief, studyZoneFor } from '@/config/casablanca-study';
 import en from '../messages/en.json';
 
 const image = { mediaType: 'image/jpeg' as const, data: 'A'.repeat(200) };
@@ -17,7 +18,7 @@ const input = {
 const data = listingAuditSchema.parse(input);
 const output: ModelOutput = {
   summary: 'Annonce correcte, photos sombres.', strengths: ['Bon quartier'],
-  criteria: listingCriteria.map((item, index) => ({ id: item.id, level: index === 0 ? 'ko' : index === 1 ? 'mid' : index === 10 ? 'unknown' : 'ok', observation: `Vu ${item.id}`, fix: index === 0 ? 'Refaire 30 photos en plein jour.' : '' })),
+  criteria: listingCriteria.map((item, index) => ({ id: item.id, level: index === 0 ? 'ko' : index === 1 ? 'mid' : item.id === 'cancellation' ? 'unknown' : 'ok', observation: `Vu ${item.id}`, fix: index === 0 ? 'Refaire 30 photos en plein jour.' : '' })),
   titles: [{ lang: 'fr', text: '2 ch. lumineux · Racine · Wi-Fi rapide' }, { lang: 'en', text: 'Bright 2BR · Racine · Fast Wi-Fi' }],
   descriptionFr: 'Description FR', descriptionEn: 'Description EN', photoPlan: ['Séjour en premier'], amenitiesToAdd: ['Espace de travail'],
   pricingAdvice: 'Baissez un peu en semaine.', visibilityActions: ['Activer la réservation instantanée'],
@@ -49,9 +50,9 @@ describe('listing audit input', () => {
 describe('listing audit result', () => {
   const audit = buildAudit(data, output, 'test-model', new Date('2026-12-17T10:00:00Z'));
   it('scores only the visible criteria and keeps the specific fix from the analysis', () => {
-    expect(audit.score).toBe(79); // 95 points notés (annulation non visible), 75 gagnés
-    expect(audit.fixes[0]).toMatchObject({ id: 'photos', fix: 'Refaire 30 photos en plein jour.', gain: 15 });
-    expect(audit.fixes[1]).toMatchObject({ id: 'cover', gain: 5 });
+    expect(audit.score).toBe(81); // 97 points notés (annulation non visible), 78,5 gagnés
+    expect(audit.fixes[0]).toMatchObject({ id: 'photos', fix: 'Refaire 30 photos en plein jour.', gain: 14 });
+    expect(audit.fixes[1]).toMatchObject({ id: 'cover', gain: 4.5 });
     expect(audit.criteria.find(item => item.id === 'cancellation')?.level).toBe('unknown');
   });
   it('uses the same market data as the estimator', () => {
@@ -66,7 +67,7 @@ describe('listing audit result', () => {
   });
   it('shows only the score, labels and first fix before payment', () => {
     const preview = auditPreview(audit);
-    expect(preview).toMatchObject({ score: 79, fixesCount: 2, fixLabels: ['Photos', 'Première photo'], topFix: { label: 'Photos' } });
+    expect(preview).toMatchObject({ score: 81, fixesCount: 2, fixLabels: ['Photos', 'Première photo'], topFix: { label: 'Photos' } });
     expect(JSON.stringify(preview)).not.toContain('Description FR');
   });
   it('stores the audit after the readable answers and reads it back', () => {
@@ -74,7 +75,7 @@ describe('listing audit result', () => {
     const { text, audit: stored } = splitComments(comments);
     expect(text).toContain('Annonce (Airbnb): https://www.airbnb.fr/rooms/123456');
     expect(text).not.toContain('Description FR');
-    expect(stored?.score).toBe(79);
+    expect(stored?.score).toBe(81);
     const prefill = prefillFromRequest({ id: 'r1', fullName: 'Samir', phone: '+212', comments, property: null });
     expect(prefill).toMatchObject({ city: 'Casablanca', bedrooms: 2, address: 'Racine' });
   });
@@ -90,7 +91,7 @@ describe('listing audit prompt', () => {
   it('gives Claude the market figures and the criteria', () => {
     const prompt = userPrompt(data);
     expect(prompt).toContain('secteur Racine');
-    expect(prompt).toContain('photos (Photos, 15 points)');
+    expect(prompt).toContain('photos (Photos, 14 points)');
     expect(marketBrief({ ...data, city: 'other', cityOther: 'Rabat' })).toContain('Pas de données de marché fiables');
   });
   it('sends the screenshots and reads the JSON answer', async () => {
@@ -214,5 +215,33 @@ describe('market figures are always in dirhams, as a sourced range', () => {
     expect(userPrompt({ ...data, city: 'Casablanca', bedrooms: 0 })).toContain('Studios (AirROI');
     expect(userPrompt({ ...data, city: 'Casablanca', bedrooms: 6 })).toContain('petit échantillon');
     expect(userPrompt({ ...data, city: 'other', cityOther: 'Rabat' })).not.toContain('Repères du marché de Casablanca');
+  });
+});
+
+describe('Casablanca study', () => {
+  it('maps neighbourhoods chosen or written to a study area', () => {
+    expect(studyZoneFor('maarif')).toBe('maarif');
+    expect(studyZoneFor('anfa')).toBe('ain-diab');
+    expect(studyZoneFor('', 'Anfa Park, CFC')).toBe('cfc');
+    expect(studyZoneFor('', 'près de Casa Port')).toBe('casa-port');
+    expect(studyZoneFor('', 'Sidi Maarouf')).toBeNull();
+  });
+  it('gives Claude the area benchmarks, the price position and the ranking signals', () => {
+    const brief = casablancaStudyBrief({ areaId: 'maarif', bedrooms: 1, nightlyPrice: 520 });
+    expect(brief).toContain('Secteur Maârif (9 annonces');
+    expect(brief).toContain('prix médian 470 MAD');
+    expect(brief).toContain('+11 % du prix médian du secteur');
+    expect(brief).toContain('10 % les moins appréciés');
+    expect(brief).toContain('-3 %');
+    expect(brief).not.toMatch(/USD|\$/);
+    expect(casablancaStudyBrief({ areaId: '', areaOther: 'Sidi Maarouf', bedrooms: 1, nightlyPrice: null })).toContain('pas dans les 9 secteurs');
+    expect(casablancaStudyBrief({ areaId: 'gauthier', bedrooms: 2, nightlyPrice: 700 })).toContain(`${casablancaStudy.twoBedrooms.n} annonces de 2 chambres`);
+  });
+  it('is part of the Casablanca prompt only', () => {
+    expect(userPrompt({ ...data, city: 'Casablanca', areaId: 'cfc' as never, areaOther: 'CFC', bedrooms: 1 })).toContain('Étude COOHOSTY des annonces de Casablanca');
+    expect(userPrompt({ ...data, city: 'other', cityOther: 'Rabat' })).not.toContain('Étude COOHOSTY');
+  });
+  it('scores self check-in as its own criterion', () => {
+    expect(listingCriteria.find(item => item.id === 'selfcheckin')?.points).toBe(8);
   });
 });

@@ -3,6 +3,7 @@ import { listingCriteria } from '@/lib/audit-tools';
 import { criterionIds, launchPrice, marketContext, needsLaunchPrice, priceSteps, modelOutputSchema, platformOf, typeLabels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
 import { casablancaBenchmarkBrief } from '@/config/casablanca-benchmark';
 import { casablancaMarketBrief } from '@/config/casablanca-market';
+import { casablancaStudyBrief } from '@/config/casablanca-study';
 
 export const auditModel = () => process.env.ANTHROPIC_MODEL?.trim() || 'claude-sonnet-5-5';
 export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
@@ -39,6 +40,8 @@ Règles :
 - Pour le prix, servez-vous des chiffres du marché donnés. Ne promettez jamais la première page ni un revenu garanti.
 - Tous les montants sont en dirhams (MAD). N'écrivez jamais un montant en dollars ($, USD) ni en euros.
 - Quand vous citez un chiffre du marché, donnez une fourchette et nommez sa source (AirROI, Airbtics ou le relevé COOHOSTY).
+- Lisez la note de chaque catégorie (propreté, exactitude, arrivée, communication, emplacement, qualité-prix) si elle est visible, et repérez les badges « Coup de cœur voyageurs », « Superhôte » ou la mention « fait partie des 10 % les moins appréciés ».
+- Arrivée autonome : cherchez « Arrivée autonome », « Boîte à clé sécurisée », « Serrure à digicode » ou « Clés remises par l'hôte » dans les équipements ou les règles.
 - Ne conseillez jamais une hausse de plus de 15 % d'un coup. Si le prix actuel est bas, proposez les paliers donnés, à monter toutes les 2 semaines seulement si le calendrier continue de se remplir. Un prix bas avec un calendrier plein est un signe qu'on peut monter ; un calendrier vide demande d'abord de corriger l'annonce, pas de monter le prix.
 - Ne parlez de prix de lancement que si les données l'indiquent (annonce avec peu d'avis).
 - Quand un critère est « unknown », dites dans la correction quelle capture envoyer (par exemple : la galerie complète, le calendrier des 2 prochains mois, les conditions d'annulation).
@@ -78,7 +81,7 @@ export function userPrompt(data: ListingAuditData) {
     `Prix actuel par nuit : ${data.nightlyPrice ?? 'non fourni'} MAD. Note : ${data.rating ?? 'non fournie'}. Nombre d'avis : ${data.reviews ?? 'non fourni'}.`,
     `${data.images.length} capture(s) d'écran jointe(s) ci-dessus.`, '',
     'Données de marché COOHOSTY :', marketBrief(data), '',
-    ...(data.city === 'Casablanca' ? [casablancaMarketBrief(data.bedrooms), '', casablancaBenchmarkBrief(data.bedrooms), ''] : []),
+    ...(data.city === 'Casablanca' ? [casablancaMarketBrief(data.bedrooms), '', casablancaStudyBrief(data), '', casablancaBenchmarkBrief(data.bedrooms), ''] : []),
     'Critères à noter (un élément par critère, dans cet ordre) :', criteriaGuide(), '',
     'Rendez l’audit au format JSON demandé.'].join('\n');
 }
