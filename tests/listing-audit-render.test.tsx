@@ -23,7 +23,9 @@ const wrap = (node: React.ReactNode) => renderToStaticMarkup(<NextIntlClientProv
 describe('listing audit pages', () => {
   it('renders the full report with fixes, texts, prices and income', () => {
     const html = renderToStaticMarkup(<ListingAuditReport audit={audit} order="AUD-ABC123"/>);
-    for (const text of ['Commande AUD-ABC123', 'Mettre le quartier dans le titre.', 'Titre FR', 'Texte FR', 'Prix de base', 'Revenus possibles', 'Juillet', 'déduits de votre première commission']) expect(html).toContain(text);
+    for (const text of ['Commande AUD-ABC123', 'Mettre le quartier dans le titre.', 'Titre FR', 'Texte FR', 'Prix de base', 'Revenus possibles', 'Juillet', 'déduits de votre première commission', 'Gain estimé : +', 'Gain total estimé si tout est corrigé']) expect(html).toContain(text);
+    const old = { ...audit, fixes: audit.fixes.map(item => ({ id: item.id, label: item.label, fix: item.fix, gain: item.gain })) };
+    expect(renderToStaticMarkup(<ListingAuditReport audit={old} order="AUD-OLD"/>)).not.toContain('Gain estimé');
   });
   it('renders the form', () => {
     const html = wrap(<ListingAuditForm locale="fr" payment={null}/>);

@@ -106,3 +106,19 @@ export function casablancaStudyBrief(input: { areaId: string; areaOther?: string
   if (input.bedrooms >= 2) lines.push(`- Pour ${input.bedrooms} chambres, l'étude n'a que ${s.twoBedrooms.n} annonces de 2 chambres (prix médian ${s.twoBedrooms.nightMedian} MAD, ${s.twoBedrooms.photosMedian} photos) : les repères par secteur ci-dessus valent surtout pour les studios et 1 chambre.`);
   return lines.join('\n');
 }
+
+// Rapport de prix entre tailles, d'après AirROI (prix moyen par nuit des logements entiers de Casablanca).
+const sizeRatio: Record<0 | 1 | 2 | 3 | 4, number> = { 0: 636 / 665, 1: 1, 2: 893 / 665, 3: 1402 / 665, 4: 1673 / 665 };
+
+/**
+ * Prix de base conseillé à Casablanca : prix médian affiché par les annonces du même secteur dans l'étude
+ * (surtout des studios et 1 chambre), adapté à la taille avec les écarts d'AirROI. Sans secteur connu : médiane de la ville.
+ * La plupart des annonces de Casablanca utilisent la tarification simplifiée d'Airbnb : le prix affiché au voyageur
+ * est donc proche du prix réglé par l'hôte.
+ */
+export function studyBasePrice(input: { areaId: string; areaOther?: string; bedrooms: number }) {
+  const zoneId = studyZoneFor(input.areaId, input.areaOther);
+  const median = zoneId ? casablancaStudy.zones[zoneId].night.median : casablancaStudy.city.night.median;
+  const key = Math.min(Math.max(Math.round(input.bedrooms), 0), 4) as 0 | 1 | 2 | 3 | 4;
+  return { price: Math.round(median * sizeRatio[key] / 10) * 10, zone: zoneId ? casablancaStudy.zones[zoneId].name : null };
+}

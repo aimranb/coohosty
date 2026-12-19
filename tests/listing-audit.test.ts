@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { auditPreview, buildAudit, launchPrice, orderFixes, isPaid, listingAuditSchema, marketContext, needsLaunchPrice, priceSteps, orderNumber, platformOf, requestComments, splitComments, type ModelOutput } from '@/lib/listing-audit';
+import { auditPreview, buildAudit, launchPrice, orderFixes, isPaid, listingAuditSchema, marketContext, needsLaunchPrice, priceSteps, orderNumber, platformOf, requestComments, splitComments, totalMadGain, withMadGains, type ModelOutput } from '@/lib/listing-audit';
 import { prefillFromRequest } from '@/lib/estimate-prefill';
 import { listingCriteria } from '@/lib/audit-tools';
 import { generateAudit, marketBrief, userPrompt } from '@/server/listing-audit-ai';
 import { occupancyScenarios } from '@/lib/estimator';
 import { areaFromName, searchAreas } from '@/config/casablanca-areas';
-import { casablancaStudy, casablancaStudyBrief, studyZoneFor } from '@/config/casablanca-study';
+import { casablancaStudy, casablancaStudyBrief, studyBasePrice, studyZoneFor } from '@/config/casablanca-study';
 import en from '../messages/en.json';
 
 const image = { mediaType: 'image/jpeg' as const, data: 'A'.repeat(200) };
@@ -243,5 +243,27 @@ describe('Casablanca study', () => {
   });
   it('scores self check-in as its own criterion', () => {
     expect(listingCriteria.find(item => item.id === 'selfcheckin')?.points).toBe(8);
+  });
+});
+
+describe('advised price and MAD gain from the Casablanca study', () => {
+  it('starts the advised base price from the neighbourhood median of the study', () => {
+    expect(studyBasePrice({ areaId: 'maarif', bedrooms: 1 }).price).toBe(470);
+    expect(studyBasePrice({ areaId: '', areaOther: 'Sidi Maarouf', bedrooms: 1 }).price).toBe(550);
+    expect(studyBasePrice({ areaId: 'maarif', bedrooms: 2 }).price).toBe(630);
+    expect(marketContext({ city: 'Casablanca', cityOther: '', areaId: 'maarif', bedrooms: 1 }).pricing?.base).toBe(470);
+  });
+  it('shares the gap between the typical and the well-managed income among the fixes', () => {
+    const fixes = withMadGains([{ gain: 8 }, { gain: 2 }], { low: 3000, mid: 4500, high: 6000, source: 'market', method: '' });
+    expect(fixes.map(item => item.mad)).toEqual([{ low: 600, high: 1200 }, { low: 150, high: 300 }]);
+    expect(totalMadGain(fixes)).toEqual({ low: 750, high: 1500 });
+    expect(withMadGains([{ gain: 8 }], null)[0].mad).toBeUndefined();
+    expect(totalMadGain([{}])).toBeNull();
+  });
+  it('stores the MAD gain in the audit', () => {
+    const audit = buildAudit(data, output, 'test');
+    const total = totalMadGain(audit.fixes)!;
+    expect(audit.fixes.every(item => item.mad && item.mad.high >= item.mad.low)).toBe(true);
+    expect(total.high).toBeLessThanOrEqual(Math.round(audit.market.scenarios!.high - audit.market.scenarios!.mid) + 10);
   });
 });

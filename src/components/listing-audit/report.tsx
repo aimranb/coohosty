@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { launchPrice, needsLaunchPrice, priceSteps, type ListingAudit } from '@/lib/listing-audit';
+import { launchPrice, needsLaunchPrice, priceSteps, totalMadGain, type ListingAudit } from '@/lib/listing-audit';
 import { CopyButton } from './copy-button';
 import styles from './report.module.css';
 
@@ -28,6 +28,7 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
   const rated = audit.criteria.filter(item => item.level !== 'unknown').length;
   const steps = market.pricing ? priceSteps(listing.nightlyPrice, market.pricing.base) : null;
   const launch = market.pricing ? launchPrice(market.pricing.launch, listing.nightlyPrice) : { price: 0, keepCurrent: false };
+  const totalGain = totalMadGain(audit.fixes);
   const sectionPill = (id: string, label: string) => { const value = criterionScore(byId.get(id)); return value ? <span className={styles.pill}>{label} : {value} · {levelText[byId.get(id)!.level]}</span> : null; };
 
   return <article className={styles.report}>
@@ -64,7 +65,8 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
 
     {(ai.strengths.length > 0 || audit.fixes.length > 0) && <section className={styles.wrap}>
       <div className={styles.head}><div><small>01 · PLAN D’ACTION</small><h3>Corrections, de la plus importante à la moins importante</h3></div></div>
-      {audit.fixes.length ? <div className={styles.fixes}>{audit.fixes.map((fix, index) => <div className={styles.fix} key={fix.id}><span className={styles.fixNumber}>{index + 1}</span><div><strong>{fix.label}</strong><p>{fix.fix}</p></div><span className={styles.gain}>+{pts(fix.gain)} pts</span></div>)}</div> : <p className={styles.note}>Aucune correction importante : l’annonce est déjà bien préparée.</p>}
+      {audit.fixes.length ? <div className={styles.fixes}>{audit.fixes.map((fix, index) => <div className={styles.fix} key={fix.id}><span className={styles.fixNumber}>{index + 1}</span><div><strong>{fix.label}</strong><p>{fix.fix}</p>{fix.mad && fix.mad.high > 0 && <p className={styles.note}>Gain estimé : +{fix.mad.low.toLocaleString('fr-FR')} à +{fix.mad.high.toLocaleString('fr-FR')} MAD par mois</p>}</div><span className={styles.gain}>+{pts(fix.gain)} pts</span></div>)}</div> : <p className={styles.note}>Aucune correction importante : l’annonce est déjà bien préparée.</p>}
+      {totalGain && totalGain.high > 0 && <p className={styles.note}>Gain total estimé si tout est corrigé : +{totalGain.low.toLocaleString('fr-FR')} à +{totalGain.high.toLocaleString('fr-FR')} MAD par mois. Estimation COOHOSTY : l’écart entre le revenu typique du quartier et celui d’une annonce bien gérée, réparti selon les points de chaque correction. Ce n’est pas une garantie.</p>}
       {ai.strengths.length > 0 && <><p className={styles.note} style={{ fontWeight: 600, color: '#171717' }}>Vos points forts</p><ul className={styles.list}>{ai.strengths.map(item => <li key={item}>{item}</li>)}</ul></>}
     </section>}
 
