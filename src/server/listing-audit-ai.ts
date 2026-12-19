@@ -52,6 +52,7 @@ export function marketBrief(data: ListingAuditData) {
   const lines = [`Ville : ${market.city}${market.areaName ? `, secteur ${market.areaName}` : ''}.`,
     `Revenu mensuel estimé pour ce type de logement : ${money(market.scenarios.low)} (prudent) à ${money(market.scenarios.high)} (bien géré), médiane ${money(market.scenarios.mid)}. Méthode : ${market.scenarios.method}`];
   if (market.area) lines.push(`Secteur : ${market.area.listings} annonces actives, ${market.area.occupancy} % d'occupation, prix moyen ${market.area.adr} ${market.area.currency} par nuit (${market.area.source}, ${market.area.period}).`);
+  else if (market.areaName) lines.push(`Quartier indiqué par le propriétaire : ${market.areaName}. Nous n'avons pas de données propres à ce quartier : les chiffres ci-dessous sont ceux de toute la ville. Dites-le simplement si vous parlez du marché local.`);
   if (market.pricing) {
     lines.push(`Prix de base conseillé par nos données : ${market.pricing.base} MAD par nuit (plancher ${market.pricing.min}, week-end ${market.pricing.weekend}).`);
     lines.push(needsLaunchPrice(data.reviews) ? `Annonce avec peu ou pas d'avis : prix de lancement conseillé ${market.pricing.launch} MAD par nuit jusqu'aux 5 premiers avis.` : `L'annonce a déjà ${data.reviews} avis : ne proposez pas de prix de lancement.`);

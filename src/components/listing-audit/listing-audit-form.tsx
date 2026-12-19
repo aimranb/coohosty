@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowRight, ImagePlus, LoaderCircle, Lock, X } from 'lucide-react';
 import { trackMetaEvent } from '@/components/analytics/meta-pixel';
@@ -7,7 +7,7 @@ import { Turnstile } from '@/components/forms/turnstile';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { site, type Locale } from '@/config/site';
 import { estimatorCities } from '@/lib/estimator';
-import { casablancaAreas } from '@/config/casablanca-areas';
+import { areaFromName, searchAreas } from '@/config/casablanca-areas';
 import { listingAuditSchema, listingTypes, MAX_IMAGES, MAX_IMAGE_CHARS, type AuditPreview } from '@/lib/listing-audit';
 import styles from './listing-audit.module.css';
 
@@ -16,7 +16,7 @@ type Order = { id: string; key: string; number: string; amount: number };
 type Result = { order: Order; preview: AuditPreview | null; manual?: boolean };
 type Image = { mediaType: 'image/jpeg'; data: string; url: string };
 
-const fields = { listingUrl: '', title: '', description: '', city: 'Casablanca', cityOther: '', areaId: '', type: 'apartment', bedrooms: '2', nightlyPrice: '', rating: '', reviews: '', fullName: '', phone: '', email: '' };
+const fields = { listingUrl: '', title: '', description: '', city: 'Casablanca', cityOther: '', areaId: '', areaOther: '', type: 'apartment', bedrooms: '2', nightlyPrice: '', rating: '', reviews: '', fullName: '', phone: '', email: '' };
 type Fields = typeof fields;
 
 // Réduit chaque capture (1400 px, JPEG) pour rester sous la limite d'envoi et réduire le coût de l'analyse.
@@ -44,6 +44,8 @@ export function ListingAuditForm({ locale, payment }: { locale: Locale; payment:
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [areaOpen, setAreaOpen] = useState(false);
+  const areaSuggestions = useMemo(() => (values.areaId ? [] : searchAreas(values.areaOther)), [values.areaId, values.areaOther]);
   const submissionKey = useRef('');
   const token = useRef('');
   const honeypot = useRef<HTMLInputElement>(null);
@@ -121,8 +123,15 @@ export function ListingAuditForm({ locale, payment }: { locale: Locale; payment:
     <section className={styles.card}>
       <h2>{t('section3')}</h2>
       <div className={styles.grid} style={{ marginTop: 14 }}>
-        <div className={styles.field}><label htmlFor="la-city">{t('fields.city')}</label><select id="la-city" value={values.city} onChange={event => setValues(current => ({ ...current, city: event.target.value, areaId: '' }))}>{estimatorCities.map(city => <option key={city} value={city}>{city}</option>)}<option value="other">{t('fields.otherCity')}</option></select></div>
-        {values.city === 'Casablanca' && <div className={styles.field}><label htmlFor="la-area">{t('fields.area')}</label><select id="la-area" required value={values.areaId} onChange={set('areaId')} {...aria('areaId')}><option value="" disabled>{t('fields.areaUnknown')}</option><optgroup label={t('fields.areaGroupPrecise')}>{casablancaAreas.filter(area => area.source === 'airbtics').map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup><optgroup label={t('fields.areaGroupDistricts')}>{casablancaAreas.filter(area => area.source === 'airroi').map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</optgroup></select><p className={styles.hint}>{t('fields.areaHelp')}</p>{fieldError('areaId')}</div>}
+        <div className={styles.field}><label htmlFor="la-city">{t('fields.city')}</label><select id="la-city" value={values.city} onChange={event => setValues(current => ({ ...current, city: event.target.value, areaId: '', areaOther: '' }))}>{estimatorCities.map(city => <option key={city} value={city}>{city}</option>)}<option value="other">{t('fields.otherCity')}</option></select></div>
+        {values.city === 'Casablanca' && <div className={styles.field}>
+          <label htmlFor="la-area">{t('fields.area')}</label>
+          <div className={styles.areaBox}><input id="la-area" role="combobox" aria-autocomplete="list" aria-expanded={areaOpen} aria-controls="la-area-list" autoComplete="off" placeholder={t('fields.areaPlaceholder')} value={values.areaOther} maxLength={80}
+            onFocus={() => setAreaOpen(true)} onBlur={() => setTimeout(() => setAreaOpen(false), 150)} onKeyDown={event => { if (event.key === 'Escape') setAreaOpen(false); }}
+            onChange={event => { const text = event.target.value; setAreaOpen(true); setValues(current => ({ ...current, areaOther: text, areaId: areaFromName(text)?.id ?? '' })); }} {...aria('areaId')}/>
+          {areaOpen && areaSuggestions.length > 0 && <ul id="la-area-list" role="listbox" className={styles.suggestions}>{areaSuggestions.map(area => <li key={area.id} role="option" aria-selected={values.areaId === area.id}><button type="button" onMouseDown={event => event.preventDefault()} onClick={() => { setValues(current => ({ ...current, areaId: area.id, areaOther: area.name })); setAreaOpen(false); }}>{area.name}</button></li>)}</ul>}</div>
+          <p className={styles.hint}>{values.areaId ? t('fields.areaKnown') : values.areaOther.trim().length >= 2 ? t('fields.areaUnknownData') : t('fields.areaHelp')}</p>{fieldError('areaId')}
+        </div>}
         {values.city === 'other' && <div className={styles.field}><label htmlFor="la-city-other">{t('fields.cityOther')}</label><input id="la-city-other" value={values.cityOther} onChange={set('cityOther')} maxLength={80} {...aria('cityOther')}/>{fieldError('cityOther')}</div>}
         <div className={styles.field}><label htmlFor="la-type">{t('fields.type')}</label><select id="la-type" value={values.type} onChange={set('type')}>{listingTypes.map(type => <option key={type} value={type}>{t(`types.${type}`)}</option>)}</select></div>
         <div className={styles.field}><label htmlFor="la-bedrooms">{t('fields.bedrooms')}</label><select id="la-bedrooms" value={values.bedrooms} onChange={set('bedrooms')}><option value="0">{t('fields.studio')}</option>{[1, 2, 3, 4, 5, 6].map(count => <option key={count} value={count}>{count}</option>)}</select></div>
