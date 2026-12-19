@@ -781,7 +781,7 @@
       "rating": "Note actuelle (sur 5)",
       "reviews": "Nombre d’avis",
       "images": "Captures d’écran de l’annonce",
-      "imagesHint": "2 à 6 captures : première photo, galerie, équipements, prix et calendrier.",
+      "imagesHint": "Au moins 1 capture, jusqu’à 6. Plus vous en envoyez, plus la note est précise.",
       "fullName": "Nom complet",
       "phone": "Numéro WhatsApp",
       "email": "Email",
@@ -850,12 +850,39 @@
     "paidTitle": "Audit complet · 490 MAD",
     "section1": "1. Le lien de votre annonce",
     "section2": "2. Le contenu de l’annonce",
-    "section2Help": "Les plateformes ne permettent pas de lire une annonce avec le lien seul : copiez le titre et la description, puis ajoutez 2 à 6 captures d’écran.",
+    "section2Help": "Les plateformes ne permettent pas de lire une annonce avec le lien seul : copiez le titre, puis ajoutez vos captures d’écran en suivant le guide ci-dessous.",
     "section3": "3. Votre logement",
     "moreDetails": "Plus de détails (facultatif)",
     "section4": "4. Vos coordonnées",
     "addImages": "Ajouter des captures d’écran",
     "screenshotHow": "Ouvrez votre annonce, puis faites une capture : sur téléphone, appuyez en même temps sur volume bas et marche ; sur ordinateur Windows, appuyez sur Windows + Maj + S.",
-    "submitNote": "Gratuit et sans engagement. Vous payez seulement si vous voulez l’audit complet."
+    "submitNote": "Gratuit et sans engagement. Vous payez seulement si vous voulez l’audit complet.",
+    "guideIntro": "Pour un audit précis, faites ces 6 captures sur votre annonce, dans cet ordre :",
+    "guide": [
+      {
+        "title": "La première photo et le titre",
+        "where": "Le haut de votre annonce, tel que les voyageurs le voient."
+      },
+      {
+        "title": "Toutes vos photos",
+        "where": "Touchez « Afficher toutes les photos », puis faites une capture de la galerie."
+      },
+      {
+        "title": "Les équipements",
+        "where": "Touchez « Afficher les … équipements » et capturez la liste, avec « Non inclus »."
+      },
+      {
+        "title": "La note et les avis",
+        "where": "La partie avec votre note sur 5 et les derniers commentaires."
+      },
+      {
+        "title": "Le prix et le calendrier",
+        "where": "Choisissez 2 nuits le mois prochain pour voir le prix par nuit."
+      },
+      {
+        "title": "Les règles et l’annulation",
+        "where": "La partie « À savoir » : arrivée, règlement intérieur, annulation."
+      }
+    ]
   }
 }

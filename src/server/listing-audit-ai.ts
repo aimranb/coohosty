@@ -39,7 +39,8 @@ Règles :
 - Ne parlez de prix de lancement que si les données l'indiquent (annonce avec peu d'avis).
 - Quand un critère est « unknown », dites dans la correction quelle capture envoyer (par exemple : la galerie complète, le calendrier des 2 prochains mois, les conditions d'annulation).
 - Écrivez en français simple, en vouvoyant le propriétaire, sans jargon. Les phrases sont courtes et concrètes.
-- Si les captures ne montrent pas une annonce de location, dites-le dans le bilan et mettez les critères en « unknown ».`;
+- Si les captures ne montrent pas une annonce de location, dites-le dans le bilan et mettez les critères en « unknown ».
+- Le propriétaire suit un guide de 6 captures, souvent dans cet ordre : première photo et titre, galerie de photos, liste des équipements (avec « Non inclus »), note et avis, prix et calendrier, règles et annulation. L'ordre peut varier : identifiez chaque capture par son contenu.`;
 
 function criteriaGuide() {
   return listingCriteria.map(item => `- ${item.id} (${item.label}, ${item.points} points) : ok = ${item.levels.ok} ; mid = ${item.levels.mid} ; ko = ${item.levels.ko}`).join('\n');

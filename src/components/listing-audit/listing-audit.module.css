@@ -119,3 +119,13 @@
   .steps { grid-template-columns: 1fr 1fr; }
   .offer { grid-template-columns: 1fr; }
 }
+
+/* Guide des captures d'écran */
+.guide { list-style: none; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.guide li { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #ece4da; border-radius: 10px; padding: 10px 12px; background: #fffdf9; }
+.guide li[data-done] { border-color: #ffc994; background: #fff6ec; }
+.guide strong { display: block; font-size: 12px; font-weight: 600; color: #171717; }
+.guide small { display: block; font-size: 11px; line-height: 1.5; color: #66615a; margin-top: 2px; }
+.guideNumber { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: #171717; color: white; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+.guide li[data-done] .guideNumber { background: #ff852b; color: #171717; }
+@media (max-width: 640px) { .guide { grid-template-columns: 1fr; } }

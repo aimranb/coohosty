@@ -27,7 +27,7 @@ describe('listing audit pages', () => {
   });
   it('renders the form', () => {
     const html = wrap(<ListingAuditForm locale="fr" payment={null}/>);
-    for (const text of ['Lien de l’annonce', 'Ajouter des captures d’écran', 'Voir ma note gratuite', 'Racine', 'Plus de détails (facultatif)']) expect(html).toContain(text);
+    for (const text of ['Lien de l’annonce', 'Ajouter des captures d’écran', 'Voir ma note gratuite', 'Racine', 'Plus de détails (facultatif)', 'faites ces 6 captures', 'Les équipements', 'Les règles et l’annulation']) expect(html).toContain(text);
   });
   it('shows the score, hides the detail and gives the bank details', () => {
     const html = wrap(<AuditOrder locale="fr" result={{ order: { id: 'abc', key: 'k', number: 'AUD-ABC123', amount: 490 }, preview: auditPreview(audit) }} payment={{ beneficiary: 'Aimrane', bank: 'Banque', rib: '000 111 222' }}/>);

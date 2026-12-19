@@ -106,6 +106,8 @@ export function ListingAuditForm({ locale, payment }: { locale: Locale; payment:
         <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-description">{t('fields.description')} <span className={styles.optional}>{t('fields.optional')}</span></label><textarea id="la-description" value={values.description} onChange={set('description')} maxLength={8000} {...aria('description')}/>{fieldError('description')}</div>
         <div className={`${styles.field} ${styles.full}`}>
           <span className={styles.label}>{t('fields.images')}</span>
+          <p className={styles.hint} style={{ marginTop: 0, marginBottom: 10 }}>{t('guideIntro')}</p>
+          <ol className={styles.guide}>{(t.raw('guide') as { title: string; where: string }[]).map((step, index) => <li key={index} data-done={images.length > index || undefined}><span className={styles.guideNumber}>{images.length > index ? '✓' : index + 1}</span><span><strong>{step.title}</strong><small>{step.where}</small></span></li>)}</ol>
           <input id="la-images" className={styles.fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={images.length >= MAX_IMAGES} onChange={event => { void addImages(event.target.files); event.target.value = ''; }} {...aria('images')}/>
           <label htmlFor="la-images" className={styles.uploadButton} data-disabled={images.length >= MAX_IMAGES}><ImagePlus size={20}/>{t('addImages')} ({images.length}/{MAX_IMAGES})</label>
           {images.length > 0 && <div className={styles.thumbs}>{images.map((image, index) => <div className={styles.thumb} key={image.url.slice(-40) + index}>
