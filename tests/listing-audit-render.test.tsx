@@ -34,4 +34,14 @@ describe('listing audit pages', () => {
     for (const text of ['1 correction trouvée', 'Mettre le quartier dans le titre.', 'AUD-ABC123', '490 MAD', '000 111 222', '/fr/audit-annonce/abc?k=k']) expect(html).toContain(text);
     expect(html).not.toContain('Texte FR');
   });
+  it('shows price steps and hides the launch price for a listing with reviews', () => {
+    const reviewed = buildAudit({ ...data, nightlyPrice: 400, reviews: 29 }, {
+      summary: 'Bilan.', strengths: [], criteria: listingCriteria.map(item => ({ id: item.id, level: 'ok', observation: '', fix: '' })),
+      titles: [], descriptionFr: '', descriptionEn: '', photoPlan: [], amenitiesToAdd: [], pricingAdvice: 'Prix.', visibilityActions: [],
+    }, 'test');
+    const html = renderToStaticMarkup(<ListingAuditReport audit={reviewed} order="AUD-X"/>);
+    expect(html).toContain('Montée conseillée par paliers');
+    expect(html).not.toContain('Prix de lancement');
+    expect(renderToStaticMarkup(<ListingAuditReport audit={audit} order="AUD-X"/>)).toContain('Prix de lancement');
+  });
 });

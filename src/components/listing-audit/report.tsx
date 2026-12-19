@@ -1,4 +1,4 @@
-import type { ListingAudit } from '@/lib/listing-audit';
+import { needsLaunchPrice, priceSteps, type ListingAudit } from '@/lib/listing-audit';
 import styles from './listing-audit.module.css';
 
 // Rapport complet de l'audit d'annonce, en français (comme le contenu préparé par Claude).
@@ -50,7 +50,8 @@ export function ListingAuditReport({ audit, order }: { audit: ListingAudit; orde
     <section className={`${styles.card} ${styles.section}`}>
       <h3>Prix</h3><p>{ai.pricingAdvice}</p>
       {market.pricing && <><div className={styles.numbers} style={{ marginTop: 12 }}><div><span>Prix de base</span><strong>{money(market.pricing.base)}</strong></div><div><span>Prix plancher</span><strong>{money(market.pricing.min)}</strong></div><div><span>Week-end</span><strong>{money(market.pricing.weekend)}</strong></div></div>
-        <p>Prix de lancement conseillé pour obtenir les premiers avis : <strong>{money(market.pricing.launch)}</strong> par nuit. Prix maximum en forte demande : <strong>{money(market.pricing.max)}</strong>.</p>
+        {(() => { const steps = priceSteps(listing.nightlyPrice, market.pricing.base); return steps && listing.nightlyPrice !== null ? <p>Montée conseillée par paliers, toutes les 2 semaines si le calendrier continue de se remplir (sinon, restez au palier précédent) : <strong>{[listing.nightlyPrice, ...steps].map(money).join(' → ')}</strong>.</p> : null; })()}
+        <p>{needsLaunchPrice(listing.reviews) ? <>Prix de lancement conseillé pour obtenir les premiers avis : <strong>{money(market.pricing.launch)}</strong> par nuit. </> : null}Prix maximum en forte demande : <strong>{money(market.pricing.max)}</strong>.</p>
         <div className="table-scroll"><table className={styles.table} style={{ marginTop: 10 }}><thead><tr><th>Mois</th><th>Prix conseillé par nuit</th><th>Saison</th></tr></thead><tbody>{market.pricing.months.map(month => <tr key={month.month}><td>{month.month}</td><td>{money(month.price)}</td><td>{month.low ? 'Basse' : 'Normale ou haute'}</td></tr>)}</tbody></table></div></>}
     </section>
 
