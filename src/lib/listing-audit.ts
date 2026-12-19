@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { locales } from '@/config/site';
 import { estimatorCities, occupancyScenarios, cityBaselines, type EstimatorCity, type Scenarios } from './estimator';
 import { listingCriteria, scoreListing, monthlyProjection, suggestedBasePrice, pricingPlan, defaultPricing, type Level } from './audit-tools';
-import { casablancaAreas, areaSources, areaAdrFactor, areaFromName } from '@/config/casablanca-areas';
+import { casablancaAreas, areaSources, areaAdrFactor, areaAdrMad, areaFromName } from '@/config/casablanca-areas';
 
 export const LISTING_AUDIT_SOURCE = 'listing-audit';
 export const LISTING_AUDIT_PRICE = 490;
@@ -73,6 +73,7 @@ export type ModelOutput = z.infer<typeof modelOutputSchema>;
 // Données de marché utilisées pour l'audit (les mêmes que l'estimateur de l'admin).
 export type MarketContext = {
   city: string; marketCity: EstimatorCity | null; areaName: string | null;
+  // « USD » ne reste que pour relire les anciens audits enregistrés ; les nouveaux sont toujours en MAD.
   area: { adr: number; occupancy: number; listings: number; currency: 'MAD' | 'USD'; source: string; period: string } | null;
   scenarios: Scenarios | null; pricing: ReturnType<typeof pricingPlan> | null; months: ReturnType<typeof monthlyProjection> | null;
 };
@@ -89,7 +90,8 @@ export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther'
   const scenarios = occupancyScenarios({ city, nightly, area: area && source ? { name: area.name, occupancy: area.occupancy, source: source.name, period: area.period ?? source.period } : null });
   return {
     city, marketCity: city, areaName: area?.name ?? writtenArea,
-    area: area && source ? { adr: area.adr, occupancy: area.occupancy, listings: area.listings, currency: source.currency, source: source.name, period: area.period ?? source.period } : null,
+    // Toujours en dirhams : un prix en dollars recopié tel quel finissait dans le rapport (« 63 USD »).
+    area: area && source ? { adr: areaAdrMad(area), occupancy: area.occupancy, listings: area.listings, currency: 'MAD', source: source.name, period: area.period ?? source.period } : null,
     scenarios, pricing: base ? pricingPlan(defaultPricing(base)) : null, months: city === 'Casablanca' ? monthlyProjection(scenarios.mid) : null,
   };
 }
