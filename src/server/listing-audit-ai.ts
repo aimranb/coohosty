@@ -2,6 +2,7 @@ import 'server-only';
 import { listingCriteria } from '@/lib/audit-tools';
 import { criterionIds, launchPrice, marketContext, needsLaunchPrice, priceSteps, modelOutputSchema, platformOf, typeLabels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
 import { casablancaBenchmarkBrief } from '@/config/casablanca-benchmark';
+import { casablancaMarketBrief } from '@/config/casablanca-market';
 
 export const auditModel = () => process.env.ANTHROPIC_MODEL?.trim() || 'claude-sonnet-5-5';
 export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
@@ -36,6 +37,8 @@ Règles :
 - Dans les nouvelles descriptions, n'affirmez que ce qui est visible ou donné ; mettez « [à confirmer] » pour un détail probable mais non vérifié.
 - Les titres font 50 caractères au plus (limite d'Airbnb) : atout principal + quartier ou ville.
 - Pour le prix, servez-vous des chiffres du marché donnés. Ne promettez jamais la première page ni un revenu garanti.
+- Tous les montants sont en dirhams (MAD). N'écrivez jamais un montant en dollars ($, USD) ni en euros.
+- Quand vous citez un chiffre du marché, donnez une fourchette et nommez sa source (AirROI, Airbtics ou le relevé COOHOSTY).
 - Ne conseillez jamais une hausse de plus de 15 % d'un coup. Si le prix actuel est bas, proposez les paliers donnés, à monter toutes les 2 semaines seulement si le calendrier continue de se remplir. Un prix bas avec un calendrier plein est un signe qu'on peut monter ; un calendrier vide demande d'abord de corriger l'annonce, pas de monter le prix.
 - Ne parlez de prix de lancement que si les données l'indiquent (annonce avec peu d'avis).
 - Quand un critère est « unknown », dites dans la correction quelle capture envoyer (par exemple : la galerie complète, le calendrier des 2 prochains mois, les conditions d'annulation).
@@ -52,7 +55,7 @@ export function marketBrief(data: ListingAuditData) {
   if (!market.scenarios) return `Ville : ${market.city}. Pas de données de marché fiables pour cette ville : donnez des conseils de prix qualitatifs, sans chiffre inventé.`;
   const lines = [`Ville : ${market.city}${market.areaName ? `, secteur ${market.areaName}` : ''}.`,
     `Revenu mensuel estimé pour ce type de logement : ${money(market.scenarios.low)} (prudent) à ${money(market.scenarios.high)} (bien géré), médiane ${money(market.scenarios.mid)}. Méthode : ${market.scenarios.method}`];
-  if (market.area) lines.push(`Secteur : ${market.area.listings} annonces actives, ${market.area.occupancy} % d'occupation, prix moyen ${market.area.adr} ${market.area.currency} par nuit (${market.area.source}, ${market.area.period}).`);
+  if (market.area) lines.push(`Secteur : ${market.area.listings} annonces actives, ${market.area.occupancy} % d'occupation, prix moyen ${market.area.adr} MAD par nuit (${market.area.source}, ${market.area.period}).`);
   else if (market.areaName) lines.push(`Quartier indiqué par le propriétaire : ${market.areaName}. Nous n'avons pas de données propres à ce quartier : les chiffres ci-dessous sont ceux de toute la ville. Dites-le simplement si vous parlez du marché local.`);
   if (market.pricing) {
     lines.push(`Prix de base conseillé par nos données : ${market.pricing.base} MAD par nuit (plancher ${market.pricing.min}, week-end ${market.pricing.weekend}).`);
@@ -75,7 +78,7 @@ export function userPrompt(data: ListingAuditData) {
     `Prix actuel par nuit : ${data.nightlyPrice ?? 'non fourni'} MAD. Note : ${data.rating ?? 'non fournie'}. Nombre d'avis : ${data.reviews ?? 'non fourni'}.`,
     `${data.images.length} capture(s) d'écran jointe(s) ci-dessus.`, '',
     'Données de marché COOHOSTY :', marketBrief(data), '',
-    ...(data.city === 'Casablanca' ? [casablancaBenchmarkBrief(data.bedrooms), ''] : []),
+    ...(data.city === 'Casablanca' ? [casablancaMarketBrief(data.bedrooms), '', casablancaBenchmarkBrief(data.bedrooms), ''] : []),
     'Critères à noter (un élément par critère, dans cet ordre) :', criteriaGuide(), '',
     'Rendez l’audit au format JSON demandé.'].join('\n');
 }

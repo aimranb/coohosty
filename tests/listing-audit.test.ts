@@ -193,3 +193,26 @@ describe('neighbourhood typed by the owner', () => {
     expect(marketBrief(listingAuditSchema.parse({ ...input, areaId: '', areaOther: 'Californie' }))).toContain('Quartier indiqué par le propriétaire : Californie');
   });
 });
+
+describe('market figures are always in dirhams, as a sourced range', () => {
+  it('converts Airbtics prices from dollars to MAD', () => {
+    const market = marketContext({ city: 'Casablanca', cityOther: '', areaId: 'maarif', bedrooms: 1 });
+    expect(market.area).toMatchObject({ currency: 'MAD', adr: 620, source: 'Airbtics' });
+    const brief = marketBrief({ ...data, areaId: 'maarif' });
+    expect(brief).toContain('prix moyen 620 MAD par nuit');
+    expect(brief).not.toMatch(/USD|\$/);
+  });
+  it('keeps AirROI prices unchanged', () => {
+    expect(marketContext({ city: 'Casablanca', cityOther: '', areaId: 'anfa', bedrooms: 1 }).area).toMatchObject({ currency: 'MAD', adr: 836 });
+  });
+  it('gives Claude the figures for the same size from both sources, with no dollar amount', () => {
+    const two = userPrompt({ ...data, city: 'Casablanca', areaId: 'maarif', bedrooms: 2 });
+    expect(two).toContain('Logements de 2 chambres (AirROI');
+    expect(two).toContain('893 MAD la nuit et 37 %');
+    expect(two).toContain('47 % d\'occupation et 627 MAD');
+    expect(two).not.toMatch(/USD|\$/);
+    expect(userPrompt({ ...data, city: 'Casablanca', bedrooms: 0 })).toContain('Studios (AirROI');
+    expect(userPrompt({ ...data, city: 'Casablanca', bedrooms: 6 })).toContain('petit échantillon');
+    expect(userPrompt({ ...data, city: 'other', cityOther: 'Rabat' })).not.toContain('Repères du marché de Casablanca');
+  });
+});

@@ -46,6 +46,12 @@ export const areaIndex = (area: CasablancaArea) => area.annualRevenue / areaSour
 /** Prix moyen par nuit du secteur comparé à celui de Casablanca, dans la même source. */
 export const areaAdrFactor = (area: CasablancaArea) => area.adr / areaSources[area.source].cityAdr;
 
+// Taux pour mettre en dirhams les chiffres Airbtics affichés en dollars : celui d'Airbtics lui-même
+// (Casablanca, octobre 2026 : 627 MAD par nuit sur sa page en dirhams, 64 $ sur sa page en dollars).
+export const USD_TO_MAD = 9.8;
+/** Prix moyen par nuit du secteur, toujours en MAD (les chiffres en dollars sont convertis et arrondis à 10 MAD). */
+export const areaAdrMad = (area: CasablancaArea) => areaSources[area.source].currency === 'USD' ? Math.round(area.adr * USD_TO_MAD / 10) * 10 : area.adr;
+
 const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-']/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Secteur suggéré d'après l'adresse ou le quartier saisi. Seuls les noms connus sont reconnus : sinon, rien n'est choisi. */
