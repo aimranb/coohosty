@@ -1,6 +1,6 @@
 import 'server-only';
 import { listingCriteria } from '@/lib/audit-tools';
-import { criterionIds, marketContext, needsLaunchPrice, priceSteps, modelOutputSchema, platformOf, typeLabels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
+import { criterionIds, launchPrice, marketContext, needsLaunchPrice, priceSteps, modelOutputSchema, platformOf, typeLabels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
 import { casablancaBenchmarkBrief } from '@/config/casablanca-benchmark';
 
 export const auditModel = () => process.env.ANTHROPIC_MODEL?.trim() || 'claude-sonnet-5-5';
@@ -56,7 +56,10 @@ export function marketBrief(data: ListingAuditData) {
   else if (market.areaName) lines.push(`Quartier indiqué par le propriétaire : ${market.areaName}. Nous n'avons pas de données propres à ce quartier : les chiffres ci-dessous sont ceux de toute la ville. Dites-le simplement si vous parlez du marché local.`);
   if (market.pricing) {
     lines.push(`Prix de base conseillé par nos données : ${market.pricing.base} MAD par nuit (plancher ${market.pricing.min}, week-end ${market.pricing.weekend}).`);
-    lines.push(needsLaunchPrice(data.reviews) ? `Annonce avec peu ou pas d'avis : prix de lancement conseillé ${market.pricing.launch} MAD par nuit jusqu'aux 5 premiers avis.` : `L'annonce a déjà ${data.reviews} avis : ne proposez pas de prix de lancement.`);
+    const launch = launchPrice(market.pricing.launch, data.nightlyPrice);
+    lines.push(!needsLaunchPrice(data.reviews) ? `L'annonce a déjà ${data.reviews} avis : ne proposez pas de prix de lancement.`
+      : launch.keepCurrent ? `Annonce avec peu ou pas d'avis : le prix actuel (${launch.price} MAD) sert déjà de prix de lancement. Ne proposez pas de prix de lancement plus haut que le prix actuel ; gardez ${launch.price} MAD jusqu'aux 5 premiers avis.`
+      : `Annonce avec peu ou pas d'avis : prix de lancement conseillé ${launch.price} MAD par nuit jusqu'aux 5 premiers avis.`);
     const steps = priceSteps(data.nightlyPrice, market.pricing.base);
     if (steps && data.nightlyPrice !== null) lines.push(`Paliers de prix prudents (12 % au plus chacun) : ${[data.nightlyPrice, ...steps].join(' → ')} MAD.`);
   }

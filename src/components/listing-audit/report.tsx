@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { needsLaunchPrice, priceSteps, type ListingAudit } from '@/lib/listing-audit';
+import { launchPrice, needsLaunchPrice, priceSteps, type ListingAudit } from '@/lib/listing-audit';
 import { CopyButton } from './copy-button';
 import styles from './report.module.css';
 
@@ -27,6 +27,7 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
   const score = audit.score ?? 0;
   const rated = audit.criteria.filter(item => item.level !== 'unknown').length;
   const steps = market.pricing ? priceSteps(listing.nightlyPrice, market.pricing.base) : null;
+  const launch = market.pricing ? launchPrice(market.pricing.launch, listing.nightlyPrice) : { price: 0, keepCurrent: false };
   const sectionPill = (id: string, label: string) => { const value = criterionScore(byId.get(id)); return value ? <span className={styles.pill}>{label} : {value} · {levelText[byId.get(id)!.level]}</span> : null; };
 
   return <article className={styles.report}>
@@ -115,7 +116,7 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
           {steps && listing.nightlyPrice !== null && <><p>Montée conseillée par paliers, toutes les 2 semaines si le calendrier continue de se remplir (sinon, restez au palier précédent) :</p>
             <div className={styles.steps}>{[listing.nightlyPrice, ...steps].map((price, index) => <div key={index}><span>{index === 0 ? 'Aujourd’hui' : `+${index * 2} semaines`}</span><strong>{money(price)}</strong></div>)}</div></>}
           <div className={styles.numbers}><div><span>Prix de base</span><strong>{money(market.pricing.base)}</strong></div><div><span>Prix plancher</span><strong>{money(market.pricing.min)}</strong></div><div><span>Week-end</span><strong>{money(market.pricing.weekend)}</strong></div><div><span>Forte demande, au plus</span><strong>{money(market.pricing.max)}</strong></div></div>
-          {needsLaunchPrice(listing.reviews) && <p>Prix de lancement conseillé pour obtenir les premiers avis : <strong style={{ color: 'white' }}>{money(market.pricing.launch)}</strong> par nuit.</p>}
+          {needsLaunchPrice(listing.reviews) && (launch.keepCurrent ? <p>Votre prix actuel sert de prix de lancement : gardez <strong style={{ color: 'white' }}>{money(launch.price)}</strong> par nuit jusqu’aux 5 premiers avis.</p> : <p>Prix de lancement conseillé pour obtenir les premiers avis : <strong style={{ color: 'white' }}>{money(launch.price)}</strong> par nuit.</p>)}
         </>}
       </div>
       {market.pricing && <div className="table-scroll"><table className={styles.table}><thead><tr><th>Mois</th><th>Prix conseillé par nuit</th><th>Saison</th></tr></thead><tbody>{market.pricing.months.map(month => <tr key={month.month}><td>{month.month}</td><td>{money(month.price)}</td><td>{month.low ? 'Basse' : 'Normale ou haute'}</td></tr>)}</tbody></table></div>}
