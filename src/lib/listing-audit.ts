@@ -50,7 +50,8 @@ export const listingAuditSchema = z.object({
   email: z.union([z.literal(''), z.email('email').max(254)]).default('').transform(value => value.trim().toLowerCase()),
   consent: z.boolean().refine(value => value, 'consent'),
   locale: z.enum(locales), submissionKey: z.uuid(), honeypot: z.string().max(0, 'invalid'), turnstileToken: z.string().max(2048).optional(),
-}).refine(value => value.city !== 'other' || value.cityOther.length >= 2, { path: ['cityOther'], message: 'required' });
+}).refine(value => value.city !== 'other' || value.cityOther.length >= 2, { path: ['cityOther'], message: 'required' })
+  .refine(value => value.city !== 'Casablanca' || value.areaId.length > 0, { path: ['areaId'], message: 'required' });
 export type ListingAuditInput = z.input<typeof listingAuditSchema>;
 export type ListingAuditData = z.output<typeof listingAuditSchema>;
 
@@ -87,6 +88,21 @@ export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther'
   };
 }
 
+/** Montée de prix prudente : paliers de 12 % au plus, jusqu'au prix de base conseillé. Null si le prix actuel est déjà proche ou au-dessus. */
+export function priceSteps(current: number | null, base: number): number[] | null {
+  if (current === null || current <= 0 || current >= base * 0.92) return null;
+  const steps: number[] = [];
+  let price = current;
+  while (price < base && steps.length < 5) {
+    price = Math.min(base, Math.round((price * 1.12) / 10) * 10);
+    steps.push(price);
+  }
+  return steps;
+}
+
+/** Une annonce avec moins de 5 avis a encore besoin d'un prix de lancement. */
+export const needsLaunchPrice = (reviews: number | null) => reviews === null || reviews < 5;
+
 // L'audit complet, tel qu'il est enregistré dans la demande.
 export type ListingAudit = {
   version: 1; createdAt: string; model: string;
@@ -119,7 +135,7 @@ export function buildAudit(data: ListingAuditData, output: ModelOutput, model: s
 export function auditPreview(audit: ListingAudit) {
   return {
     score: audit.score, verdict: audit.verdict, fixesCount: audit.fixes.length,
-    fixLabels: audit.fixes.map(item => item.label), topFix: audit.fixes[0] ? { label: audit.fixes[0].label, fix: audit.fixes[0].fix } : null,
+    fixLabels: audit.fixes.map(item => item.label), unknownLabels: audit.criteria.filter(item => item.level === 'unknown').map(item => item.label), topFix: audit.fixes[0] ? { label: audit.fixes[0].label, fix: audit.fixes[0].fix } : null,
     revenue: audit.market.scenarios ? { low: Math.round(audit.market.scenarios.low / 100) * 100, high: Math.round(audit.market.scenarios.high / 100) * 100 } : null,
     titles: audit.ai.titles.length, strengths: audit.ai.strengths.length,
   };

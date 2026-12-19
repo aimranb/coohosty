@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { auditPreview, buildAudit, isPaid, listingAuditSchema, marketContext, orderNumber, platformOf, requestComments, splitComments, type ModelOutput } from '@/lib/listing-audit';
+import { auditPreview, buildAudit, isPaid, listingAuditSchema, marketContext, needsLaunchPrice, priceSteps, orderNumber, platformOf, requestComments, splitComments, type ModelOutput } from '@/lib/listing-audit';
 import { prefillFromRequest } from '@/lib/estimate-prefill';
 import { listingCriteria } from '@/lib/audit-tools';
 import { generateAudit, marketBrief, userPrompt } from '@/server/listing-audit-ai';
@@ -100,5 +100,33 @@ describe('listing audit prompt', () => {
     vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"summary":1}' }] }), { status: 200 })));
     await expect(generateAudit(data)).rejects.toThrow('schema');
+  });
+});
+
+describe('listing audit pricing and Casablanca area', () => {
+  it('requires a neighbourhood in Casablanca only', () => {
+    const noArea = listingAuditSchema.safeParse({ ...input, areaId: '' });
+    expect(noArea.success).toBe(false);
+    expect(noArea.error?.issues.some(issue => issue.path[0] === 'areaId' && issue.message === 'required')).toBe(true);
+    expect(listingAuditSchema.safeParse({ ...input, city: 'Meknès', areaId: '' }).success).toBe(true);
+  });
+  it('raises a low price by steps of 12 % at most', () => {
+    const steps = priceSteps(357, 590)!;
+    expect(steps.at(-1)).toBe(590);
+    [357, ...steps].forEach((price, index, all) => { if (index) expect(price / all[index - 1]).toBeLessThanOrEqual(1.13); });
+    expect(priceSteps(580, 590)).toBeNull();
+    expect(priceSteps(null, 590)).toBeNull();
+    expect(priceSteps(800, 590)).toBeNull();
+  });
+  it('offers a launch price only to listings with few reviews', () => {
+    expect(needsLaunchPrice(null)).toBe(true);
+    expect(needsLaunchPrice(3)).toBe(true);
+    expect(needsLaunchPrice(29)).toBe(false);
+    expect(marketBrief({ ...data, reviews: 29, nightlyPrice: 400 })).toContain('ne proposez pas de prix de lancement');
+    expect(marketBrief({ ...data, reviews: 29, nightlyPrice: 400 })).toContain('Paliers de prix prudents');
+    expect(marketBrief({ ...data, reviews: 0 })).toContain('prix de lancement conseillé');
+  });
+  it('lists the criteria that were not visible in the preview', () => {
+    expect(auditPreview(buildAudit(data, output, 'test')).unknownLabels).toHaveLength(1);
   });
 });

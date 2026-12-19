@@ -1,6 +1,6 @@
 import 'server-only';
 import { listingCriteria } from '@/lib/audit-tools';
-import { criterionIds, marketContext, modelOutputSchema, platformOf, typeLabels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
+import { criterionIds, marketContext, needsLaunchPrice, priceSteps, modelOutputSchema, platformOf, typeLabels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
 
 export const auditModel = () => process.env.ANTHROPIC_MODEL?.trim() || 'claude-sonnet-5-5';
 export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
@@ -35,6 +35,9 @@ Règles :
 - Dans les nouvelles descriptions, n'affirmez que ce qui est visible ou donné ; mettez « [à confirmer] » pour un détail probable mais non vérifié.
 - Les titres font 50 caractères au plus (limite d'Airbnb) : atout principal + quartier ou ville.
 - Pour le prix, servez-vous des chiffres du marché donnés. Ne promettez jamais la première page ni un revenu garanti.
+- Ne conseillez jamais une hausse de plus de 15 % d'un coup. Si le prix actuel est bas, proposez les paliers donnés, à monter toutes les 2 semaines seulement si le calendrier continue de se remplir. Un prix bas avec un calendrier plein est un signe qu'on peut monter ; un calendrier vide demande d'abord de corriger l'annonce, pas de monter le prix.
+- Ne parlez de prix de lancement que si les données l'indiquent (annonce avec peu d'avis).
+- Quand un critère est « unknown », dites dans la correction quelle capture envoyer (par exemple : la galerie complète, le calendrier des 2 prochains mois, les conditions d'annulation).
 - Écrivez en français simple, en vouvoyant le propriétaire, sans jargon. Les phrases sont courtes et concrètes.
 - Si les captures ne montrent pas une annonce de location, dites-le dans le bilan et mettez les critères en « unknown ».`;
 
@@ -48,7 +51,12 @@ export function marketBrief(data: ListingAuditData) {
   const lines = [`Ville : ${market.city}${market.areaName ? `, secteur ${market.areaName}` : ''}.`,
     `Revenu mensuel estimé pour ce type de logement : ${money(market.scenarios.low)} (prudent) à ${money(market.scenarios.high)} (bien géré), médiane ${money(market.scenarios.mid)}. Méthode : ${market.scenarios.method}`];
   if (market.area) lines.push(`Secteur : ${market.area.listings} annonces actives, ${market.area.occupancy} % d'occupation, prix moyen ${market.area.adr} ${market.area.currency} par nuit (${market.area.source}, ${market.area.period}).`);
-  if (market.pricing) lines.push(`Prix de base conseillé par nos données : ${market.pricing.base} MAD par nuit (plancher ${market.pricing.min}, week-end ${market.pricing.weekend}, lancement ${market.pricing.launch}).`);
+  if (market.pricing) {
+    lines.push(`Prix de base conseillé par nos données : ${market.pricing.base} MAD par nuit (plancher ${market.pricing.min}, week-end ${market.pricing.weekend}).`);
+    lines.push(needsLaunchPrice(data.reviews) ? `Annonce avec peu ou pas d'avis : prix de lancement conseillé ${market.pricing.launch} MAD par nuit jusqu'aux 5 premiers avis.` : `L'annonce a déjà ${data.reviews} avis : ne proposez pas de prix de lancement.`);
+    const steps = priceSteps(data.nightlyPrice, market.pricing.base);
+    if (steps && data.nightlyPrice !== null) lines.push(`Paliers de prix prudents (12 % au plus chacun) : ${[data.nightlyPrice, ...steps].join(' → ')} MAD.`);
+  }
   return lines.join('\n');
 }
 
