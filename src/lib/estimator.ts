@@ -8,7 +8,7 @@ export type EstimatorCity = typeof estimatorCities[number];
 
 type CityBaseline = { byBedrooms?: Record<0 | 1 | 2 | 3 | 4, number>; median?: number; topQuartile?: number; adr?: number; occupancy?: number; commission: number };
 export const cityBaselines: Record<EstimatorCity, CityBaseline> = {
-  Casablanca: { byBedrooms: { 0: 32700 / 12, 1: 44000 / 12, 2: 54700 / 12, 3: 86500 / 12, 4: 93300 / 12 }, commission: 20 },
+  Casablanca: { byBedrooms: { 0: 32700 / 12, 1: 44000 / 12, 2: 54700 / 12, 3: 86500 / 12, 4: 93300 / 12 }, adr: 754, occupancy: 35, commission: 20 },
   'Meknès': { median: 4170, topQuartile: 7880, adr: 590, occupancy: 29, commission: 20 },
   'Fès': { median: 5320, topQuartile: 10800, adr: 755, occupancy: 31, commission: 15 },
   Ifrane: { median: 4300, topQuartile: 9230, adr: 860, occupancy: 26, commission: 15 },
@@ -37,6 +37,28 @@ export function marketScenarios(city: EstimatorCity, bedrooms: number, adjustmen
     ? `Revenu médian ${sizeLabel} entiers à Casablanca (AirROI, nov. 2025 – oct. 2026)${areaText}, ajusté de ${sign}${adjustmentPercent} %.`
     : `Revenu médian à ${city} (AirROI, déc. 2025 – nov. 2026 : ${base.adr} MAD par nuit, ${base.occupancy} % d’occupation), adapté à la taille et ajusté de ${sign}${adjustmentPercent} %.`;
   return { low: mid * 0.75, mid, high: mid * managedUplift, source: 'market', method };
+}
+
+// Occupation visée pour une annonce bien gérée : un objectif de COOHOSTY, pas une moyenne mesurée.
+export const MANAGED_OCCUPANCY = 60;
+const NIGHTS_PER_MONTH = 30.4;
+
+/**
+ * Revenus mensuels à partir du prix par nuit et du taux de remplissage :
+ * prudent = occupation moyenne de la ville, typique = occupation du quartier (ou entre les deux),
+ * bien gérée = objectif de 60 %.
+ */
+export function occupancyScenarios(input: { city: EstimatorCity; nightly: number; adjustmentPercent?: number; area?: { name: string; occupancy: number; source: string; period: string } | null }): Scenarios {
+  const cityOccupancy = cityBaselines[input.city].occupancy ?? 35;
+  const typical = input.area ? input.area.occupancy : Math.round((cityOccupancy + MANAGED_OCCUPANCY) / 2);
+  const nightly = input.nightly * (1 + (input.adjustmentPercent ?? 0) / 100);
+  const month = (occupancy: number) => nightly * occupancy / 100 * NIGHTS_PER_MONTH;
+  const low = month(cityOccupancy), mid = Math.max(low, month(typical)), high = Math.max(mid, month(MANAGED_OCCUPANCY));
+  const typicalText = input.area ? `${typical} % (occupation du secteur ${input.area.name}, ${input.area.source}, ${input.area.period})` : `${typical} % (entre la moyenne de la ville et l’objectif)`;
+  return {
+    low, mid, high, source: 'market',
+    method: `Prix de ${Math.round(nightly)} MAD par nuit × taux d’occupation × 30 nuits. Prudent : ${cityOccupancy} % (moyenne de ${input.city}, AirROI). Typique : ${typicalText}. Bien gérée : ${MANAGED_OCCUPANCY} %, l’objectif COOHOSTY pour une annonce bien gérée (pas une moyenne mesurée).`,
+  };
 }
 
 export function comparableScenarios(comparables: Comparable[], adjustmentPercent: number): Scenarios | null {

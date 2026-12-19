@@ -3,6 +3,7 @@ import { auditPreview, buildAudit, isPaid, listingAuditSchema, marketContext, ne
 import { prefillFromRequest } from '@/lib/estimate-prefill';
 import { listingCriteria } from '@/lib/audit-tools';
 import { generateAudit, marketBrief, userPrompt } from '@/server/listing-audit-ai';
+import { occupancyScenarios } from '@/lib/estimator';
 import en from '../messages/en.json';
 
 const image = { mediaType: 'image/jpeg' as const, data: 'A'.repeat(200) };
@@ -54,7 +55,11 @@ describe('listing audit result', () => {
   });
   it('uses the same market data as the estimator', () => {
     expect(audit.market.areaName).toBe('Racine');
-    expect(audit.market.scenarios?.mid).toBeCloseTo(54700 / 12 * 13000 / 11500, 0);
+    // Prix de l'annonce (750 MAD) × occupation × 30,4 nuits : Casablanca 35 %, Racine 47 %, bien gérée 60 %.
+    expect(audit.market.scenarios?.low).toBeCloseTo(750 * 0.35 * 30.4, 0);
+    expect(audit.market.scenarios?.mid).toBeCloseTo(750 * 0.47 * 30.4, 0);
+    expect(audit.market.scenarios?.high).toBeCloseTo(750 * 0.6 * 30.4, 0);
+    expect(audit.market.scenarios?.method).toContain('pas une moyenne mesurée');
     expect(audit.market.months).toHaveLength(12);
     expect(marketContext({ city: 'other', cityOther: 'Rabat', areaId: '', bedrooms: 2 }).scenarios).toBeNull();
   });
@@ -128,5 +133,18 @@ describe('listing audit pricing and Casablanca area', () => {
   });
   it('lists the criteria that were not visible in the preview', () => {
     expect(auditPreview(buildAudit(data, output, 'test')).unknownLabels).toHaveLength(1);
+  });
+});
+
+describe('revenue from price and occupancy', () => {
+  it('uses the advised base price when the listing price is missing', () => {
+    const market = marketContext({ city: 'Casablanca', cityOther: '', areaId: 'maarif', bedrooms: 1 });
+    expect(market.scenarios?.mid).toBeCloseTo(market.pricing!.base * 0.45 * 30.4, -1);
+  });
+  it('puts the typical level between the city average and the target without a neighbourhood', () => {
+    const result = occupancyScenarios({ city: 'Meknès', nightly: 400 });
+    expect(result.low).toBeCloseTo(400 * 0.29 * 30.4, 5);
+    expect(result.mid).toBeCloseTo(400 * 0.45 * 30.4, 5);
+    expect(result.high).toBeCloseTo(400 * 0.6 * 30.4, 5);
   });
 });

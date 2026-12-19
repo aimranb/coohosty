@@ -3,9 +3,9 @@
 // Ce fichier contient ce qui est partagé entre le site, l'API et l'admin (aucun appel externe ici).
 import { z } from 'zod';
 import { locales } from '@/config/site';
-import { estimatorCities, marketScenarios, cityBaselines, type EstimatorCity, type Scenarios } from './estimator';
+import { estimatorCities, occupancyScenarios, cityBaselines, type EstimatorCity, type Scenarios } from './estimator';
 import { listingCriteria, scoreListing, monthlyProjection, suggestedBasePrice, pricingPlan, defaultPricing, type Level } from './audit-tools';
-import { casablancaAreas, areaSources, areaIndex, areaAdrFactor } from '@/config/casablanca-areas';
+import { casablancaAreas, areaSources, areaAdrFactor } from '@/config/casablanca-areas';
 
 export const LISTING_AUDIT_SOURCE = 'listing-audit';
 export const LISTING_AUDIT_PRICE = 490;
@@ -74,13 +74,15 @@ export type MarketContext = {
   area: { adr: number; occupancy: number; listings: number; currency: 'MAD' | 'USD'; source: string; period: string } | null;
   scenarios: Scenarios | null; pricing: ReturnType<typeof pricingPlan> | null; months: ReturnType<typeof monthlyProjection> | null;
 };
-export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther' | 'areaId' | 'bedrooms'>): MarketContext {
+export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther' | 'areaId' | 'bedrooms'> & { nightlyPrice?: number | null }): MarketContext {
   if (input.city === 'other') return { city: input.cityOther, marketCity: null, areaName: null, area: null, scenarios: null, pricing: null, months: null };
   const city = input.city;
   const area = city === 'Casablanca' ? casablancaAreas.find(item => item.id === input.areaId) ?? null : null;
   const source = area ? areaSources[area.source] : null;
-  const scenarios = marketScenarios(city, input.bedrooms, 0, area && source ? { name: area.name, index: areaIndex(area), source: source.name, period: area.period ?? source.period } : null);
   const base = city === 'Casablanca' ? suggestedBasePrice(input.bedrooms, 0, null, area ? areaAdrFactor(area) : 1) : cityBaselines[city].adr ?? null;
+  // Le revenu part du prix de l'annonce ; sans prix donné, du prix de base conseillé.
+  const nightly = input.nightlyPrice ?? (base ? Math.round(base / 10) * 10 : 0);
+  const scenarios = occupancyScenarios({ city, nightly, area: area && source ? { name: area.name, occupancy: area.occupancy, source: source.name, period: area.period ?? source.period } : null });
   return {
     city, marketCity: city, areaName: area?.name ?? null,
     area: area && source ? { adr: area.adr, occupancy: area.occupancy, listings: area.listings, currency: source.currency, source: source.name, period: area.period ?? source.period } : null,

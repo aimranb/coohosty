@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { cityBaselines, comparableScenarios, estimatorCities, marketScenarios, ownerKeeps, pricelabsScenarios, type Comparable, type EstimatorCity } from '@/lib/estimator';
+import { cityBaselines, comparableScenarios, estimatorCities, occupancyScenarios, ownerKeeps, pricelabsScenarios, type Comparable, type EstimatorCity } from '@/lib/estimator';
 import type { RequestPrefill } from '@/lib/estimate-prefill';
 import { areaAdrFactor, areaIndex, areaSources, casablancaAreas, suggestArea } from '@/config/casablanca-areas';
 import { defaultPricing, listingCriteria, monthlyProjection, pricingPlan, scoreListing, SEASONALITY_SOURCE, suggestedBasePrice, type Level, type ListingAnswers, type PricingSettings } from '@/lib/audit-tools';
@@ -51,14 +51,16 @@ export function Estimator({ pricelabs, request }: { pricelabs: boolean; request?
   const rate = benchmark && benchmark.currency !== 'MAD' ? s.eurRate : 1;
   const area = s.city === 'Casablanca' ? casablancaAreas.find(item => item.id === s.area) ?? null : null;
   const areaAdjustment = useMemo(() => (area ? { name: area.name, index: areaIndex(area), source: areaSources[area.source].name, period: area.period ?? areaSources[area.source].period } : null), [area]);
-  const scenarios = useMemo(() => (benchmark ? pricelabsScenarios(benchmark, rate) : comparableScenarios(s.comparables, s.adjustment) ?? marketScenarios(s.city, s.bedrooms, s.adjustment, areaAdjustment)), [benchmark, rate, s.comparables, s.adjustment, s.city, s.bedrooms, areaAdjustment]);
-  const keep = ownerKeeps(scenarios.mid, s.airbnbFee, s.commission, s.charges);
   const isCasablanca = s.city === 'Casablanca';
   const validComparables = s.comparables.filter(item => item.nightly > 0 && item.occupancy > 0 && item.occupancy <= 100);
   const comparablesNightly = validComparables.length >= 3 ? validComparables.reduce((sum, item) => sum + item.nightly, 0) / validComparables.length : null;
   const suggestedBase = isCasablanca || comparablesNightly
     ? suggestedBasePrice(s.bedrooms, s.adjustment, comparablesNightly, area ? areaAdrFactor(area) : 1)
     : (cityBaselines[s.city].adr ?? 0) * (1 + s.adjustment / 100);
+  // Sans PriceLabs ni comparables : prix de base × taux d'occupation (même calcul que l'audit d'annonce).
+  const marketArea = useMemo(() => (area && areaAdjustment ? { name: area.name, occupancy: area.occupancy, source: areaAdjustment.source, period: areaAdjustment.period } : null), [area, areaAdjustment]);
+  const scenarios = useMemo(() => (benchmark ? pricelabsScenarios(benchmark, rate) : comparableScenarios(s.comparables, s.adjustment) ?? occupancyScenarios({ city: s.city, nightly: suggestedBase, area: marketArea })), [benchmark, rate, s.comparables, s.adjustment, s.city, suggestedBase, marketArea]);
+  const keep = ownerKeeps(scenarios.mid, s.airbnbFee, s.commission, s.charges);
   const pricingSettings: PricingSettings = { ...defaultPricing(suggestedBase), ...s.pricing };
   const prices = pricingPlan(pricingSettings);
   const months = monthlyProjection(scenarios.mid);
