@@ -132,6 +132,14 @@ describe('listing audit pricing and Casablanca area', () => {
     expect(marketBrief({ ...data, reviews: 29, nightlyPrice: 400 })).toContain('Paliers de prix prudents');
     expect(marketBrief({ ...data, reviews: 0 })).toContain('prix de lancement conseillé');
   });
+
+  it('adds the Casablanca winning-listing benchmarks to the prompt (Coohosty Score)', () => {
+    const casa = userPrompt({ ...data, city: 'Casablanca', bedrooms: 1 });
+    expect(casa).toContain('Repères des annonces gagnantes de Casablanca');
+    expect(casa).toContain('médiane 610 MAD');
+    expect(userPrompt({ ...data, city: 'Casablanca', bedrooms: 2 })).not.toContain('médiane 610 MAD');
+    expect(userPrompt({ ...data, city: 'other', cityOther: 'Rabat' })).not.toContain('Repères des annonces gagnantes');
+  });
   it('lists the criteria that were not visible in the preview', () => {
     expect(auditPreview(buildAudit(data, output, 'test')).unknownLabels).toHaveLength(1);
   });

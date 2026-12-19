@@ -21,6 +21,7 @@ export default async function ListingAuditPage({ params }: { params: Promise<{ l
   const messages = await getMessages();
   return <main id="main-content" className={styles.page}>
     <header className={styles.hero}>
+      <p className={styles.brand}><strong>{t('brand')}</strong><span>{t('tagline')}</span></p>
       <h1>{t('title')}</h1>
       <p>{t('intro')}</p>
       <ol className={styles.steps}>{(['1', '2', '3', '4'] as const).map(step => <li key={step}><span className={styles.stepNumber}>{step}</span><strong>{t(`step${step}`)}</strong>{t(`step${step}Text`)}</li>)}</ol>

@@ -3,6 +3,9 @@
 .hero { margin-bottom: 28px; }
 .hero h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.1; letter-spacing: -1.2px; margin: 14px 0 16px; }
 .hero p { font-size: 14px; max-width: 620px; }
+.hero .brand { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
+.brand strong { background: #ff852b; color: #fff; border-radius: 999px; padding: 4px 12px; letter-spacing: .3px; }
+.brand span { color: #66615a; }
 .steps { list-style: none; padding: 0; margin: 22px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .steps li { border: 1px solid #e8e8e8; border-radius: 10px; padding: 14px; font-size: 12px; line-height: 1.6; color: #4b4b4b; background: #fafafa; }
 .steps strong { display: block; font-size: 11px; color: #171717; margin-bottom: 4px; }
