@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { auditPreview, buildAudit, isPaid, listingAuditSchema, marketContext, needsLaunchPrice, priceSteps, orderNumber, platformOf, requestComments, splitComments, type ModelOutput } from '@/lib/listing-audit';
+import { auditPreview, buildAudit, launchPrice, orderFixes, isPaid, listingAuditSchema, marketContext, needsLaunchPrice, priceSteps, orderNumber, platformOf, requestComments, splitComments, type ModelOutput } from '@/lib/listing-audit';
 import { prefillFromRequest } from '@/lib/estimate-prefill';
 import { listingCriteria } from '@/lib/audit-tools';
 import { generateAudit, marketBrief, userPrompt } from '@/server/listing-audit-ai';
@@ -130,7 +130,20 @@ describe('listing audit pricing and Casablanca area', () => {
     expect(needsLaunchPrice(29)).toBe(false);
     expect(marketBrief({ ...data, reviews: 29, nightlyPrice: 400 })).toContain('ne proposez pas de prix de lancement');
     expect(marketBrief({ ...data, reviews: 29, nightlyPrice: 400 })).toContain('Paliers de prix prudents');
-    expect(marketBrief({ ...data, reviews: 0 })).toContain('prix de lancement conseillé');
+    expect(marketBrief({ ...data, reviews: 0, nightlyPrice: null })).toContain('prix de lancement conseillé');
+  });
+
+  it('never puts reviews first for a new listing, and never sets a launch price above the current price', () => {
+    const fixes = [{ id: 'reviews' }, { id: 'photos' }, { id: 'title' }];
+    expect(orderFixes(fixes, 0).map(f => f.id)).toEqual(['photos', 'title', 'reviews']);
+    expect(orderFixes(fixes, null)[0].id).toBe('photos');
+    expect(orderFixes(fixes, 12)[0].id).toBe('reviews');
+    expect(launchPrice(520, 504)).toEqual({ price: 504, keepCurrent: true });
+    expect(launchPrice(520, 700)).toEqual({ price: 520, keepCurrent: false });
+    expect(launchPrice(520, null)).toEqual({ price: 520, keepCurrent: false });
+    expect(marketBrief({ ...data, bedrooms: 1, reviews: 0, nightlyPrice: 300 })).toContain('sert déjà de prix de lancement');
+    const audit = buildAudit({ ...data, reviews: 0 }, { ...output, criteria: output.criteria.map(c => c.id === 'reviews' ? { ...c, level: 'ko' as const } : c) }, 'test');
+    expect(audit.fixes[0].id).not.toBe('reviews');
   });
 
   it('adds the Casablanca winning-listing benchmarks to the prompt (Coohosty Score)', () => {

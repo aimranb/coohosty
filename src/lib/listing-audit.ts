@@ -95,6 +95,15 @@ export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther'
 }
 
 /** Montée de prix prudente : paliers de 12 % au plus, jusqu'au prix de base conseillé. Null si le prix actuel est déjà proche ou au-dessus. */
+/** Prix de lancement : jamais au-dessus du prix actuel (sinon on garde le prix actuel jusqu'aux 5 premiers avis). */
+export function launchPrice(launch: number, current: number | null): { price: number; keepCurrent: boolean } {
+  return current !== null && current > 0 && current <= launch ? { price: current, keepCurrent: true } : { price: launch, keepCurrent: false };
+}
+/** Annonce neuve (moins de 5 avis) : les avis ne se corrigent pas tout de suite, la correction n° 1 doit être actionnable. */
+export function orderFixes<T extends { id: string }>(fixes: T[], reviews: number | null): T[] {
+  if (!needsLaunchPrice(reviews)) return fixes;
+  return [...fixes.filter(item => item.id !== 'reviews'), ...fixes.filter(item => item.id === 'reviews')];
+}
 export function priceSteps(current: number | null, base: number): number[] | null {
   if (current === null || current <= 0 || current >= base * 0.92) return null;
   const steps: number[] = [];
@@ -131,7 +140,7 @@ export function buildAudit(data: ListingAuditData, output: ModelOutput, model: s
     version: 1, createdAt: now.toISOString(), model,
     listing: { url: data.listingUrl, platform: platformOf(data.listingUrl)?.name ?? '', title: data.title, city: market.city, areaName: market.areaName, type: typeLabels[data.type], bedrooms: data.bedrooms, nightlyPrice: data.nightlyPrice, rating: data.rating, reviews: data.reviews, images: data.images.length },
     score: scored.score, verdict: scored.verdict,
-    fixes: scored.fixes.map(item => ({ ...item, fix: byId.get(item.id)?.fix.trim() || item.fix })),
+    fixes: orderFixes(scored.fixes.map(item => ({ ...item, fix: byId.get(item.id)?.fix.trim() || item.fix })), data.reviews),
     criteria: listingCriteria.map(item => ({ id: item.id, label: item.label, points: item.points, level: byId.get(item.id)?.level ?? 'unknown', observation: byId.get(item.id)?.observation ?? '', fix: byId.get(item.id)?.fix ?? '' })),
     ai, market,
   };
