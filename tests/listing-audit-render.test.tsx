@@ -15,7 +15,7 @@ const data = listingAuditSchema.parse({
 const audit = buildAudit(data, {
   summary: 'Bilan court.', strengths: ['Quartier central'],
   criteria: listingCriteria.map(item => ({ id: item.id, level: item.id === 'title' ? 'ko' : 'ok', observation: 'Observation', fix: item.id === 'title' ? 'Mettre le quartier dans le titre.' : '' })),
-  titles: [{ lang: 'fr', text: 'Titre FR' }, { lang: 'en', text: 'Title EN' }], descriptionFr: 'Texte FR', descriptionEn: 'Text EN',
+  titles: [{ lang: 'fr', text: 'Titre FR' }, { lang: 'en', text: 'Title EN' }, { lang: 'fr', text: 'Titre été', season: 'ete' }, { lang: 'fr', text: 'Titre hiver', season: 'hiver' }], descriptionFr: 'Texte FR', descriptionEn: 'Text EN', seasonalPlan: ['Ramadan 2027 : cuisine équipée'],
   photoPlan: ['Séjour'], amenitiesToAdd: [], pricingAdvice: 'Conseil prix.', visibilityActions: ['Action'],
 }, 'test');
 const wrap = (node: React.ReactNode) => renderToStaticMarkup(<NextIntlClientProvider locale="fr" messages={{ listingAudit: fr.listingAudit }}>{node}</NextIntlClientProvider>);
@@ -23,7 +23,7 @@ const wrap = (node: React.ReactNode) => renderToStaticMarkup(<NextIntlClientProv
 describe('listing audit pages', () => {
   it('renders the full report with fixes, texts, prices and income', () => {
     const html = renderToStaticMarkup(<ListingAuditReport audit={audit} order="AUD-ABC123"/>);
-    for (const text of ['Commande AUD-ABC123', 'Mettre le quartier dans le titre.', 'Titre FR', 'Texte FR', 'Prix de base', 'Revenus possibles', 'Juillet', 'déduits de votre première commission', 'Gain estimé : +', 'Gain total estimé si tout est corrigé']) expect(html).toContain(text);
+    for (const text of ['Commande AUD-ABC123', 'Mettre le quartier dans le titre.', 'Titre FR', 'Texte FR', 'Prix de base', 'Revenus possibles', 'Juillet', 'déduits de votre première commission', 'Gain estimé : +', 'Gain total estimé si tout est corrigé', 'Été · 9 / 50', 'Hiver · 11 / 50', 'Selon la saison', 'Ramadan 2027 : cuisine équipée']) expect(html).toContain(text);
     const old = { ...audit, fixes: audit.fixes.map(item => ({ id: item.id, label: item.label, fix: item.fix, gain: item.gain })) };
     expect(renderToStaticMarkup(<ListingAuditReport audit={old} order="AUD-OLD"/>)).not.toContain('Gain estimé');
   });
