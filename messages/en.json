@@ -781,7 +781,7 @@
       "rating": "Current rating (out of 5)",
       "reviews": "Number of reviews",
       "images": "Listing screenshots",
-      "imagesHint": "2 to 6 screenshots: cover photo, gallery, amenities, price and calendar.",
+      "imagesHint": "At least 1 screenshot, up to 6. The more you send, the more accurate the score.",
       "fullName": "Full name",
       "phone": "WhatsApp number",
       "email": "Email",
@@ -850,12 +850,39 @@
     "paidTitle": "Full audit · 490 MAD",
     "section1": "1. Your listing link",
     "section2": "2. Your listing content",
-    "section2Help": "Platforms do not allow a listing to be read from its link alone: copy the title and description, then add 2 to 6 screenshots.",
+    "section2Help": "Platforms don’t let us read a listing from the link alone: copy the title, then add your screenshots following the guide below.",
     "section3": "3. Your property",
     "moreDetails": "More details (optional)",
     "section4": "4. Your details",
     "addImages": "Add screenshots",
     "screenshotHow": "Open your listing, then take a screenshot: on a phone, press volume down and power together; on a Windows computer, press Windows + Shift + S.",
-    "submitNote": "Free, no commitment. You only pay if you want the full audit."
+    "submitNote": "Free, no commitment. You only pay if you want the full audit.",
+    "guideIntro": "For an accurate audit, take these 6 screenshots of your listing, in this order:",
+    "guide": [
+      {
+        "title": "The first photo and the title",
+        "where": "The top of your listing, as guests see it."
+      },
+      {
+        "title": "All your photos",
+        "where": "Tap “Show all photos”, then take a screenshot of the gallery."
+      },
+      {
+        "title": "The amenities",
+        "where": "Tap “Show all … amenities” and capture the list, including “Not included”."
+      },
+      {
+        "title": "Your rating and reviews",
+        "where": "The part with your rating out of 5 and the latest comments."
+      },
+      {
+        "title": "Price and calendar",
+        "where": "Pick 2 nights next month to see the price per night."
+      },
+      {
+        "title": "Rules and cancellation",
+        "where": "The “Things to know” part: check-in, house rules, cancellation."
+      }
+    ]
   }
 }
