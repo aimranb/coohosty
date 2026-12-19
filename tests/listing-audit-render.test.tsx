@@ -44,4 +44,12 @@ describe('listing audit pages', () => {
     expect(html).not.toContain('Prix de lancement');
     expect(renderToStaticMarkup(<ListingAuditReport audit={audit} order="AUD-X"/>)).toContain('Prix de lancement');
   });
+  it('shows copy buttons, highlights what to confirm and rates each section', () => {
+    const withMarks = buildAudit(data, {
+      summary: 'Bilan.', strengths: [], criteria: listingCriteria.map(item => ({ id: item.id, level: item.id === 'description' ? 'mid' : 'ok', observation: '', fix: '' })),
+      titles: [{ lang: 'fr', text: 'Titre FR' }], descriptionFr: 'Lit [à confirmer] confortable.', descriptionEn: 'Bed [to confirm].', photoPlan: ['Séjour', 'Cuisine'], amenitiesToAdd: [], pricingAdvice: 'Prix.', visibilityActions: [],
+    }, 'test');
+    const html = renderToStaticMarkup(<ListingAuditReport audit={withMarks} order="AUD-X" actions={<button type="button">PDF</button>}/>);
+    for (const text of ['Copier', 'Copier la description', '<mark>[à confirmer]</mark>', 'Description actuelle : 3,5/7', 'COUVERTURE', '>PDF<']) expect(html).toContain(text);
+  });
 });
