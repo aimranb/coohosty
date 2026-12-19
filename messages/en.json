@@ -771,7 +771,7 @@
       "cityOther": "City name",
       "area": "Neighbourhood",
       "areaUnknown": "Choose your neighbourhood",
-      "areaHelp": "Not listed? Choose “Rest of Casablanca”.",
+      "areaHelp": "Type your neighbourhood, then pick it from the list. Not there? Just write it.",
       "areaGroupPrecise": "Neighbourhoods",
       "areaGroupDistricts": "Districts",
       "type": "Property type",
@@ -787,7 +787,10 @@
       "email": "Email",
       "consent": "I agree that COOHOSTY analyses my listing and contacts me about this audit.",
       "optional": "(optional)",
-      "remove": "Remove screenshot"
+      "remove": "Remove screenshot",
+      "areaPlaceholder": "E.g. Maârif, Gauthier, Californie…",
+      "areaKnown": "✓ We have data for this neighbourhood.",
+      "areaUnknownData": "No data for this neighbourhood yet: we will use figures for all of Casablanca."
     },
     "types": {
       "apartment": "Apartment",

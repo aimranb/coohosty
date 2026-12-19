@@ -33,7 +33,7 @@ export const casablancaAreas: CasablancaArea[] = [
   { id: 'sidi-belyout', name: 'Sidi Belyout (Gauthier, centre-ville, ancienne médina)', source: 'airroi', listings: 358, annualRevenue: 74577, adr: 823, occupancy: 34, aliases: ['sidi belyout', 'gauthier', 'centre ville', 'centre-ville', 'ancienne medina'] },
   { id: 'dar-bouazza', name: 'Dar Bouazza', source: 'airroi', listings: 129, annualRevenue: 71367, adr: 1333, occupancy: 29, aliases: ['dar bouazza'], note: 'Beaucoup de villas : à comparer avec des annonces de même taille.' },
   { id: 'anfa', name: 'Anfa', source: 'airroi', listings: 275, annualRevenue: 67052, adr: 836, occupancy: 32, aliases: ['anfa', 'ain diab', 'aïn diab', 'corniche'] },
-  { id: 'casablanca', name: 'Reste de Casablanca (dont Maârif)', source: 'airroi', listings: 3446, annualRevenue: 63010, adr: 754, occupancy: 35, aliases: ['maarif', 'maârif'] },
+  { id: 'casablanca', name: 'Reste de Casablanca', source: 'airroi', listings: 3446, annualRevenue: 63010, adr: 754, occupancy: 35, aliases: ['maarif', 'maârif'] },
   { id: 'hay-hassani', name: 'Hay Hassani', source: 'airroi', listings: 156, annualRevenue: 62869, adr: 786, occupancy: 33, aliases: ['hay hassani'] },
   { id: 'ain-chock', name: 'Aïn Chock', source: 'airroi', listings: 40, annualRevenue: 53846, adr: 723, occupancy: 33, aliases: ['ain chock', 'aïn chock'] },
   { id: 'mers-sultan', name: 'Mers Sultan', source: 'airroi', listings: 23, annualRevenue: 49944, adr: 558, occupancy: 36, aliases: ['mers sultan'], note: 'Petit échantillon (23 annonces).' },
@@ -52,4 +52,22 @@ const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/
 export function suggestArea(address: string): CasablancaArea | null {
   const text = ` ${fold(address)} `;
   return casablancaAreas.find(area => area.aliases.some(alias => text.includes(` ${fold(alias)} `))) ?? null;
+}
+
+const plainName = (area: CasablancaArea) => fold(area.name.replace(/\(.*\)/, ''));
+
+/** Secteur dont le nom (ou un autre nom connu) correspond exactement au texte saisi, sans tenir compte des accents. */
+export function areaFromName(value: string): CasablancaArea | null {
+  const text = fold(value);
+  if (text.length < 2) return null;
+  return casablancaAreas.find(area => fold(area.name) === text || plainName(area) === text || area.aliases.some(alias => fold(alias) === text)) ?? null;
+}
+
+/** Suggestions pendant la saisie : secteurs dont le nom ou un autre nom connu contient le texte. Tous si le texte est vide. */
+export function searchAreas(query: string, limit = 8): CasablancaArea[] {
+  const text = fold(query);
+  if (!text) return casablancaAreas.slice(0, limit);
+  const starts = (value: string) => value.startsWith(text) || value.includes(` ${text}`);
+  const names = (area: CasablancaArea) => [fold(area.name), ...area.aliases.map(fold)];
+  return [...casablancaAreas.filter(area => names(area).some(starts)), ...casablancaAreas.filter(area => !names(area).some(starts) && names(area).some(value => value.includes(text)))].slice(0, limit);
 }

@@ -4,6 +4,7 @@ import { prefillFromRequest } from '@/lib/estimate-prefill';
 import { listingCriteria } from '@/lib/audit-tools';
 import { generateAudit, marketBrief, userPrompt } from '@/server/listing-audit-ai';
 import { occupancyScenarios } from '@/lib/estimator';
+import { areaFromName, searchAreas } from '@/config/casablanca-areas';
 import en from '../messages/en.json';
 
 const image = { mediaType: 'image/jpeg' as const, data: 'A'.repeat(200) };
@@ -146,5 +147,28 @@ describe('revenue from price and occupancy', () => {
     expect(result.low).toBeCloseTo(400 * 0.29 * 30.4, 5);
     expect(result.mid).toBeCloseTo(400 * 0.45 * 30.4, 5);
     expect(result.high).toBeCloseTo(400 * 0.6 * 30.4, 5);
+  });
+});
+
+describe('neighbourhood typed by the owner', () => {
+  it('recognises known names and other spellings, without accents', () => {
+    expect(areaFromName('maarif')?.id).toBe('maarif');
+    expect(areaFromName('  Aïn Diab ')?.id).toBe('anfa');
+    expect(areaFromName('ain sebaa')?.id).toBe('ain-sebaa');
+    expect(areaFromName('Californie')).toBeNull();
+  });
+  it('suggests matching neighbourhoods while typing', () => {
+    expect(searchAreas('maa').map(area => area.id)).toContain('maarif');
+    expect(searchAreas('belved').map(area => area.id)).toEqual(['roches-noires']);
+    expect(searchAreas('').length).toBe(8);
+  });
+  it('accepts a neighbourhood that is not in the list and keeps its name', () => {
+    expect(listingAuditSchema.safeParse({ ...input, areaId: '', areaOther: 'Californie' }).success).toBe(true);
+    expect(listingAuditSchema.safeParse({ ...input, areaId: '', areaOther: '' }).success).toBe(false);
+    const written = marketContext({ city: 'Casablanca', cityOther: '', areaId: '', areaOther: 'Californie', bedrooms: 2, nightlyPrice: 600 });
+    expect(written).toMatchObject({ areaName: 'Californie', area: null });
+    expect(written.scenarios?.mid).toBeCloseTo(600 * 0.48 * 30.4, 0);
+    expect(marketContext({ city: 'Casablanca', cityOther: '', areaId: '', areaOther: 'Gauthier', bedrooms: 2 }).area?.occupancy).toBe(47);
+    expect(marketBrief(listingAuditSchema.parse({ ...input, areaId: '', areaOther: 'Californie' }))).toContain('Quartier indiqué par le propriétaire : Californie');
   });
 });

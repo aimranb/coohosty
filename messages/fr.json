@@ -771,7 +771,7 @@
       "cityOther": "Nom de la ville",
       "area": "Quartier",
       "areaUnknown": "Choisissez votre quartier",
-      "areaHelp": "Vous ne le trouvez pas ? Choisissez « Reste de Casablanca ».",
+      "areaHelp": "Tapez votre quartier, puis choisissez-le dans la liste. Il n’y est pas ? Écrivez-le simplement.",
       "areaGroupPrecise": "Quartiers",
       "areaGroupDistricts": "Arrondissements",
       "type": "Type de logement",
@@ -787,7 +787,10 @@
       "email": "Email",
       "consent": "J’accepte que COOHOSTY analyse mon annonce et me contacte au sujet de cet audit.",
       "optional": "(facultatif)",
-      "remove": "Retirer la capture"
+      "remove": "Retirer la capture",
+      "areaPlaceholder": "Ex. : Maârif, Gauthier, Californie…",
+      "areaKnown": "✓ Nous avons les données de ce quartier.",
+      "areaUnknownData": "Pas encore de données propres à ce quartier : nous utiliserons les chiffres de tout Casablanca."
     },
     "types": {
       "apartment": "Appartement",

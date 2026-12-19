@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { locales } from '@/config/site';
 import { estimatorCities, occupancyScenarios, cityBaselines, type EstimatorCity, type Scenarios } from './estimator';
 import { listingCriteria, scoreListing, monthlyProjection, suggestedBasePrice, pricingPlan, defaultPricing, type Level } from './audit-tools';
-import { casablancaAreas, areaSources, areaAdrFactor } from '@/config/casablanca-areas';
+import { casablancaAreas, areaSources, areaAdrFactor, areaFromName } from '@/config/casablanca-areas';
 
 export const LISTING_AUDIT_SOURCE = 'listing-audit';
 export const LISTING_AUDIT_PRICE = 490;
@@ -42,6 +42,8 @@ export const listingAuditSchema = z.object({
   description: text(8000).default(''),
   city: z.enum(auditCities), cityOther: text(80).default(''),
   areaId: z.string().max(40).default(''),
+  // Quartier écrit par le propriétaire quand il n'est pas dans les suggestions.
+  areaOther: text(80).default(''),
   type: z.enum(listingTypes), bedrooms: z.coerce.number().int().min(0).max(10),
   nightlyPrice: optionalNumber(100_000), rating: optionalNumber(5), reviews: optionalNumber(100_000),
   images: z.array(z.object({ mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']), data: z.string().min(100).max(MAX_IMAGE_CHARS).regex(/^[A-Za-z0-9+/=]+$/) })).min(1, 'images').max(MAX_IMAGES, 'images'),
@@ -51,7 +53,7 @@ export const listingAuditSchema = z.object({
   consent: z.boolean().refine(value => value, 'consent'),
   locale: z.enum(locales), submissionKey: z.uuid(), honeypot: z.string().max(0, 'invalid'), turnstileToken: z.string().max(2048).optional(),
 }).refine(value => value.city !== 'other' || value.cityOther.length >= 2, { path: ['cityOther'], message: 'required' })
-  .refine(value => value.city !== 'Casablanca' || value.areaId.length > 0, { path: ['areaId'], message: 'required' });
+  .refine(value => value.city !== 'Casablanca' || value.areaId.length > 0 || value.areaOther.length >= 2, { path: ['areaId'], message: 'required' });
 export type ListingAuditInput = z.input<typeof listingAuditSchema>;
 export type ListingAuditData = z.output<typeof listingAuditSchema>;
 
@@ -74,17 +76,19 @@ export type MarketContext = {
   area: { adr: number; occupancy: number; listings: number; currency: 'MAD' | 'USD'; source: string; period: string } | null;
   scenarios: Scenarios | null; pricing: ReturnType<typeof pricingPlan> | null; months: ReturnType<typeof monthlyProjection> | null;
 };
-export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther' | 'areaId' | 'bedrooms'> & { nightlyPrice?: number | null }): MarketContext {
+export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther' | 'areaId' | 'bedrooms'> & { areaOther?: string; nightlyPrice?: number | null }): MarketContext {
   if (input.city === 'other') return { city: input.cityOther, marketCity: null, areaName: null, area: null, scenarios: null, pricing: null, months: null };
   const city = input.city;
-  const area = city === 'Casablanca' ? casablancaAreas.find(item => item.id === input.areaId) ?? null : null;
+  // Quartier choisi dans les suggestions, sinon reconnu dans le nom écrit ; un quartier inconnu garde son nom mais prend les chiffres de la ville.
+  const area = city === 'Casablanca' ? casablancaAreas.find(item => item.id === input.areaId) ?? areaFromName(input.areaOther ?? '') : null;
+  const writtenArea = city === 'Casablanca' && !area && input.areaOther ? input.areaOther : null;
   const source = area ? areaSources[area.source] : null;
   const base = city === 'Casablanca' ? suggestedBasePrice(input.bedrooms, 0, null, area ? areaAdrFactor(area) : 1) : cityBaselines[city].adr ?? null;
   // Le revenu part du prix de l'annonce ; sans prix donné, du prix de base conseillé.
   const nightly = input.nightlyPrice ?? (base ? Math.round(base / 10) * 10 : 0);
   const scenarios = occupancyScenarios({ city, nightly, area: area && source ? { name: area.name, occupancy: area.occupancy, source: source.name, period: area.period ?? source.period } : null });
   return {
-    city, marketCity: city, areaName: area?.name ?? null,
+    city, marketCity: city, areaName: area?.name ?? writtenArea,
     area: area && source ? { adr: area.adr, occupancy: area.occupancy, listings: area.listings, currency: source.currency, source: source.name, period: area.period ?? source.period } : null,
     scenarios, pricing: base ? pricingPlan(defaultPricing(base)) : null, months: city === 'Casablanca' ? monthlyProjection(scenarios.mid) : null,
   };
