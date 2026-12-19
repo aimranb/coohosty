@@ -749,7 +749,9 @@
     "initialEstimate": "التقدير الأولي للدخل مجاني ودون التزام. سعر AUDIT هو 490 درهماً ويُخصم إذا اخترت COHOST، أما OPTIMIZE فيُحدد في عرض سعر."
   },
   "listingAudit": {
-    "metaTitle": "تدقيق إعلانك على Airbnb أو Booking أو Vrbo | COOHOSTY",
+    "metaTitle": "Coohosty Score: إعلانك على Airbnb مُقيَّم من 100 | COOHOSTY",
+    "brand": "Coohosty Score",
+    "tagline": "إعلانك على Airbnb مُقيَّم من 100",
     "metaDescription": "أرسل إعلانك: تقييم من 100، التصحيحات، عناوين وأوصاف جديدة، السعر المقترح والمداخيل الممكنة. التدقيق الكامل بـ 490 درهم.",
     "title": "دقّق إعلانك",
     "intro": "أرسل إعلانك على Airbnb أو Booking.com أو Vrbo. تحصل فوراً على تقييمك المجاني من 100. يكلف التدقيق الكامل 490 درهم.",
@@ -816,7 +818,7 @@
       "unavailable": "الخدمة غير متاحة مؤقتاً. أعد المحاولة أو راسلنا عبر واتساب.",
       "form": "تحقق من الحقول المشار إليها."
     },
-    "previewTitle": "تقييمك",
+    "previewTitle": "Coohosty Score الخاص بك",
     "outOf": "/ 100",
     "fixesFound": "عدد التصحيحات: {count}",
     "revenue": "الدخل الممكن: من {low} إلى {high} درهم شهرياً",

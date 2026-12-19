@@ -1,6 +1,7 @@
 import 'server-only';
 import { listingCriteria } from '@/lib/audit-tools';
 import { criterionIds, marketContext, needsLaunchPrice, priceSteps, modelOutputSchema, platformOf, typeLabels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
+import { casablancaBenchmarkBrief } from '@/config/casablanca-benchmark';
 
 export const auditModel = () => process.env.ANTHROPIC_MODEL?.trim() || 'claude-sonnet-5-5';
 export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
@@ -71,6 +72,7 @@ export function userPrompt(data: ListingAuditData) {
     `Prix actuel par nuit : ${data.nightlyPrice ?? 'non fourni'} MAD. Note : ${data.rating ?? 'non fournie'}. Nombre d'avis : ${data.reviews ?? 'non fourni'}.`,
     `${data.images.length} capture(s) d'écran jointe(s) ci-dessus.`, '',
     'Données de marché COOHOSTY :', marketBrief(data), '',
+    ...(data.city === 'Casablanca' ? [casablancaBenchmarkBrief(data.bedrooms), ''] : []),
     'Critères à noter (un élément par critère, dans cet ordre) :', criteriaGuide(), '',
     'Rendez l’audit au format JSON demandé.'].join('\n');
 }

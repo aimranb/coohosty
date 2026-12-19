@@ -34,7 +34,7 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
       <div className={styles.heroTop}><strong>COOHOSTY</strong><span>Rapport confidentiel · Commande {order} · {new Date(audit.createdAt).toLocaleDateString('fr-FR')}</span></div>
       <div className={styles.heroMain}>
         <div>
-          <div className={styles.eyebrow}>AUDIT D’ANNONCE · {listing.platform.toUpperCase()}</div>
+          <div className={styles.eyebrow}>COOHOSTY SCORE · {listing.platform.toUpperCase()}</div>
           <h2>{listing.title}</h2>
           <p className={styles.heroMeta}>{listing.type} · {listing.bedrooms} chambre{listing.bedrooms > 1 ? 's' : ''} · {listing.city}{listing.areaName ? `, ${listing.areaName}` : ''}</p>
           <p className={styles.summary}>{ai.summary}</p>

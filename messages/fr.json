@@ -749,7 +749,9 @@
     "initialEstimate": "L’estimation initiale est gratuite et sans engagement. AUDIT coûte 490 MAD, déduits si vous choisissez COHOST ; OPTIMIZE fait l’objet d’un devis."
   },
   "listingAudit": {
-    "metaTitle": "Audit de votre annonce Airbnb, Booking ou Vrbo | COOHOSTY",
+    "metaTitle": "Coohosty Score : votre annonce Airbnb notée sur 100 | COOHOSTY",
+    "brand": "Coohosty Score",
+    "tagline": "Votre annonce Airbnb notée sur 100",
     "metaDescription": "Envoyez votre annonce : note sur 100, corrections, nouveaux titres et descriptions, prix conseillé et revenus possibles. Audit complet à 490 MAD.",
     "title": "Faites auditer votre annonce",
     "intro": "Envoyez votre annonce Airbnb, Booking.com ou Vrbo. Vous recevez tout de suite votre note gratuite sur 100. L’audit complet coûte 490 MAD.",
@@ -816,7 +818,7 @@
       "unavailable": "Le service est momentanément indisponible. Réessayez ou écrivez-nous sur WhatsApp.",
       "form": "Vérifiez les champs signalés."
     },
-    "previewTitle": "Votre note",
+    "previewTitle": "Votre Coohosty Score",
     "outOf": "/ 100",
     "fixesFound": "{count, plural, one {# correction trouvée} other {# corrections trouvées}}",
     "revenue": "Revenu possible : {low} à {high} MAD par mois",
