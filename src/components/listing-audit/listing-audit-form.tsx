@@ -16,7 +16,7 @@ type Order = { id: string; key: string; number: string; amount: number };
 type Result = { order: Order; preview: AuditPreview | null; manual?: boolean };
 type Image = { mediaType: 'image/jpeg'; data: string; url: string };
 
-const fields = { listingUrl: '', title: '', description: '', city: 'Casablanca', cityOther: '', areaId: '', areaOther: '', type: 'apartment', bedrooms: '2', nightlyPrice: '', rating: '', reviews: '', fullName: '', phone: '', email: '' };
+const fields = { listingUrl: '', title: '', description: '', city: 'Casablanca', cityOther: '', areaId: '', areaOther: '', type: 'apartment', bedrooms: '2', nightlyPrice: '', instantBook: '', cancellation: '', minNights: '', calendarMonths: '', rating: '', reviews: '', fullName: '', phone: '', email: '' };
 type Fields = typeof fields;
 
 // Réduit chaque capture (1400 px, JPEG) pour rester sous la limite d'envoi et réduire le coût de l'analyse.
@@ -137,10 +137,17 @@ export function ListingAuditForm({ locale, payment }: { locale: Locale; payment:
         <div className={styles.field}><label htmlFor="la-type">{t('fields.type')}</label><select id="la-type" value={values.type} onChange={set('type')}>{listingTypes.map(type => <option key={type} value={type}>{t(`types.${type}`)}</option>)}</select></div>
         <div className={styles.field}><label htmlFor="la-bedrooms">{t('fields.bedrooms')}</label><select id="la-bedrooms" value={values.bedrooms} onChange={set('bedrooms')}><option value="0">{t('fields.studio')}</option>{[1, 2, 3, 4, 5, 6].map(count => <option key={count} value={count}>{count}</option>)}</select></div>
       </div>
-      <details className={styles.more} open={Boolean(errors.nightlyPrice || errors.rating || errors.reviews) || undefined}>
+      <p className={styles.help} style={{ marginTop: 18 }}>{t('settingsHelp')}</p>
+      <div className={styles.grid}>
+        <div className={styles.field}><label htmlFor="la-price">{t('fields.nightlyPrice')}</label><input id="la-price" type="number" inputMode="numeric" min={0} value={values.nightlyPrice} onChange={set('nightlyPrice')} {...aria('nightlyPrice')}/>{fieldError('nightlyPrice')}</div>
+        <div className={styles.field}><label htmlFor="la-instant">{t('fields.instantBook')}</label><select id="la-instant" value={values.instantBook} onChange={set('instantBook')}><option value="">{t('fields.notSure')}</option><option value="yes">{t('fields.instantYes')}</option><option value="no">{t('fields.instantNo')}</option></select></div>
+        <div className={styles.field}><label htmlFor="la-cancellation">{t('fields.cancellation')}</label><select id="la-cancellation" value={values.cancellation} onChange={set('cancellation')}><option value="">{t('fields.notSure')}</option>{(['flexible', 'moderate', 'strict'] as const).map(value => <option key={value} value={value}>{t(`fields.cancellation_${value}`)}</option>)}</select></div>
+        <div className={styles.field}><label htmlFor="la-min-nights">{t('fields.minNights')}</label><select id="la-min-nights" value={values.minNights} onChange={set('minNights')}><option value="">{t('fields.notSure')}</option>{(['1', '2', '3'] as const).map(value => <option key={value} value={value}>{t(`fields.minNights_${value}`)}</option>)}</select></div>
+        <div className={styles.field}><label htmlFor="la-calendar">{t('fields.calendarMonths')}</label><select id="la-calendar" value={values.calendarMonths} onChange={set('calendarMonths')}><option value="">{t('fields.notSure')}</option>{(['1', '3', '6', '12'] as const).map(value => <option key={value} value={value}>{t(`fields.calendarMonths_${value}`)}</option>)}</select></div>
+      </div>
+      <details className={styles.more} open={Boolean(errors.rating || errors.reviews) || undefined}>
         <summary>{t('moreDetails')}</summary>
         <div className={styles.grid} style={{ marginTop: 14 }}>
-          <div className={styles.field}><label htmlFor="la-price">{t('fields.nightlyPrice')}</label><input id="la-price" type="number" inputMode="numeric" min={0} value={values.nightlyPrice} onChange={set('nightlyPrice')} {...aria('nightlyPrice')}/>{fieldError('nightlyPrice')}</div>
           <div className={styles.field}><label htmlFor="la-rating">{t('fields.rating')}</label><input id="la-rating" type="number" inputMode="decimal" min={0} max={5} step="0.01" value={values.rating} onChange={set('rating')} {...aria('rating')}/>{fieldError('rating')}</div>
           <div className={styles.field}><label htmlFor="la-reviews">{t('fields.reviews')}</label><input id="la-reviews" type="number" inputMode="numeric" min={0} value={values.reviews} onChange={set('reviews')} {...aria('reviews')}/>{fieldError('reviews')}</div>
         </div>
