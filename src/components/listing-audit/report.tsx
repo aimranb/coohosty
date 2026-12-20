@@ -1,4 +1,4 @@
-import { comparisonText } from '@/lib/listing-market';
+import { comparisonText, marketConfidence } from '@/lib/listing-market';
 import type { ReactNode } from 'react';
 import { launchPrice, needsLaunchPrice, priceSteps, totalMadGain, type ListingAudit } from '@/lib/listing-audit';
 import { CopyButton } from './copy-button';
@@ -117,7 +117,7 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
     <section className={styles.wrap}>
       <div className={styles.price}>
         <div className={styles.head}><div><small>06 · PRIX</small><h3>Votre prix, palier par palier</h3></div></div>
-        {market.comparison && <p className={styles.note}>{comparisonText(market.comparison)}</p>}
+        {market.comparison && <p className={styles.note}><strong>{({ high: 'Confiance élevée', moderate: 'Confiance modérée', indicative: 'Estimation indicative' })[marketConfidence(market.comparison)]}. </strong>{comparisonText(market.comparison)}</p>}
         <p>{ai.pricingAdvice}</p>
         {market.pricing && <>
           {steps && listing.nightlyPrice !== null && <><p>Montée conseillée par paliers, toutes les 2 semaines si le calendrier continue de se remplir (sinon, restez au palier précédent) :</p>
