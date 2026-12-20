@@ -34,6 +34,12 @@ model Session {
   createdAt DateTime @default(now())
   @@index([expiresAt])
 }
+// Empreinte des preuves et niveaux uniquement. Aucune image ni coordonnée.
+model ListingGrade {
+  fingerprint String @id
+  levels String
+}
+
 model AuditRequest {
   id String @id @default(cuid())
   submissionKey String @unique
