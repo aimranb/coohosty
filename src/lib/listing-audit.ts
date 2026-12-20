@@ -3,9 +3,9 @@
 // Ce fichier contient ce qui est partagé entre le site, l'API et l'admin (aucun appel externe ici).
 import { z } from 'zod';
 import { locales } from '@/config/site';
-import { estimatorCities, occupancyScenarios, cityBaselines, type EstimatorCity, type Scenarios } from './estimator';
+import { estimatorCities, MANAGED_OCCUPANCY, cityBaselines, type EstimatorCity, type Scenarios } from './estimator';
 import { listingCriteria, scoreListing, monthlyProjection, pricingPlan, defaultPricing, type Level } from './audit-tools';
-import { studyBasePrice } from '@/config/casablanca-study';
+import { comparableRange, listingScenarios, type Comparison } from './listing-market';
 import { casablancaAreas, areaSources, areaAdrMad, areaFromName } from '@/config/casablanca-areas';
 
 export const LISTING_AUDIT_SOURCE = 'listing-audit';
@@ -42,7 +42,7 @@ export function readableLink(url: string) {
 const text = (max: number) => z.string().trim().max(max, 'tooLong').refine(value => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value), 'invalid');
 const optionalNumber = (max: number) => z.union([z.literal(''), z.coerce.number().finite().min(0).max(max)]).optional().transform(value => value === '' || value === undefined ? null : value);
 
-export const listingAuditSchema = z.object({
+const auditFields = z.object({
   listingUrl: z.string().trim().max(1000).refine(value => platformOf(value) !== null, 'url'),
   // Facultatif pour Airbnb : le site lit le titre sur la page de l'annonce. Obligatoire pour Booking.com et Vrbo.
   title: text(200).default(''),
@@ -52,7 +52,7 @@ export const listingAuditSchema = z.object({
   // Quartier écrit par le propriétaire quand il n'est pas dans les suggestions.
   areaOther: text(80).default(''),
   type: z.enum(listingTypes), bedrooms: z.coerce.number().int().min(0).max(10),
-  nightlyPrice: optionalNumber(100_000), rating: optionalNumber(5), reviews: optionalNumber(100_000),
+  nightlyPrice: optionalNumber(100_000).refine(n => n === null || n >= 1, 'invalid'), rating: optionalNumber(5), reviews: optionalNumber(100_000),
   // Réglages que la page publique d'Airbnb ne montre pas : le propriétaire les choisit dans le formulaire (facultatifs).
   instantBook: z.enum(['', 'yes', 'no']).default(''),
   cancellation: z.enum(['', 'flexible', 'moderate', 'strict']).default(''),
@@ -68,6 +68,8 @@ export const listingAuditSchema = z.object({
   .refine(value => value.city !== 'Casablanca' || value.areaId.length > 0 || value.areaOther.length >= 2, { path: ['areaId'], message: 'required' })
   .refine(value => readableLink(value.listingUrl) || value.title.length >= 3, { path: ['title'], message: 'required' })
   .refine(value => readableLink(value.listingUrl) || value.images.length > 0, { path: ['images'], message: 'images' });
+export const listingAuditSchema = auditFields;
+export const followUpSchema = auditFields.safeExtend({ fullName: z.string(), phone: z.string() });
 export type ListingAuditInput = z.input<typeof listingAuditSchema>;
 export type ListingAuditData = z.output<typeof listingAuditSchema>;
 
@@ -92,25 +94,26 @@ export type MarketContext = {
   city: string; marketCity: EstimatorCity | null; areaName: string | null;
   // « USD » ne reste que pour relire les anciens audits enregistrés ; les nouveaux sont toujours en MAD.
   area: { adr: number; occupancy: number; listings: number; currency: 'MAD' | 'USD'; source: string; period: string } | null;
+  comparison?: Comparison | null;
+  rates?: { low: number; typical: number; high: number };
   scenarios: Scenarios | null; pricing: ReturnType<typeof pricingPlan> | null; months: ReturnType<typeof monthlyProjection> | null;
 };
-export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther' | 'areaId' | 'bedrooms'> & { areaOther?: string; nightlyPrice?: number | null }): MarketContext {
+export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther' | 'areaId' | 'bedrooms'> & { areaOther?: string; nightlyPrice?: number | null; type?: string }): MarketContext {
   if (input.city === 'other') return { city: input.cityOther, marketCity: null, areaName: null, area: null, scenarios: null, pricing: null, months: null };
   const city = input.city;
   // Quartier choisi dans les suggestions, sinon reconnu dans le nom écrit ; un quartier inconnu garde son nom mais prend les chiffres de la ville.
   const area = city === 'Casablanca' ? casablancaAreas.find(item => item.id === input.areaId) ?? areaFromName(input.areaOther ?? '') : null;
   const writtenArea = city === 'Casablanca' && !area && input.areaOther ? input.areaOther : null;
   const source = area ? areaSources[area.source] : null;
-  // Casablanca : prix médian affiché par les annonces du même secteur (étude COOHOSTY), plutôt que la moyenne de toute la ville.
-  const base = city === 'Casablanca' ? studyBasePrice({ areaId: input.areaId, areaOther: input.areaOther, bedrooms: input.bedrooms }).price : cityBaselines[city].adr ?? null;
-  // Le revenu part du prix de l'annonce ; sans prix donné, du prix de base conseillé.
-  const nightly = input.nightlyPrice ?? (base ? Math.round(base / 10) * 10 : 0);
-  const scenarios = occupancyScenarios({ city, nightly, area: area && source ? { name: area.name, occupancy: area.occupancy, source: source.name, period: area.period ?? source.period } : null });
+  const comparison = city === 'Casablanca' ? comparableRange(input) : null;
+  const base = city === 'Casablanca' ? comparison?.base : cityBaselines[city].adr;
+  const projection = base ? listingScenarios(city, base, comparison, area?.occupancy) : null;
   return {
-    city, marketCity: city, areaName: area?.name ?? writtenArea,
+    city, marketCity: city, comparison, rates: projection?.rates, areaName: area?.name ?? writtenArea,
     // Toujours en dirhams : un prix en dollars recopié tel quel finissait dans le rapport (« 63 USD »).
     area: area && source ? { adr: areaAdrMad(area), occupancy: area.occupancy, listings: area.listings, currency: 'MAD', source: source.name, period: area.period ?? source.period } : null,
-    scenarios, pricing: base ? pricingPlan(defaultPricing(base)) : null, months: city === 'Casablanca' ? monthlyProjection(scenarios.mid) : null,
+    scenarios: projection?.scenarios ?? null, pricing: base ? pricingPlan(defaultPricing(base)) : null,
+    months: city === 'Casablanca' && projection ? monthlyProjection(projection.scenarios.mid) : null,
   };
 }
 
@@ -129,7 +132,9 @@ export function priceSteps(current: number | null, base: number): number[] | nul
   const steps: number[] = [];
   let price = current;
   while (price < base && steps.length < 5) {
-    price = Math.min(base, Math.round((price * 1.12) / 10) * 10);
+    const next = Math.min(base, Math.floor((price * 112) / 100));
+    if (next <= price) break;
+    price = next;
     steps.push(price);
   }
   return steps;
@@ -140,7 +145,11 @@ export const needsLaunchPrice = (reviews: number | null) => reviews === null || 
 
 // L'audit complet, tel qu'il est enregistré dans la demande.
 export type ListingAudit = {
-  version: 1; createdAt: string; model: string;
+  version: 1;
+  settings?: Pick<ListingAuditData, 'city' | 'cityOther' | 'areaId' | 'areaOther' | 'type' | 'instantBook' | 'cancellation' | 'minNights' | 'calendarMonths'>;
+  photosChecked?: number;
+  followUp?: ListingAudit;
+  createdAt: string; model: string;
   listing: { url: string; platform: string; title: string; city: string; areaName: string | null; type: string; bedrooms: number; nightlyPrice: number | null; rating: number | null; reviews: number | null; images: number };
   score: number | null; verdict: string;
   // mad : gain estimé en MAD par mois (absent des audits enregistrés avant le 19/12/2026).
@@ -172,7 +181,7 @@ export function ownerLevels(data: Pick<ListingAuditData, 'instantBook' | 'cancel
   const levels: Partial<Record<'instant' | 'cancellation' | 'calendar', { level: Level; observation: string }>> = {};
   if (data.instantBook) levels.instant = { level: data.instantBook === 'yes' ? 'ok' : 'ko', observation: `Indiqué par le propriétaire : réservation instantanée ${ownerLabels.instantBook[data.instantBook]}.` };
   if (data.cancellation) levels.cancellation = { level: data.cancellation === 'strict' ? 'ko' : 'ok', observation: `Indiqué par le propriétaire : conditions d’annulation ${ownerLabels.cancellation[data.cancellation]}.` };
-  if (data.minNights || data.calendarMonths) {
+  if (data.calendarMonths === '1' || data.minNights === '3' || (data.minNights && data.calendarMonths)) {
     const months = data.calendarMonths ? Number(data.calendarMonths) : null;
     const nights = data.minNights ? Number(data.minNights) : null;
     const level: Level = months === 1 ? 'ko' : (months !== null && months < 6) || nights === 3 ? 'mid' : 'ok';
@@ -195,13 +204,15 @@ export function buildAudit(data: ListingAuditData, output: ModelOutput, model: s
   for (const [id, given] of Object.entries(owner)) if (given && !byId.has(id)) byId.set(id, { id, level: given.level, observation: given.observation, fix: given.level === 'ok' ? '' : fixFor(id) });
   const answers = Object.fromEntries([...byId].filter(([, item]) => item.level !== 'unknown').map(([id, item]) => [id, item.level as Level]));
   const scored = scoreListing(answers);
+  const { city, cityOther, areaId, areaOther, type, instantBook, cancellation, minNights, calendarMonths } = data;
   const { criteria: _criteria, ...ai } = output;
   void _criteria;
   return {
-    version: 1, createdAt: now.toISOString(), model,
+    version: 1, settings: { city, cityOther, areaId, areaOther, type, instantBook, cancellation, minNights, calendarMonths }, createdAt: now.toISOString(), model,
     listing: { url: data.listingUrl, platform: platformOf(data.listingUrl)?.name ?? '', title: data.title, city: market.city, areaName: market.areaName, type: typeLabels[data.type], bedrooms: data.bedrooms, nightlyPrice: data.nightlyPrice, rating: data.rating, reviews: data.reviews, images: data.images.length },
     score: scored.score, verdict: scored.verdict,
-    fixes: withMadGains(orderFixes(scored.fixes.map(item => ({ ...item, fix: byId.get(item.id)?.fix.trim() || item.fix })), data.reviews), market.scenarios),
+    fixes: withMadGains(orderFixes(scored.fixes.map(item => ({ ...item, fix: byId.get(item.id)?.fix.trim() || item.fix })), data.reviews),
+      market.scenarios && market.pricing ? { ...market.scenarios, high: market.pricing.base * 30.4 * MANAGED_OCCUPANCY / 100 } : null),
     criteria: listingCriteria.map(item => ({ id: item.id, label: item.label, points: item.points, level: byId.get(item.id)?.level ?? 'unknown', observation: byId.get(item.id)?.observation ?? '', fix: byId.get(item.id)?.fix ?? '' })),
     ai, market,
   };
@@ -209,14 +220,14 @@ export function buildAudit(data: ListingAuditData, output: ModelOutput, model: s
 
 /**
  * Gain estimé en MAD par mois pour chaque correction : l'écart entre le revenu typique du quartier et celui d'une annonce
- * bien gérée, réparti selon les points que rapporte chaque correction. Fourchette : de la moitié à la totalité de cette part.
+ * bien gérée, plafonné à 30 % du scénario central et réparti selon les points perdus.
  * La somme des gains ne dépasse jamais cet écart. Estimation COOHOSTY, pas une garantie.
  */
 export function withMadGains<T extends { gain: number }>(fixes: T[], scenarios: Scenarios | null): (T & { mad?: { low: number; high: number } })[] {
-  const potential = scenarios ? Math.max(0, scenarios.high - scenarios.mid) : 0;
+  const potential = scenarios ? Math.max(0, Math.min(scenarios.high - scenarios.mid, scenarios.mid * 0.30)) : 0;
   const lost = fixes.reduce((sum, item) => sum + item.gain, 0);
   if (!potential || !lost) return fixes;
-  const round = (value: number) => Math.round(value / 10) * 10;
+  const round = (value: number) => Math.floor(value / 10) * 10;
   return fixes.map(item => ({ ...item, mad: { low: round(potential * item.gain / lost / 2), high: round(potential * item.gain / lost) } }));
 }
 /** Gain total estimé si toutes les corrections sont faites, ou null pour un ancien audit. */
@@ -229,6 +240,9 @@ export function totalMadGain(fixes: { mad?: { low: number; high: number } }[]) {
 /** Aperçu montré avant le paiement : la note et les points à corriger, sans le contenu des corrections. */
 export function auditPreview(audit: ListingAudit) {
   return {
+    coverage: { rated: audit.criteria.filter(c => c.level !== 'unknown').length, total: audit.criteria.length },
+    comparison: audit.market.comparison ? { name: audit.market.comparison.name, count: audit.market.comparison.count, low: audit.market.comparison.low, high: audit.market.comparison.high } : null,
+    rates: audit.market.rates, base: audit.market.pricing?.base, photosChecked: audit.photosChecked,
     score: audit.score, verdict: audit.verdict, fixesCount: audit.fixes.length,
     fixLabels: audit.fixes.map(item => item.label), unknownLabels: audit.criteria.filter(item => item.level === 'unknown').map(item => item.label), topFix: audit.fixes[0] ? { label: audit.fixes[0].label, fix: audit.fixes[0].fix } : null,
     revenue: audit.market.scenarios ? { low: Math.round(audit.market.scenarios.low / 100) * 100, high: Math.round(audit.market.scenarios.high / 100) * 100 } : null,
