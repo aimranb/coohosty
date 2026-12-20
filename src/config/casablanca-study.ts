@@ -53,9 +53,9 @@ const zoneAliases: Record<StudyZoneId, string[]> = {
   maarif: ['maarif', 'maârif', 'bd zerktouni', 'twin center'],
   racine: ['racine', 'massira', 'al massira'],
   gauthier: ['gauthier', 'waterloo'],
-  bourgogne: ['bourgogne', 'hassan ii', 'mosquee hassan', 'mosquée hassan'],
+  bourgogne: ['bourgogne', 'mosquee hassan', 'mosquée hassan'],
   cfc: ['cfc', 'casa finance city', 'casablanca finance city', 'anfa park', 'princesses', 'les princesses'],
-  'ain-diab': ['ain diab', 'aïn diab', 'corniche', 'anfa', 'anfa place', 'anfa (quartier)', 'californie'],
+  'ain-diab': ['ain diab', 'aïn diab', 'corniche', 'anfa', 'anfa place', 'anfa (quartier)'],
   oasis: ['oasis', 'beausejour', 'beauséjour'],
   'casa-port': ['casa port', 'casaport', 'medina', 'médina', 'ancienne medina', 'ancienne médina'],
   centre: ['centre ville', 'centre-ville', 'sidi belyout', 'mohammed v', 'mers sultan'],
@@ -96,7 +96,7 @@ export function casablancaStudyBrief(input: { areaId: string; areaOther?: string
   ];
   if (zone) {
     lines.push(`- Secteur ${zone.name} (${zone.n} annonces relevées, petit échantillon) : prix médian ${zone.night.median} MAD la nuit frais compris (moitié centrale ${zone.night.low} à ${zone.night.high} MAD), note médiane ${String(zone.rating).replace('.', ',')}, ${zone.photos} photos et ${zone.amenities} équipements en médiane, arrivée autonome ${zone.selfCheckIn} %, Coup de cœur ${zone.guestFavorite} %, parking ${zone.parking} %, balcon ou terrasse ${zone.outdoor} %.`);
-    if (input.nightlyPrice !== null && input.nightlyPrice > 0 && input.bedrooms <= 1) {
+    if (input.nightlyPrice !== null && input.nightlyPrice > 0 && input.bedrooms === 1) {
       const gap = Math.round((input.nightlyPrice / zone.night.median - 1) * 100);
       lines.push(`- Le prix donné par le propriétaire (${input.nightlyPrice} MAD, sans doute hors frais voyageur) est à ${pct(gap)} du prix médian du secteur, qui inclut les frais. Comparez avec prudence et parlez d'une fourchette.`);
     }
@@ -108,7 +108,7 @@ export function casablancaStudyBrief(input: { areaId: string; areaOther?: string
 }
 
 // Rapport de prix entre tailles, d'après AirROI (prix moyen par nuit des logements entiers de Casablanca).
-const sizeRatio: Record<0 | 1 | 2 | 3 | 4, number> = { 0: 636 / 665, 1: 1, 2: 893 / 665, 3: 1402 / 665, 4: 1673 / 665 };
+export const sizeRatio: Record<0 | 1 | 2 | 3 | 4, number> = { 0: 636 / 665, 1: 1, 2: 893 / 665, 3: 1402 / 665, 4: 1673 / 665 };
 
 /**
  * Prix de base conseillé à Casablanca : prix médian affiché par les annonces du même secteur dans l'étude
