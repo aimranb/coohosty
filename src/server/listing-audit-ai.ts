@@ -5,6 +5,7 @@ import { casablancaBenchmarkBrief } from '@/config/casablanca-benchmark';
 import { casablancaMarketBrief } from '@/config/casablanca-market';
 import { casablancaStudyBrief } from '@/config/casablanca-study';
 import { seasonsBrief } from '@/config/casablanca-seasons';
+import { snapshotBrief, type ListingSnapshot } from '@/server/listing-reader';
 
 export const auditModel = () => process.env.ANTHROPIC_MODEL?.trim() || 'claude-sonnet-5-5';
 export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
@@ -33,7 +34,7 @@ const outputSchema = {
 };
 
 const SYSTEM = `Vous êtes l'auditeur d'annonces de COOHOSTY, conciergerie de location courte durée au Maroc.
-Vous analysez une annonce Airbnb, Booking.com ou Vrbo à partir du texte et des captures d'écran fournis par son propriétaire.
+Vous analysez une annonce Airbnb, Booking.com ou Vrbo à partir du texte et des captures d'écran fournis par son propriétaire, et, quand elles sont données, des informations lues sur la page publique de l'annonce avec ses premières photos.
 Règles :
 - Appuyez-vous uniquement sur ce qui est fourni. N'inventez aucun équipement, aucune vue, aucune distance, aucun avis.
 - Si un critère ne peut pas être jugé avec les captures et le texte, mettez le niveau « unknown » et dites ce qu'il faudrait voir.
@@ -50,6 +51,7 @@ Règles :
 - Quand un critère est « unknown », dites dans la correction quelle capture envoyer (par exemple : la galerie complète, le calendrier des 2 prochains mois, les conditions d'annulation).
 - Écrivez en français simple, en vouvoyant le propriétaire, sans jargon. Les phrases sont courtes et concrètes.
 - Si les captures ne montrent pas une annonce de location, dites-le dans le bilan et mettez les critères en « unknown ».
+- Quand des données lues sur la page publique sont fournies, elles sont exactes : servez-vous-en pour le nombre de photos, les équipements, la note, les notes par catégorie et les avis. Les captures servent alors seulement à compléter (prix, calendrier, réservation instantanée, annulation).
 - Le propriétaire suit un guide de 6 captures, souvent dans cet ordre : première photo et titre, galerie de photos, liste des équipements (avec « Non inclus »), note et avis, prix et calendrier, règles et annulation. L'ordre peut varier : identifiez chaque capture par son contenu.`;
 
 function criteriaGuide() {
@@ -75,14 +77,15 @@ export function marketBrief(data: ListingAuditData) {
   return lines.join('\n');
 }
 
-export function userPrompt(data: ListingAuditData) {
+export function userPrompt(data: ListingAuditData, snapshot: ListingSnapshot | null = null, photosSent = 0) {
   const platform = platformOf(data.listingUrl)?.name ?? 'inconnue';
   return [`Plateforme : ${platform}. Lien : ${data.listingUrl}`,
     `Type : ${typeLabels[data.type]}, ${data.bedrooms} chambre(s).`,
-    `Titre actuel : ${data.title}`,
-    `Description actuelle : ${data.description || '(non fournie)'}`,
+    `Titre actuel : ${data.title || snapshot?.title || '(non fourni)'}`,
+    ...(snapshot ? [] : [`Description actuelle : ${data.description || '(non fournie)'}`]),
     `Prix actuel par nuit : ${data.nightlyPrice ?? 'non fourni'} MAD. Note : ${data.rating ?? 'non fournie'}. Nombre d'avis : ${data.reviews ?? 'non fourni'}.`,
-    `${data.images.length} capture(s) d'écran jointe(s) ci-dessus.`, '',
+    data.images.length ? `${data.images.length} capture(s) d'écran du propriétaire jointe(s) ci-dessus${photosSent ? `, après les ${photosSent} photos de l'annonce` : ''}.` : 'Aucune capture d’écran envoyée par le propriétaire.', '',
+    ...(snapshot ? [snapshotBrief(snapshot, photosSent), ''] : []),
     'Données de marché COOHOSTY :', marketBrief(data), '',
     ...(data.city === 'Casablanca' ? [casablancaMarketBrief(data.bedrooms), '', casablancaStudyBrief(data), '', casablancaBenchmarkBrief(data.bedrooms), ''] : []),
     seasonsBrief(data.city), '',
@@ -93,7 +96,7 @@ export function userPrompt(data: ListingAuditData) {
 export class AuditGenerationError extends Error {}
 
 /** Demande l'audit à Claude et vérifie la réponse. */
-export async function generateAudit(data: ListingAuditData): Promise<ModelOutput> {
+export async function generateAudit(data: ListingAuditData, listing: { snapshot: ListingSnapshot; photos: { mediaType: string; data: string }[] } | null = null): Promise<ModelOutput> {
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
   if (!apiKey) throw new AuditGenerationError('missing key');
   const response = await fetch('https://api.anthropic.com/v1/messages', {
@@ -102,8 +105,8 @@ export async function generateAudit(data: ListingAuditData): Promise<ModelOutput
     body: JSON.stringify({
       model: auditModel(), max_tokens: 16000, system: SYSTEM,
       messages: [{ role: 'user', content: [
-        ...data.images.map(image => ({ type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } })),
-        { type: 'text', text: userPrompt(data) },
+        ...[...(listing?.photos ?? []), ...data.images].map(image => ({ type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } })),
+        { type: 'text', text: userPrompt(data, listing?.snapshot ?? null, listing?.photos.length ?? 0) },
       ] }],
       output_config: { format: { type: 'json_schema', schema: outputSchema } },
     }),
