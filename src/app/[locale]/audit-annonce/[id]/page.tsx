@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
+import { getNow, getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { isLocale, site } from '@/config/site';
 import { db } from '@/lib/db';
@@ -7,7 +7,8 @@ import { isPaid, orderNumber, splitComments, LISTING_AUDIT_PRICE, LISTING_AUDIT_
 import { validKey } from '@/server/listing-audit-service';
 import { paymentDetails } from '@/server/payment';
 import { ListingAuditReport } from '@/components/listing-audit/report';
-import { OrderCard } from '@/components/listing-audit/listing-audit-form';
+import { commonScores, originalProperty, followUpDate } from '@/lib/listing-follow-up';
+import { OrderCard, ListingAuditForm } from '@/components/listing-audit/listing-audit-form';
 import { PrintButton } from '@/components/listing-audit/print-button';
 import styles from '@/components/listing-audit/listing-audit.module.css';
 
@@ -20,13 +21,41 @@ export default async function ListingAuditResult({ params, searchParams }: { par
   setRequestLocale(locale);
   const t = await getTranslations('listingAudit');
   const { k } = await searchParams;
-  const request = id.length <= 40 && validKey(id, k) ? await db.auditRequest.findUnique({ where: { id }, select: { source: true, comments: true, activities: { select: { action: true } } } }) : null;
+  const request = id.length <= 40 && validKey(id, k) ? await db.auditRequest.findUnique({ where: { id }, select: { source: true, comments: true, activities: { select: { action: true, createdAt: true } } } }) : null;
   if (!request || request.source !== LISTING_AUDIT_SOURCE) return <main id="main-content" className={styles.page}><section className={styles.card}><h1 style={{ fontSize: 28 }}>{t('title')}</h1><p className={styles.help}>{t('notFoundText')}</p><a className="button" href={`/${locale}/audit-annonce`}>{t('newAudit')}</a></section></main>;
   const number = orderNumber(id);
   const { audit } = splitComments(request.comments);
   const paid = isPaid(request.activities);
   const messages = await getMessages();
-  if (paid && audit) return <main id="main-content" className={`${styles.page} ${styles.reportPage}`}><ListingAuditReport audit={audit} order={number} actions={<PrintButton label={t('print')} title={`Audit COOHOSTY ${number}`}/>}/></main>;
+  if (paid && audit && typeof k === 'string') {
+    const now = await getNow();
+    const due = followUpDate(request.activities)!;
+    const date = (value: Date | string) => new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Casablanca' });
+    const second = audit.followUp;
+    const common = second && commonScores(audit, second);
+    const initial = {
+      ...audit.settings, ...originalProperty(audit), nightlyPrice: String(audit.listing.nightlyPrice ?? ''),
+    };
+    return <main id="main-content" className={`${styles.page} ${styles.reportPage}`}>
+      <section className={`${styles.card} ${second ? '' : styles.noPrint}`}>
+        <h2>{t('followTitle')}</h2>
+        {second && common ? <>
+          <p>{t('compare', { first: date(audit.createdAt), last: date(second.createdAt), before: audit.score ?? '—', after: second.score ?? '—' })}</p>
+          {common.count > 0 && <p>{t('common', { count: common.count, before: common.before!, after: common.after! })}</p>}
+          <details className={`${styles.more} ${styles.noPrint}`}><summary>{t('originalAudit')}</summary>
+            <ListingAuditReport audit={audit} order={number}/>
+          </details>
+        </> : due.getTime() > now.getTime() ? <p>{t('followDate', { date: date(due) })}</p> :
+          <details className={styles.more}><summary>{t('followSubmit')}</summary>
+            <p className={styles.help}>{t('followNote')}</p>
+            <NextIntlClientProvider locale={locale} messages={{ listingAudit: messages.listingAudit }}>
+              <ListingAuditForm locale={locale} payment={null} followUp={{ id, key: k, initial }}/>
+            </NextIntlClientProvider>
+          </details>}
+      </section>
+      <ListingAuditReport audit={second ?? audit} order={number} actions={<PrintButton label={t('print')} title={`Audit COOHOSTY ${number}`}/>}/>
+    </main>;
+  }
   const whatsapp = `${site.whatsapp}?text=${encodeURIComponent(t('whatsappMessage', { amount: LISTING_AUDIT_PRICE, order: number }))}`;
   return <main id="main-content" className={styles.page}>
     <section className={styles.card}><h1 style={{ fontSize: 28 }}>{paid ? t('manualTitle') : t('waitingTitle')}</h1><p className={styles.help} style={{ marginBottom: 0 }}>{paid ? t('preparingText') : t('waitingText')}</p></section>
