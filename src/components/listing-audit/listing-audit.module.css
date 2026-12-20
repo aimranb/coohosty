@@ -91,7 +91,7 @@
 }
 
 @media print {
-  :global(.site-header), :global(.footer), :global(.floating-whatsapp), :global(.brand-disclaimer), .noPrint { display: none !important; }
+  body:has(.page) :global(.site-header), body:has(.page) :global(.footer), body:has(.page) :global(.floating-whatsapp), body:has(.page) :global(.brand-disclaimer), .noPrint { display: none !important; }
   .page { width: 100%; padding: 0; }
   .card { box-shadow: none; border: 0; padding: 0; }
   .section { break-inside: avoid; }
@@ -138,3 +138,9 @@
 .suggestions { position: absolute; z-index: 20; inset-inline: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none; background: white; border: 1px solid #e5dbcf; border-radius: 12px; box-shadow: 0 12px 30px rgba(21, 18, 15, .12); max-height: 260px; overflow-y: auto; }
 .suggestions button { display: block; width: 100%; text-align: start; background: none; border: 0; border-radius: 8px; padding: 11px 12px; font: inherit; font-size: 14px; color: #171717; cursor: pointer; min-height: 44px; }
 .suggestions button:hover, .suggestions button:focus-visible { background: #fbf6ef; }
+
+.extras > summary { cursor: pointer; font-size: 17px; font-weight: 600; color: #171717; }
+.extras > summary span { font-size: 13px; color: #66615a; font-weight: 400; }
+.extras[open] > summary { margin-bottom: 14px; }
+.extras > summary::marker { color: #df630e; }
+.page [aria-invalid="true"] { scroll-margin-block: 100px; }
