@@ -44,6 +44,19 @@ it('uses measured evidence, leaves missing settings unknown and never guesses th
   expect(larger(2000)).toMatchObject({level:'mid'});
   expect(larger(2000)?.observation).toContain('Repère indicatif');
 });
+it('treats a new listing without reviews as a start, not a failure', () => {
+  const fresh = observedGrades(data, {...snapshot, reviews: 0, rating: null, newListing: true}, gallery).get('reviews');
+  expect(fresh).toMatchObject({level: 'mid', observation: 'Nouvelle annonce, encore sans avis.'});
+  expect(fresh?.fix).toContain('3 à 5 premiers avis');
+  expect(observedGrades(data, {...snapshot, reviews: 0, rating: null, newListing: false}, gallery).get('reviews')?.level).toBe('ko');
+  expect(observedGrades(data, {...snapshot, reviews: 0, rating: null, newListing: true, highlights: ['Fait partie des 10 % les moins appréciés']}, gallery).get('reviews')?.level).toBe('ko');
+});
+it('keeps the new-listing advice in the final report', async () => {
+  const fresh = {...snapshot, reviews: 0, rating: null, newListing: true};
+  const graded = await stableOutput(data, fresh, gallery, {...output, criteria: output.criteria.map(c => c.id === 'reviews' ? {...c, level: 'ko' as const, fix: 'Autre conseil'} : c)});
+  expect(graded.criteria.find(c => c.id === 'reviews')).toMatchObject({level: 'mid', observation: 'Nouvelle annonce, encore sans avis.'});
+  expect(graded.criteria.find(c => c.id === 'reviews')?.fix).toContain('3 à 5 premiers avis');
+});
 it('samples a late room, preserves the cover and ignores duplicate URLs', () => {
   const images = Array.from({length:80},(_,i)=>({url:'image-'+i,room:i===73?'Kitchen':'Bedroom'}));
   images[2].url = 'image-0?width=500';

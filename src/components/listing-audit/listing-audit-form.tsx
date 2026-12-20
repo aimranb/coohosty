@@ -8,6 +8,7 @@ import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { site, type Locale } from '@/config/site';
 import { estimatorCities } from '@/lib/estimator';
 import { areaFromName, searchAreas } from '@/config/casablanca-areas';
+import { studyZoneFor } from '@/config/casablanca-study';
 import { followUpSchema, listingAuditSchema, listingTypes, readableLink, MAX_IMAGES, MAX_IMAGE_CHARS, type AuditPreview } from '@/lib/listing-audit';
 import { auditResponse, progressFormat, type AuditStage } from '@/lib/listing-progress';
 import { AuditProgress, LandingDetails, LandingHero, Offer } from './audit-landing';
@@ -238,7 +239,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
             onFocus={() => setAreaOpen(true)} onBlur={() => setTimeout(() => setAreaOpen(false), 150)} onKeyDown={event => { if (event.key === 'Escape') setAreaOpen(false); }}
             onChange={event => { const text = event.target.value; setAreaOpen(true); if (text.trim()) clearErrors('areaId', 'areaOther'); setValues(current => ({ ...current, areaOther: text, areaId: areaFromName(text)?.id ?? '' })); }} {...aria('areaId')}/>
           {areaOpen && areaSuggestions.length > 0 && <ul id="la-area-list" role="listbox" className={styles.suggestions}>{areaSuggestions.map(area => <li key={area.id} role="option" aria-selected={values.areaId === area.id}><button type="button" onMouseDown={event => event.preventDefault()} onClick={() => { clearErrors('areaId', 'areaOther'); setValues(current => ({ ...current, areaId: area.id, areaOther: area.name })); setAreaOpen(false); }}>{area.name}</button></li>)}</ul>}</div>
-          <p className={styles.hint}>{values.areaId ? t('fields.areaKnown') : values.areaOther.trim().length >= 2 ? t('fields.areaUnknownData') : t('fields.areaHelp')}</p>{fieldError('areaId')}
+          <p className={styles.hint}>{values.areaId || studyZoneFor('', values.areaOther) ? t('fields.areaKnown') : values.areaOther.trim().length >= 2 ? t('fields.areaUnknownData') : t('fields.areaHelp')}</p>{fieldError('areaId')}
         </div>}
         {values.city === 'other' && <div className={styles.field}><label htmlFor="la-city-other">{t('fields.cityOther')}</label><input id="la-city-other" value={values.cityOther} onChange={set('cityOther')} maxLength={80} {...aria('cityOther')}/>{fieldError('cityOther')}</div>}
         <div className={styles.field}><label htmlFor="la-type">{t('fields.type')}</label><select id="la-type" value={values.type} onChange={set('type')}>{listingTypes.map(type => <option key={type} value={type}>{t(`types.${type}`)}</option>)}</select></div>
