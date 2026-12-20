@@ -6,12 +6,15 @@
  * Prix : prix total affiché au voyageur, frais compris, divisé par 2 nuits, converti à 10,9 MAD pour 1 €.
  * Secteur : attribué d'après la position GPS de l'annonce. Petits échantillons (7 à 14 annonces par secteur) :
  * ce sont des repères, pas des statistiques exactes. À refaire tous les 3 mois.
+ * Palmier : relevé complémentaire du 20 décembre 2026, mêmes dates et même méthode, recherche centrée sur Palmier
+ * et le Maârif (24 annonces d'une chambre, 1re et 4e page). Le parking n'était pas lisible dans ce relevé.
  */
 export type StudyZone = {
   name: string; n: number;
   night: { median: number; low: number; high: number };
   rating: number; reviews: number; photos: number; amenities: number;
-  selfCheckIn: number; guestFavorite: number; superhost: number; parking: number; outdoor: number;
+  selfCheckIn: number; guestFavorite: number; superhost: number; parking?: number; outdoor: number;
+  period?: string;
 };
 
 export const casablancaStudy = {
@@ -41,6 +44,7 @@ export const casablancaStudy = {
     'ain-diab': { name: 'Aïn Diab, Corniche, Anfa Place', n: 7, night: { median: 840, low: 820, high: 1060 }, rating: 4.89, reviews: 63, photos: 19, amenities: 41, selfCheckIn: 71, guestFavorite: 29, superhost: 100, parking: 100, outdoor: 57 },
     oasis: { name: 'Oasis', n: 10, night: { median: 530, low: 500, high: 620 }, rating: 4.9, reviews: 30, photos: 21, amenities: 44, selfCheckIn: 90, guestFavorite: 30, superhost: 60, parking: 100, outdoor: 60 },
     'casa-port': { name: 'Casa Port, ancienne médina', n: 11, night: { median: 540, low: 510, high: 620 }, rating: 4.85, reviews: 171, photos: 29, amenities: 42, selfCheckIn: 64, guestFavorite: 64, superhost: 55, parking: 91, outdoor: 18 },
+    palmier: { name: 'Palmier', n: 24, period: 'relevé du 20 décembre 2026', night: { median: 613, low: 523, high: 643 }, rating: 4.98, reviews: 13, photos: 21, amenities: 35, selfCheckIn: 67, guestFavorite: 50, superhost: 62, outdoor: 25 },
     centre: { name: 'Centre-ville (Sidi Belyout, Mohammed V)', n: 10, night: { median: 520, low: 450, high: 590 }, rating: 4.99, reviews: 40, photos: 31, amenities: 40, selfCheckIn: 80, guestFavorite: 70, superhost: 60, parking: 90, outdoor: 40 },
   } satisfies Record<string, StudyZone>,
   twoBedrooms: { n: 7, nightMedian: 650, photosMedian: 46 },
@@ -58,6 +62,7 @@ const zoneAliases: Record<StudyZoneId, string[]> = {
   'ain-diab': ['ain diab', 'aïn diab', 'corniche', 'anfa', 'anfa place', 'anfa (quartier)'],
   oasis: ['oasis', 'beausejour', 'beauséjour'],
   'casa-port': ['casa port', 'casaport', 'medina', 'médina', 'ancienne medina', 'ancienne médina'],
+  palmier: ['palmier', 'ligue arabe', 'parc de la ligue arabe'],
   centre: ['centre ville', 'centre-ville', 'sidi belyout', 'mohammed v', 'mers sultan'],
 };
 const areaIdToZone: Record<string, StudyZoneId> = {
@@ -95,13 +100,14 @@ export function casablancaStudyBrief(input: { areaId: string; areaOther?: string
     `- Titres : ${c.titleLandmark} % citent un repère connu (quartier, CFC, Corniche, Hassan II, tram, gare) et ${c.titleAsset} % un atout (parking, terrasse, vue, fibre, salle de sport, arrivée autonome).`,
   ];
   if (zone) {
-    lines.push(`- Secteur ${zone.name} (${zone.n} annonces relevées, petit échantillon) : prix médian ${zone.night.median} MAD la nuit frais compris (moitié centrale ${zone.night.low} à ${zone.night.high} MAD), note médiane ${String(zone.rating).replace('.', ',')}, ${zone.photos} photos et ${zone.amenities} équipements en médiane, arrivée autonome ${zone.selfCheckIn} %, Coup de cœur ${zone.guestFavorite} %, parking ${zone.parking} %, balcon ou terrasse ${zone.outdoor} %.`);
+    const z: StudyZone = zone;
+    lines.push(`- Secteur ${z.name} (${z.n} annonces relevées${z.period ? `, ${z.period}` : ''}, petit échantillon) : prix médian ${z.night.median} MAD la nuit frais compris (moitié centrale ${z.night.low} à ${z.night.high} MAD), note médiane ${String(z.rating).replace('.', ',')}, ${z.photos} photos et ${z.amenities} équipements en médiane, arrivée autonome ${z.selfCheckIn} %, Coup de cœur ${z.guestFavorite} %${z.parking === undefined ? '' : `, parking ${z.parking} %`}, balcon ou terrasse ${z.outdoor} %.`);
     if (input.nightlyPrice !== null && input.nightlyPrice > 0 && input.bedrooms === 1) {
       const gap = Math.round((input.nightlyPrice / zone.night.median - 1) * 100);
       lines.push(`- Le prix donné par le propriétaire (${input.nightlyPrice} MAD, sans doute hors frais voyageur) est à ${pct(gap)} du prix médian du secteur, qui inclut les frais. Comparez avec prudence et parlez d'une fourchette.`);
     }
   } else {
-    lines.push('- Le quartier de l\'annonce n\'est pas dans les 9 secteurs de l\'étude : servez-vous des repères de toute la ville ci-dessus.');
+    lines.push('- Le quartier de l\'annonce n\'est pas dans les 10 secteurs de l\'étude : servez-vous des repères de toute la ville ci-dessus.');
   }
   if (input.bedrooms >= 2) lines.push(`- Pour ${input.bedrooms} chambres, l'étude n'a que ${s.twoBedrooms.n} annonces de 2 chambres (prix médian ${s.twoBedrooms.nightMedian} MAD, ${s.twoBedrooms.photosMedian} photos) : les repères par secteur ci-dessus valent surtout pour les studios et 1 chambre.`);
   return lines.join('\n');
