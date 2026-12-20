@@ -1,0 +1,187 @@
+/* The example, hero and order screen share one typographic scale. */
+.hero, .benefits, .how, .example, .offer, .faq, .flow, .repeat {
+  --orange: #ff852b;
+  --ink: #191918;
+  --muted: #565552;
+  --line: #e8e5e0;
+  --pale: #fff6ec;
+  color: var(--ink);
+  scroll-margin-block-start: 104px;
+}
+.start { scroll-margin-block-start: 98px; }
+.hero {
+  display: grid;
+  grid-template-columns: 1.08fr .92fr;
+  gap: clamp(40px, 7vw, 116px);
+  align-items: center;
+  padding: clamp(38px, 4vw, 70px) 0 clamp(46px, 5vw, 80px);
+}
+.brand, .promise, .promise span, .primary, .summary h2, .exampleLink, .benefits li, .credit, .stepHead button, .progress li, .confidence strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.brand { font-size: 15px; font-weight: 650; letter-spacing: -.15px; }
+.brand svg, .benefits svg, .credit svg { color: #dc630b; flex: none; }
+.lead h1 {
+  font-size: clamp(42px, 4.45vw, 68px);
+  font-weight: 650;
+  line-height: 1.06;
+  letter-spacing: -.05em;
+  margin: 18px 0;
+  text-wrap: balance;
+}
+.lead > p { color: var(--muted); font-size: clamp(16px, 1.24vw, 18px); max-width: 49ch; line-height: 1.55; }
+.entry { margin-top: 26px; }
+.entry label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.entry > div { position: relative; }
+.entry > div > svg { position: absolute; inset-inline-start: 18px; top: calc(50% - 10px); color: #72706d; pointer-events: none; }
+.entry input[type=url] { width: 100%; height: 58px; padding-inline: 50px 15px; padding-block: 0; font-size: 16px; border-radius: 14px; border: 1px solid #c8c6c2; background: white; }
+.entry input[type=url]:focus { outline: 3px solid #ffe5cf; border-color: #bd5000; }
+.entry input[aria-invalid=true] { border-color: #b2251b; }
+.entry > p:last-child { font-size: 12px; color: var(--muted); text-align: center; margin-top: 10px; }
+.primary {
+  justify-content: center;
+  padding: 16px 20px;
+  margin-top: 12px;
+  min-height: 56px;
+  border: none;
+  border-radius: 14px;
+  background: var(--orange);
+  color: var(--ink);
+  width: 100%;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .18s;
+}
+.primary:disabled { cursor: wait; }
+.primary:hover { background: #ff9b50; }
+.primary:focus-visible, .exampleLink:focus-visible, .accordion button:focus-visible, .faq summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+.promise { margin-top: 13px; gap: 6px 17px; justify-content: center; flex-wrap: wrap; font-size: 12px; color: #4a4946; }
+.promise span { gap: 5px; }
+.promise a { text-decoration: underline; text-underline-offset: 3px; }
+.sample { width: 100%; max-width: 470px; justify-self: end; background: white; border-radius: 24px; border: 1px solid var(--line); box-shadow: 0 18px 48px #291c0d12, 0 3px 10px #291c0d08; overflow: hidden; }
+.picture { position: relative; height: clamp(165px, 15vw, 215px); }
+.picture img { object-fit: cover; object-position: 50% 62%; }
+.picture > span { position: absolute; inset-inline-start: 17px; top: 17px; padding: 7px 13px; color: var(--ink); background: #fffffff2; font-size: 12px; font-weight: 600; border-radius: 20px; }
+.summary { display: flex; align-items: center; gap: 18px; padding-inline: 26px; position: relative; margin: -24px 0 10px; }
+.summary h2 { font-size: 17px; letter-spacing: -.03em; line-height: 1.35; margin: 22px 0 4px; gap: 5px; }
+.summary h2 svg { flex: none; }
+.summary p { font-size: 13px; color: var(--muted); }
+.ring { flex: none; width: 106px; height: 106px; background: conic-gradient(var(--orange) 73%, #f0ede7 73%); border: 5px solid white; border-radius: 50%; padding: 7px; }
+.ring > div { display: grid; place-content: center; text-align: center; background: #fff; width: 100%; height: 100%; border-radius: 50%; }
+.ring strong { font-size: 32px; line-height: 1.05; letter-spacing: -1.3px; }
+.ring small { font-size: 11px; color: var(--muted); }
+.bars { padding: 3px 29px 18px; }
+.bars > div { display: grid; align-items: center; grid-template-columns: minmax(85px, 32%) 1fr; padding-block: 6px; font-size: 13px; }
+.bars i, .bars i span, .stepHead i { display: block; height: 7px; border-radius: 6px; background: #f0eeea; }
+.bars i span, .stepHead i { background: var(--orange); }
+.exampleLink { justify-content: space-between; font-size: 14px; font-weight: 600; padding: 16px 28px; border-top: 1px solid var(--line); color: var(--ink); }
+.exampleLink:hover { background: var(--pale); }
+.benefits { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; margin: 0; border-block: 1px solid var(--line); padding: 26px 0; }
+.benefits li { font-size: 14px; font-weight: 550; justify-content: center; padding: 6px 10px; line-height: 1.5; }
+.benefits li + li { border-inline-start: 1px solid var(--line); }
+.how, .offer, .faq { margin: 74px auto 0; }
+.how h2, .offer h2, .faq h2, .example h2, .progress h2, .stepHead h1 { font-size: clamp(28px, 3vw, 42px); line-height: 1.13; letter-spacing: -.04em; margin: 0 0 30px; font-weight: 620; }
+.how h2, .offer h2, .faq h2 { text-align: center; }
+.how ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5%; list-style: none; padding: 0; margin: 0; }
+.how li > span { color: #bd5100; font-size: 14px; font-weight: 650; }
+.how h3 { margin: 9px 0 10px; font-size: 20px; letter-spacing: -.02em; }
+.how p, .faq p, .accordion p, .caption { line-height: 1.65; font-size: 15px; color: var(--muted); }
+.example { margin-top: 62px; padding: clamp(26px, 4vw, 52px); display: grid; grid-template-columns: .95fr 1.05fr; gap: 8%; background: #faf8f5; border-radius: 22px; }
+.example h2 { margin: 16px 0 12px; font-size: clamp(26px, 2.5vw, 36px); text-wrap: balance; }
+.caption { font-size: 13px; }
+.stats { display: grid; grid-template-columns: auto auto; margin: 20px 0; gap: 12px; font-size: 14px; }
+.stats dd { font-weight: 650; justify-self: end; white-space: nowrap; }
+.accordion > div, .faq details { border-bottom: 1px solid #dcd9d4; }
+.accordion button, .faq summary { width: 100%; display: flex; align-items: center; gap: 14px; text-align: start; background: transparent; border: 0; padding: 20px 0; line-height: 1.4; cursor: pointer; color: var(--ink); font-weight: 600; font-size: 16px; list-style: none; }
+.accordion svg, .faq svg { margin-inline-start: auto; flex: none; }
+.accordion button[aria-expanded=true] svg, .faq details[open] svg { transform: rotate(180deg); }
+.accordion button span { color: #ae4800; font-size: 13px; }
+.accordion p, .faq p { padding-bottom: 20px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq, .offer { max-width: 860px; }
+.offer table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; white-space: normal; }
+.offer th, .offer td { padding: 12px 15px; text-align: center; border-bottom: 1px solid var(--line); line-height: 1.45; font-size: inherit; color: var(--ink); white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+.offer tr > :first-child { text-align: start; width: 52%; }
+.offer tbody th { font-weight: 450; }
+.offer svg { display: block; margin-inline: auto; }
+.offer tr > :last-child { background: var(--pale); }
+.offer thead th:last-child { background: var(--orange); border-radius: 12px 12px 0 0; }
+.offer tfoot td { font-weight: 700; }
+.credit { margin: 14px 0 0; padding: 12px 15px; font-size: 14px; line-height: 1.5; font-weight: 550; }
+.credit svg { margin: 0; }
+.repeat { display: flex; justify-content: center; }
+.repeat button { width: auto; padding-inline: 34px; }
+.flow { max-width: 780px; margin: 0 auto; padding-top: 34px; }
+.flow .offer { margin: 36px 0; }
+.flow .offer h2 { font-size: 26px; }
+.stepHead { display: grid; grid-template-columns: 1fr auto; align-items: center; margin-bottom: 24px; font-size: 14px; }
+.stepHead h1 { grid-column: 1 / -1; margin: 16px 0; outline: none; }
+.stepHead button { justify-self: start; background: none; border: 0; min-height: 38px; cursor: pointer; }
+.stepHead > div { grid-column: 1 / -1; background: #eee; border-radius: 10px; }
+.flow input:not([type=checkbox]), .flow select { font-size: 16px !important; }
+.flow summary, .flow label { font-size: 14px; }
+.flow .primary { margin-top: 20px; }
+.confidence { display: flex; gap: 5px 12px; flex-wrap: wrap; margin: 10px 0 5px; font-size: 13px; align-items: center; color: #4a4946; }
+.confidence strong::before { content: ''; width: 10px; height: 10px; border-radius: 100%; background: #aaa; }
+.confidence[data-level=moderate] strong::before { background: #e67717; }
+.confidence[data-level=high] strong::before { background: #128244; }
+.progress { margin: 20px auto; max-width: 560px; border: 1px solid var(--line); border-radius: 20px; padding: clamp(22px, 4vw, 46px); }
+.progress .brand { font-size: 14px; line-height: 1.5; font-weight: 500; }
+.progress h2 { margin: 24px 0; font-size: 30px; }
+.progress li { padding: 11px 0; gap: 12px; font-size: 16px; }
+.progress svg { flex: none; }
+.progress li[data-state=done] svg { color: #1b7546; }
+.progress li[data-state=active] { font-weight: 600; }
+.progress li[data-state=active] svg { color: #d15a00; }
+.progress li[data-state=waiting] { color: #747474; }
+:global([dir=rtl]) :is(.hero, .example, .stepHead, .how, .offer, .faq, .progress) :is(h1,h2,h3) { letter-spacing: 0; line-height: 1.35; }
+:global([dir=rtl]) :is(.primary,.stepHead button,.exampleLink) svg { transform: scaleX(-1); }
+:global([dir=rtl]) .entry input { padding-right: 50px; padding-left: 12px; }
+@media (max-width: 960px) {
+  .hero { gap: 28px; }
+  .benefits li { font-size: 13px; }
+  .summary { padding-inline: 16px; gap: 10px; }
+  .example { gap: 30px; }
+}
+@media (max-width: 820px) {
+  .hero, .example { grid-template-columns: 1fr; }
+  .hero { gap: 32px; padding: 32px 0; }
+  .lead, .sample { width: 100%; max-width: 520px; justify-self: center; }
+  .lead h1 { font-size: clamp(34px, 7.8vw, 46px); margin: 14px 0; }
+  .lead > p { font-size: 16px; }
+  .entry { margin-top: 20px; }
+  .benefits { grid-template-columns: 1fr 1fr; row-gap: 10px; }
+  .benefits li { justify-content: flex-start; gap: 9px; }
+  .benefits li:nth-child(3) { border: 0; }
+  .how ol { grid-template-columns: 1fr; gap: 20px; }
+  .how, .example, .offer, .faq { margin-top: 44px; }
+  .how li { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
+  .how p { grid-column: 2; }
+  .how h3 { margin: 0 0 4px; font-size: 18px; }
+  .how li > span { align-self: start; padding-top: 3px; }
+}
+@media (max-width: 560px) {
+  .entry input[type=url] { height: 54px; }
+  .hero { padding-top: 26px; }
+  .promise { flex-direction: column; }
+  .picture { height: 160px; }
+  .summary h2 { font-size: 15px; }
+  .ring { width: 86px; height: 86px; padding: 6px; }
+  .ring strong { font-size: 27px; }
+  .bars { padding-inline: 20px; }
+  .benefits { padding-block: 16px; }
+  .benefits li { padding-inline: 7px; }
+  .benefits svg { width: 19px; }
+  .example { padding: 24px 18px; gap: 10px; }
+  .stats { font-size: 13px; gap: 8px; }
+  .offer table { font-size: 13px; }
+  .offer th, .offer td { padding: 11px 5px; }
+  .offer tr > :first-child { width: 46%; }
+  .credit { font-size: 13px; padding-inline: 0; }
+  .flow { padding-top: 18px; }
+  .progress li { font-size: 14px; }
+}
