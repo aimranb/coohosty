@@ -107,6 +107,21 @@ describe('listing audit prompt', () => {
     expect(body.messages[0].content.filter((block: { type: string }) => block.type === 'image')).toHaveLength(2);
     expect(body.output_config.format.type).toBe('json_schema');
   });
+  it('logs the provider usage without the listing, guest or generated text', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    try {
+      vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
+        model: 'test-model', usage: { input_tokens: 810, output_tokens: 143, cache_read_input_tokens: 30 },
+        content: [{ type: 'text', text: JSON.stringify(output) }],
+      })));
+      await generateAudit(data);
+      expect(info).toHaveBeenCalledWith('listing-audit.usage', {
+        model: 'test-model', durationMs: expect.any(Number), galleryPhotos: 0, screenshots: 2,
+        inputTokens: 810, outputTokens: 143, cacheReadTokens: 30, cacheWriteTokens: 0,
+      });
+    } finally { info.mockRestore(); }
+  });
   it('refuses an answer that does not match the format', async () => {
     vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"summary":1}' }] }), { status: 200 })));

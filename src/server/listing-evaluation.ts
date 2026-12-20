@@ -1,3 +1,4 @@
+import type { Progress } from '@/lib/listing-progress';
 import 'server-only';
 import { db } from '@/lib/db';
 import { listingCriteria } from '@/lib/audit-tools';
@@ -113,9 +114,13 @@ export async function stableOutput(data: ListingAuditData, snapshot: ListingSnap
   return { ...output, criteria };
 }
 
-export async function evaluateListing(data: ListingAuditData, snapshot: ListingSnapshot | null) {
+export async function evaluateListing(data: ListingAuditData, snapshot: ListingSnapshot | null, notify?: Progress) {
+  notify?.('photos');
   const gallery = snapshot ? await listingPhotos(snapshot.photoUrls, snapshot.photoNumbers) : [];
+  // Photos, marché et recommandations font partie de la même requête au modèle.
+  notify?.('analysis');
   const output = await generateAudit(data, snapshot ? { snapshot, photos: gallery } : null);
+  notify?.('report');
   const graded = await stableOutput(data, snapshot, gallery, output);
   const audit = buildAudit(data, graded, auditModel());
   if (snapshot) audit.photosChecked = gallery.length;
