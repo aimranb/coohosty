@@ -793,7 +793,24 @@
       "areaPlaceholder": "Ex. : Maârif, Gauthier, Californie…",
       "areaKnown": "✓ Nous avons les données de ce quartier.",
       "areaUnknownData": "Pas encore de données propres à ce quartier : nous utiliserons les chiffres de tout Casablanca.",
-      "airbnbOptional": "(facultatif pour Airbnb)"
+      "airbnbOptional": "(facultatif pour Airbnb)",
+      "instantBook": "Réservation instantanée",
+      "instantYes": "Activée",
+      "instantNo": "Désactivée (demande de réservation)",
+      "notSure": "Je ne sais pas",
+      "cancellation": "Conditions d’annulation",
+      "cancellation_flexible": "Flexibles",
+      "cancellation_moderate": "Modérées",
+      "cancellation_strict": "Strictes",
+      "minNights": "Séjour minimum",
+      "minNights_1": "1 nuit",
+      "minNights_2": "2 nuits",
+      "minNights_3": "3 nuits ou plus",
+      "calendarMonths": "Calendrier ouvert sur",
+      "calendarMonths_1": "1 mois",
+      "calendarMonths_3": "3 mois",
+      "calendarMonths_6": "6 mois",
+      "calendarMonths_12": "12 mois"
     },
     "types": {
       "apartment": "Appartement",
@@ -857,7 +874,7 @@
     "paidTitle": "Audit complet · 490 MAD",
     "section1": "1. Le lien de votre annonce",
     "section2": "2. Le contenu de l’annonce",
-    "section2Help": "Annonce Airbnb : nous lisons le titre, la description, les photos, les équipements et les avis à partir du lien. Les captures sont facultatives ; elles servent seulement pour le prix, le calendrier, la réservation instantanée et l’annulation. Annonce Booking.com ou Vrbo : copiez le titre et ajoutez vos captures en suivant le guide ci-dessous.",
+    "section2Help": "Annonce Airbnb : nous lisons le titre, la description, les photos, les équipements et les avis à partir du lien. Les captures sont facultatives ; pour le prix, le calendrier, la réservation instantanée et l’annulation, répondez simplement aux questions de la partie 3. Annonce Booking.com ou Vrbo : copiez le titre et ajoutez vos captures en suivant le guide ci-dessous.",
     "section3": "3. Votre logement",
     "moreDetails": "Plus de détails (facultatif)",
     "section4": "4. Vos coordonnées",
@@ -893,6 +910,7 @@
     ],
     "copyRib": "Copier le RIB et le motif",
     "copied": "Copié ✓",
-    "copyText": "Bénéficiaire : {beneficiary}\nRIB : {rib}\nMotif : {order}\nMontant : {amount} MAD"
+    "copyText": "Bénéficiaire : {beneficiary}\nRIB : {rib}\nMotif : {order}\nMontant : {amount} MAD",
+    "settingsHelp": "Ces réglages ne sont pas visibles sur la page de l’annonce : répondez si vous les connaissez, la note sera plus précise. Sinon, laissez « Je ne sais pas »."
   }
 }

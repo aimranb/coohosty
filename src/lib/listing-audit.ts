@@ -53,6 +53,11 @@ export const listingAuditSchema = z.object({
   areaOther: text(80).default(''),
   type: z.enum(listingTypes), bedrooms: z.coerce.number().int().min(0).max(10),
   nightlyPrice: optionalNumber(100_000), rating: optionalNumber(5), reviews: optionalNumber(100_000),
+  // Réglages que la page publique d'Airbnb ne montre pas : le propriétaire les choisit dans le formulaire (facultatifs).
+  instantBook: z.enum(['', 'yes', 'no']).default(''),
+  cancellation: z.enum(['', 'flexible', 'moderate', 'strict']).default(''),
+  minNights: z.enum(['', '1', '2', '3']).default(''),
+  calendarMonths: z.enum(['', '1', '3', '6', '12']).default(''),
   images: z.array(z.object({ mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']), data: z.string().min(100).max(MAX_IMAGE_CHARS).regex(/^[A-Za-z0-9+/=]+$/) })).max(MAX_IMAGES, 'images').default([]),
   fullName: text(120).pipe(z.string().min(2, 'required')),
   phone: z.string().trim().max(24).refine(value => /^\+?[\d ().-]{8,24}$/.test(value) && value.replace(/\D/g, '').length >= 8 && value.replace(/\D/g, '').length <= 15, 'phone'),
@@ -145,9 +150,49 @@ export type ListingAudit = {
   market: MarketContext;
 };
 
+const ownerLabels = {
+  instantBook: { yes: 'activée', no: 'désactivée' },
+  cancellation: { flexible: 'flexibles', moderate: 'modérées', strict: 'strictes' },
+  minNights: { '1': '1 nuit', '2': '2 nuits', '3': '3 nuits ou plus' },
+  calendarMonths: { '1': '1 mois', '3': '3 mois', '6': '6 mois', '12': '12 mois' },
+} as const;
+
+/** Réglages donnés par le propriétaire, en phrases simples (pour Claude et pour le rapport). */
+export function ownerSettings(data: Pick<ListingAuditData, 'instantBook' | 'cancellation' | 'minNights' | 'calendarMonths'>) {
+  const lines: string[] = [];
+  if (data.instantBook) lines.push(`Réservation instantanée : ${ownerLabels.instantBook[data.instantBook]}`);
+  if (data.cancellation) lines.push(`Conditions d’annulation : ${ownerLabels.cancellation[data.cancellation]}`);
+  if (data.minNights) lines.push(`Séjour minimum : ${ownerLabels.minNights[data.minNights]}`);
+  if (data.calendarMonths) lines.push(`Calendrier ouvert sur ${ownerLabels.calendarMonths[data.calendarMonths]}`);
+  return lines;
+}
+
+/** Niveau des critères que le propriétaire a renseignés lui-même. Ils priment sur la lecture de Claude. */
+export function ownerLevels(data: Pick<ListingAuditData, 'instantBook' | 'cancellation' | 'minNights' | 'calendarMonths'>) {
+  const levels: Partial<Record<'instant' | 'cancellation' | 'calendar', { level: Level; observation: string }>> = {};
+  if (data.instantBook) levels.instant = { level: data.instantBook === 'yes' ? 'ok' : 'ko', observation: `Indiqué par le propriétaire : réservation instantanée ${ownerLabels.instantBook[data.instantBook]}.` };
+  if (data.cancellation) levels.cancellation = { level: data.cancellation === 'strict' ? 'ko' : 'ok', observation: `Indiqué par le propriétaire : conditions d’annulation ${ownerLabels.cancellation[data.cancellation]}.` };
+  if (data.minNights || data.calendarMonths) {
+    const months = data.calendarMonths ? Number(data.calendarMonths) : null;
+    const nights = data.minNights ? Number(data.minNights) : null;
+    const level: Level = months === 1 ? 'ko' : (months !== null && months < 6) || nights === 3 ? 'mid' : 'ok';
+    const parts = [nights !== null && `séjour minimum de ${ownerLabels.minNights[data.minNights as '1' | '2' | '3']}`, months !== null && `calendrier ouvert sur ${ownerLabels.calendarMonths[data.calendarMonths as '1' | '3' | '6' | '12']}`].filter(Boolean);
+    levels.calendar = { level, observation: `Indiqué par le propriétaire : ${parts.join(', ')}.` };
+  }
+  return levels;
+}
+
 export function buildAudit(data: ListingAuditData, output: ModelOutput, model: string, now = new Date()): ListingAudit {
   const market = marketContext(data);
-  const byId = new Map(output.criteria.map(item => [item.id, item]));
+  const fixFor = (id: string) => listingCriteria.find(item => item.id === id)?.fix ?? '';
+  const owner = ownerLevels(data);
+  const byId = new Map(output.criteria.map(item => {
+    const given = owner[item.id as keyof typeof owner];
+    if (!given) return [item.id, item];
+    const same = item.level === given.level;
+    return [item.id, { ...item, level: given.level, observation: same && item.observation ? item.observation : given.observation, fix: given.level === 'ok' ? '' : same && item.fix ? item.fix : fixFor(item.id) }];
+  }));
+  for (const [id, given] of Object.entries(owner)) if (given && !byId.has(id)) byId.set(id, { id, level: given.level, observation: given.observation, fix: given.level === 'ok' ? '' : fixFor(id) });
   const answers = Object.fromEntries([...byId].filter(([, item]) => item.level !== 'unknown').map(([id, item]) => [id, item.level as Level]));
   const scored = scoreListing(answers);
   const { criteria: _criteria, ...ai } = output;
@@ -204,7 +249,7 @@ export function requestComments(data: ListingAuditData, labels: { type: string; 
     `Annonce (${platform}): ${data.listingUrl}`, `Titre: ${data.title}`,
     ...(data.nightlyPrice !== null ? [`Prix par nuit: ${data.nightlyPrice} MAD`] : []),
     ...(data.rating !== null ? [`Note: ${data.rating}`] : []), ...(data.reviews !== null ? [`Avis: ${data.reviews}`] : []),
-    `Captures: ${data.images.length}`, `Commande audit: ${LISTING_AUDIT_PRICE} MAD par virement`,
+    ...ownerSettings(data), `Captures: ${data.images.length}`, `Commande audit: ${LISTING_AUDIT_PRICE} MAD par virement`,
   ];
   return lines.join('\n') + (audit ? AUDIT_MARKER + JSON.stringify(audit) : '');
 }

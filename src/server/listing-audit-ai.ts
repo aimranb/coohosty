@@ -1,6 +1,6 @@
 import 'server-only';
 import { listingCriteria } from '@/lib/audit-tools';
-import { criterionIds, launchPrice, marketContext, needsLaunchPrice, priceSteps, modelOutputSchema, platformOf, typeLabels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
+import { criterionIds, launchPrice, marketContext, needsLaunchPrice, ownerSettings, priceSteps, modelOutputSchema, platformOf, typeLabels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
 import { casablancaBenchmarkBrief } from '@/config/casablanca-benchmark';
 import { casablancaMarketBrief } from '@/config/casablanca-market';
 import { casablancaStudyBrief } from '@/config/casablanca-study';
@@ -86,6 +86,7 @@ export function userPrompt(data: ListingAuditData, snapshot: ListingSnapshot | n
     `Prix actuel par nuit : ${data.nightlyPrice ?? 'non fourni'} MAD. Note : ${data.rating ?? 'non fournie'}. Nombre d'avis : ${data.reviews ?? 'non fourni'}.`,
     data.images.length ? `${data.images.length} capture(s) d'écran du propriétaire jointe(s) ci-dessus${photosSent ? `, après les ${photosSent} photos de l'annonce` : ''}.` : 'Aucune capture d’écran envoyée par le propriétaire.', '',
     ...(snapshot ? [snapshotBrief(snapshot, photosSent), ''] : []),
+    ...(ownerSettings(data).length ? ['Réglages indiqués par le propriétaire (exacts, à utiliser pour les critères instant, cancellation et calendar) :', ...ownerSettings(data).map(line => `- ${line}`), ''] : []),
     'Données de marché COOHOSTY :', marketBrief(data), '',
     ...(data.city === 'Casablanca' ? [casablancaMarketBrief(data.bedrooms), '', casablancaStudyBrief(data), '', casablancaBenchmarkBrief(data.bedrooms), ''] : []),
     seasonsBrief(data.city), '',

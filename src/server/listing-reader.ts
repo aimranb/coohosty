@@ -194,6 +194,6 @@ export function snapshotBrief(snapshot: ListingSnapshot, photosSent: number) {
     `- Points mis en avant par Airbnb : ${list(snapshot.highlights)}`,
     `- Hôte : ${list([snapshot.responseRate, snapshot.responseTime].filter(Boolean))}`,
     `- Règles : ${list(snapshot.rules)}. Sécurité : ${list(snapshot.safety)}`,
-    '- Non lisibles sur la page publique : réservation instantanée, prix, calendrier et séjour minimum, conditions d’annulation. Sans capture ni information du propriétaire, mettez ces critères en « unknown ».',
+    '- Non lisibles sur la page publique : réservation instantanée, prix, calendrier et séjour minimum, conditions d’annulation. Servez-vous des réglages et du prix indiqués par le propriétaire ; sans eux ni capture, mettez ces critères en « unknown ».',
     `- Description actuelle :\n${snapshot.description || '(vide)'}`].join('\n');
 }
