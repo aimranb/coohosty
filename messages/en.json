@@ -793,7 +793,24 @@
       "areaPlaceholder": "E.g. Maârif, Gauthier, Californie…",
       "areaKnown": "✓ We have data for this neighbourhood.",
       "areaUnknownData": "No data for this neighbourhood yet: we will use figures for all of Casablanca.",
-      "airbnbOptional": "(optional for Airbnb)"
+      "airbnbOptional": "(optional for Airbnb)",
+      "instantBook": "Instant booking",
+      "instantYes": "On",
+      "instantNo": "Off (booking request)",
+      "notSure": "I don’t know",
+      "cancellation": "Cancellation policy",
+      "cancellation_flexible": "Flexible",
+      "cancellation_moderate": "Moderate",
+      "cancellation_strict": "Strict",
+      "minNights": "Minimum stay",
+      "minNights_1": "1 night",
+      "minNights_2": "2 nights",
+      "minNights_3": "3 nights or more",
+      "calendarMonths": "Calendar open for",
+      "calendarMonths_1": "1 month",
+      "calendarMonths_3": "3 months",
+      "calendarMonths_6": "6 months",
+      "calendarMonths_12": "12 months"
     },
     "types": {
       "apartment": "Apartment",
@@ -857,7 +874,7 @@
     "paidTitle": "Full audit · 490 MAD",
     "section1": "1. Your listing link",
     "section2": "2. Your listing content",
-    "section2Help": "Airbnb listing: we read the title, description, photos, amenities and reviews from the link. Screenshots are optional; they only help with price, calendar, instant booking and cancellation. Booking.com or Vrbo listing: copy the title and add your screenshots following the guide below.",
+    "section2Help": "Airbnb listing: we read the title, description, photos, amenities and reviews from the link. Screenshots are optional; for price, calendar, instant booking and cancellation, just answer the questions in part 3. Booking.com or Vrbo listing: copy the title and add your screenshots following the guide below.",
     "section3": "3. Your property",
     "moreDetails": "More details (optional)",
     "section4": "4. Your details",
@@ -893,6 +910,7 @@
     ],
     "copyRib": "Copy the RIB and reference",
     "copied": "Copied ✓",
-    "copyText": "Beneficiary: {beneficiary}\nRIB: {rib}\nReference: {order}\nAmount: {amount} MAD"
+    "copyText": "Beneficiary: {beneficiary}\nRIB: {rib}\nReference: {order}\nAmount: {amount} MAD",
+    "settingsHelp": "These settings are not visible on the listing page: answer if you know them, the score will be more precise. Otherwise, leave “I don’t know”."
   }
 }
