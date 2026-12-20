@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
+import { AuditProgress } from '@/components/listing-audit/audit-landing';
 import { ListingAuditReport } from '@/components/listing-audit/report';
 import { AuditOrder, ListingAuditForm } from '@/components/listing-audit/listing-audit-form';
 import { auditPreview, buildAudit, listingAuditSchema } from '@/lib/listing-audit';
 import { listingCriteria } from '@/lib/audit-tools';
 import fr from '../messages/fr.json';
+import en from '../messages/en.json';
+import ar from '../messages/ar.json';
 
 const data = listingAuditSchema.parse({
   listingUrl: 'https://www.airbnb.com/rooms/1', title: 'Bel appartement', city: 'Casablanca', areaId: 'maarif', type: 'apartment', bedrooms: '2',
@@ -18,7 +21,7 @@ const audit = buildAudit(data, {
   titles: [{ lang: 'fr', text: 'Titre FR' }, { lang: 'en', text: 'Title EN' }, { lang: 'fr', text: 'Titre été', season: 'ete' }, { lang: 'fr', text: 'Titre hiver', season: 'hiver' }], descriptionFr: 'Texte FR', descriptionEn: 'Text EN', seasonalPlan: ['Ramadan 2027 : cuisine équipée'],
   photoPlan: ['Séjour'], amenitiesToAdd: [], pricingAdvice: 'Conseil prix.', visibilityActions: ['Action'],
 }, 'test');
-const wrap = (node: React.ReactNode) => renderToStaticMarkup(<NextIntlClientProvider locale="fr" messages={{ listingAudit: fr.listingAudit }}>{node}</NextIntlClientProvider>);
+const wrap = (node: React.ReactNode) => renderToStaticMarkup(<NextIntlClientProvider locale="fr" timeZone="Africa/Casablanca" messages={{ listingAudit: fr.listingAudit }}>{node}</NextIntlClientProvider>);
 
 describe('listing audit pages', () => {
   it('renders the full report with fixes, texts, prices and income', () => {
@@ -27,15 +30,48 @@ describe('listing audit pages', () => {
     const old = { ...audit, fixes: audit.fixes.map(item => ({ id: item.id, label: item.label, fix: item.fix, gain: item.gain })) };
     expect(renderToStaticMarkup(<ListingAuditReport audit={old} order="AUD-OLD"/>)).not.toContain('Potentiel indicatif');
   });
-  it('renders the form', () => {
-    const html = wrap(<ListingAuditForm locale="fr" payment={null}/>);
-    for (const text of ['Lien de l’annonce', 'Ajouter des captures d’écran', 'Voir ma note gratuite', 'Ex. : Maârif, Gauthier, Californie', 'Tapez votre quartier', 'Plus de détails (facultatif)', 'Facultatif pour Airbnb', 'Les équipements', 'Les règles et l’annulation']) expect(html).toContain(text);
+  it.each([['fr', fr], ['en', en], ['ar', ar]] as const)('starts with just the link and an interactive example in %s', (locale, messages) => {
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale={locale} messages={{ listingAudit: messages.listingAudit }} timeZone="Africa/Casablanca" onError={error => { throw error; }}>
+        <ListingAuditForm locale={locale} payment={null}/>
+      </NextIntlClientProvider>
+    );
+    const copy = messages.listingAudit.landing;
+    for (const text of [copy.start, copy.title, copy.faq, copy.credit, copy.follow, '0 MAD', '490 MAD', 'id="la-url"', 'id="audit-example"', 'id="audit-offer"']) expect(html).toContain(text);
+    for (const field of ['la-phone', 'la-name', 'la-area', 'la-images']) expect(html).not.toContain('id="' + field + '"');
+    expect(html.match(/<tbody>[\s\S]*?<\/tbody>/)?.[0].match(/<tr>/g)).toHaveLength(8);
+  });
+
+  it('shows simultaneous analyses without completing the report early', () => {
+    const html = wrap(<AuditProgress stage="analysis"/>);
+    expect(html.match(/data-state="done"/g)).toHaveLength(2);
+    expect(html.match(/data-state="active"/g)).toHaveLength(2);
+    expect(html.match(/data-state="waiting"/g)).toHaveLength(1);
   });
   it('shows the score, hides the detail and gives the bank details', () => {
     const html = wrap(<AuditOrder locale="fr" result={{ order: { id: 'abc', key: 'k', number: 'AUD-ABC123', amount: 490 }, preview: auditPreview(audit) }} payment={{ beneficiary: 'Aimrane', bank: 'Banque', rib: '000 111 222' }}/>);
     for (const text of ['1 correction trouvée', 'Mettre le quartier dans le titre.', 'AUD-ABC123', '490 MAD', '000 111 222', '/fr/audit-annonce/abc?k=k']) expect(html).toContain(text);
     expect(html).not.toContain('Texte FR');
   });
+  it.each([
+    ['fr', fr, 'Motif du virement'],
+    ['en', en, 'Transfer reference'],
+    ['ar', ar, 'سبب التحويل'],
+  ] as const)('keeps the transfer reference separate from the market range in %s', (locale, messages, label) => {
+    const preview = auditPreview(audit);
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale={locale} timeZone="Africa/Casablanca" messages={{ listingAudit: messages.listingAudit }}
+        onError={error => { throw error; }}>
+        <AuditOrder locale={locale} result={{ order: { id: 'abc', key: 'k', number: 'AUD-XYZ123', amount: 490 }, preview }}
+          payment={{ beneficiary: 'Test', bank: 'Bank', rib: '000 111 222' }}/>
+      </NextIntlClientProvider>
+    );
+    expect(html).toContain(preview.comparison!.name);
+    expect(html).toContain(messages.listingAudit.landing.indicative);
+    expect(html).toContain(label + '</span><strong>AUD-XYZ123</strong>');
+    expect(html).not.toContain('listingAudit.');
+  });
+
   it('shows price steps and hides the launch price for a listing with reviews', () => {
     const reviewed = buildAudit({ ...data, nightlyPrice: 400, reviews: 29 }, {
       summary: 'Bilan.', strengths: [], criteria: listingCriteria.map(item => ({ id: item.id, level: 'ok', observation: '', fix: '' })),
