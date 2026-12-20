@@ -25,6 +25,14 @@ export function comparableRange(profile: Profile) {
 
 export type Comparison = NonNullable<ReturnType<typeof comparableRange>>;
 
+// The survey groups studios and one-bedroom apartments. Never use the citywide
+// inventory or the mixed neighbourhood total as an exact-match count.
+export function marketConfidence(c?: Pick<Comparison, 'local' | 'bedrooms' | 'count'> & { sameSizeCount?: number } | null) {
+  if (!c?.local || !c.count) return 'indicative';
+  if (c.sameSizeCount && c.sameSizeCount >= 30 && c.sameSizeCount <= c.count) return 'high';
+  return c.bedrooms <= 1 || (c.sameSizeCount ?? 0) >= 5 ? 'moderate' : 'indicative';
+}
+
 export function comparisonText(c: Comparison) {
   const size = c.bedrooms === 0 ? 'studio' : c.bedrooms + (c.bedrooms === 1 ? ' chambre' : ' chambres');
   return [
