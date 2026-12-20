@@ -42,7 +42,7 @@ describe('listing reader', () => {
     const snapshot = parseListingPage(html)!;
     expect(snapshot.title).toBe('Luxe et Confort à Gauthier apt Belle Vue #61');
     expect(snapshot.description).toBe('Appartement neuf à Gauthier\n\nLe logement\nBalcon avec vue & parking.');
-    expect([snapshot.photos, snapshot.photoUrls.length, snapshot.photoRooms[0]]).toEqual([82, 4, 'chambre (54)']);
+    expect([snapshot.photos, snapshot.photoUrls.length, snapshot.photoRooms[0]]).toEqual([82, 10, 'chambre (54)']);
     expect(snapshot.amenities).toEqual(['Arrivée autonome', 'Serrure connectée', 'Stationnement gratuit sur place']);
     expect(snapshot.missing).toEqual(['Détecteur de fumée']);
     expect([snapshot.rating, snapshot.reviews, snapshot.capacity]).toEqual([4.79, 61, 2]);
