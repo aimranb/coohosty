@@ -38,6 +38,7 @@ const SYSTEM = `Vous êtes l'auditeur d'annonces de COOHOSTY, conciergerie de lo
 Vous analysez une annonce Airbnb, Booking.com ou Vrbo à partir du texte et des captures d'écran fournis par son propriétaire, et, quand elles sont données, des informations lues sur la page publique de l'annonce avec ses premières photos.
 Règles :
 - Appuyez-vous uniquement sur ce qui est fourni. N'inventez aucun équipement, aucune vue, aucune distance, aucun avis.
+- Pour la réservation instantanée, vérifiez les contraintes d’accès et de calendrier. Ne déduisez pas un niveau de risque du nombre d’avis ou du statut de l’hôte, et ne garantissez aucun gain de classement.
 - Si un critère ne peut pas être jugé avec les captures et le texte, mettez le niveau « unknown » et dites ce qu'il faudrait voir.
 - Dans les nouvelles descriptions, n'affirmez que ce qui est visible ou donné ; mettez « [à confirmer] » pour un détail probable mais non vérifié.
 - Sur une galerie complète de 25 photos ou plus, évaluez la qualité sur les vues reçues. En dessous de 15 photos la quantité est insuffisante, entre 15 et 24 elle est intermédiaire. Évaluez la couverture séparément.
@@ -107,6 +108,7 @@ export class AuditGenerationError extends Error {}
 export async function generateAudit(data: ListingAuditData, listing: { snapshot: ListingSnapshot; photos: { mediaType: string; data: string; number?: number }[] } | null = null): Promise<ModelOutput> {
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
   if (!apiKey) throw new AuditGenerationError('missing key');
+  const started = Date.now();
   const response = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST', signal: AbortSignal.timeout(240_000),
     headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': process.env.ANTHROPIC_VERSION?.trim() || '2026-10-21' },
@@ -120,7 +122,17 @@ export async function generateAudit(data: ListingAuditData, listing: { snapshot:
     }),
   });
   if (!response.ok) throw new AuditGenerationError(`api ${response.status}`);
-  const body = await response.json() as { stop_reason?: string; content?: { type: string; text?: string }[] };
+  const body = await response.json() as {
+    model?: string; stop_reason?: string; content?: { type: string; text?: string }[];
+    usage?: { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number };
+  };
+  // Garder uniquement les compteurs de facturation, jamais les données du propriétaire.
+  if (body.usage) console.info('listing-audit.usage', {
+    model: body.model ?? auditModel(), durationMs: Date.now() - started,
+    galleryPhotos: listing?.photos.length ?? 0, screenshots: data.images.length,
+    inputTokens: body.usage.input_tokens, outputTokens: body.usage.output_tokens,
+    cacheWriteTokens: body.usage.cache_creation_input_tokens ?? 0, cacheReadTokens: body.usage.cache_read_input_tokens ?? 0,
+  });
   if (body.stop_reason === 'refusal' || body.stop_reason === 'max_tokens') throw new AuditGenerationError(body.stop_reason);
   const text = (body.content ?? []).filter(block => block.type === 'text').map(block => block.text ?? '').join('');
   let parsed: unknown;
