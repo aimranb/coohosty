@@ -8,7 +8,7 @@ import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { site, type Locale } from '@/config/site';
 import { estimatorCities } from '@/lib/estimator';
 import { areaFromName, searchAreas } from '@/config/casablanca-areas';
-import { listingAuditSchema, listingTypes, MAX_IMAGES, MAX_IMAGE_CHARS, type AuditPreview } from '@/lib/listing-audit';
+import { listingAuditSchema, listingTypes, readableLink, MAX_IMAGES, MAX_IMAGE_CHARS, type AuditPreview } from '@/lib/listing-audit';
 import styles from './listing-audit.module.css';
 
 export type PaymentDetails = { beneficiary: string; bank: string; rib: string } | null;
@@ -45,6 +45,7 @@ export function ListingAuditForm({ locale, payment }: { locale: Locale; payment:
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [areaOpen, setAreaOpen] = useState(false);
+  const airbnb = readableLink(values.listingUrl.trim());
   const areaSuggestions = useMemo(() => (values.areaId ? [] : searchAreas(values.areaOther)), [values.areaId, values.areaOther]);
   const submissionKey = useRef('');
   const token = useRef('');
@@ -55,7 +56,7 @@ export function ListingAuditForm({ locale, payment }: { locale: Locale; payment:
   const onToken = useCallback((value: string) => { token.current = value; }, []);
 
   const set = (name: keyof Fields) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setValues(current => ({ ...current, [name]: event.target.value }));
-  const message = (code: string) => (['required', 'url', 'phone', 'email', 'consent', 'images', 'tooLong'].includes(code) ? t(`errors.${code}`) : t('errors.invalid'));
+  const message = (code: string) => (['required', 'url', 'phone', 'email', 'consent', 'images', 'tooLong', 'readFailed'].includes(code) ? t(`errors.${code}`) : t('errors.invalid'));
   const fieldError = (name: string) => errors[name] ? <p className={styles.error} id={`${name}-error`}>{message(errors[name])}</p> : null;
   const aria = (name: string) => ({ 'aria-invalid': Boolean(errors[name]), 'aria-describedby': errors[name] ? `${name}-error` : undefined });
 
@@ -104,10 +105,10 @@ export function ListingAuditForm({ locale, payment }: { locale: Locale; payment:
     <section className={styles.card}>
       <h2>{t('section2')}</h2><p className={styles.help}>{t('section2Help')}</p>
       <div className={styles.grid}>
-        <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-title">{t('fields.title')}</label><input id="la-title" value={values.title} onChange={set('title')} maxLength={200} {...aria('title')}/>{fieldError('title')}</div>
+        <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-title">{t('fields.title')}{airbnb && <> <span className={styles.optional}>{t('fields.airbnbOptional')}</span></>}</label><input id="la-title" value={values.title} onChange={set('title')} maxLength={200} {...aria('title')}/>{fieldError('title')}</div>
         <div className={`${styles.field} ${styles.full}`}><label htmlFor="la-description">{t('fields.description')} <span className={styles.optional}>{t('fields.optional')}</span></label><textarea id="la-description" value={values.description} onChange={set('description')} maxLength={8000} {...aria('description')}/>{fieldError('description')}</div>
         <div className={`${styles.field} ${styles.full}`}>
-          <span className={styles.label}>{t('fields.images')}</span>
+          <span className={styles.label}>{t('fields.images')}{airbnb && <> <span className={styles.optional}>{t('fields.airbnbOptional')}</span></>}</span>
           <p className={styles.hint} style={{ marginTop: 0, marginBottom: 10 }}>{t('guideIntro')}</p>
           <ol className={styles.guide}>{(t.raw('guide') as { title: string; where: string }[]).map((step, index) => <li key={index} data-done={images.length > index || undefined}><span className={styles.guideNumber}>{images.length > index ? '✓' : index + 1}</span><span><strong>{step.title}</strong><small>{step.where}</small></span></li>)}</ol>
           <input id="la-images" className={styles.fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={images.length >= MAX_IMAGES} onChange={event => { void addImages(event.target.files); event.target.value = ''; }} {...aria('images')}/>
@@ -198,7 +199,16 @@ export function OrderCard({ order, payment, whatsapp, link }: { order: Order | O
       <div className={styles.orderLine}><span>{t('rib')}</span><strong><bdi>{payment.rib}</bdi></strong></div>
       <div className={styles.orderLine}><span>{t('reference')}</span><strong>{order.number}</strong></div>
     </> : <p className={styles.help} style={{ marginTop: 10 }}>{t('ribMissing')}</p>}
-    <div className={styles.buttons}><a className="button" href={whatsapp} target="_blank" rel="noopener noreferrer"><WhatsAppIcon width={16} height={16}/>{t('payWhatsapp')}</a>{link && <a className="button button-outline" href={link}>{t('auditLink')}<ArrowRight size={15}/></a>}</div>
+    <div className={styles.buttons}>{payment && <CopyDetails text={t('copyText', { beneficiary: payment.beneficiary, rib: payment.rib, order: order.number, amount: order.amount })} label={t('copyRib')} done={t('copied')}/>}<a className="button" href={whatsapp} target="_blank" rel="noopener noreferrer"><WhatsAppIcon width={16} height={16}/>{t('payWhatsapp')}</a>{link && <a className="button button-outline" href={link}>{t('auditLink')}<ArrowRight size={15}/></a>}</div>
     {link && <p className={styles.hint} style={{ marginTop: 12 }}>{t('auditLinkText')}</p>}
   </section>;
+}
+
+// Copie le RIB, le bénéficiaire, le motif et le montant en une fois, pour les coller dans l'application de la banque.
+function CopyDetails({ text, label, done }: { text: string; label: string; done: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { setCopied(false); }
+  };
+  return <button type="button" className="button button-outline" onClick={copy} aria-live="polite">{copied ? done : label}</button>;
 }
