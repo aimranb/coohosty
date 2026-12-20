@@ -244,6 +244,16 @@ describe('Casablanca study', () => {
     expect(studyZoneFor('', 'Anfa Park, CFC')).toBe('cfc');
     expect(studyZoneFor('', 'près de Casa Port')).toBe('casa-port');
     expect(studyZoneFor('', 'Sidi Maarouf')).toBeNull();
+    expect(studyZoneFor('', 'Palmier')).toBe('palmier');
+    expect(studyZoneFor('', 'près du Parc de la Ligue Arabe')).toBe('palmier');
+  });
+  it('gives Palmier its own benchmark without an unmeasured parking share', () => {
+    const brief = casablancaStudyBrief({ areaId: '', areaOther: 'Palmier', bedrooms: 1, nightlyPrice: 600 });
+    expect(brief).toContain('Secteur Palmier (24 annonces relevées, relevé du 20 décembre 2026');
+    expect(brief).toContain('prix médian 613 MAD');
+    expect(brief).not.toMatch(/Secteur Palmier[^\n]*parking/);
+    expect(casablancaStudyBrief({ areaId: 'maarif', bedrooms: 1, nightlyPrice: null })).toMatch(/Secteur Maârif[^\n]*parking 100 %/);
+    expect(studyBasePrice({ areaId: '', areaOther: 'Palmier', bedrooms: 1 })).toEqual({ price: 610, zone: 'Palmier' });
   });
   it('gives Claude the area benchmarks, the price position and the ranking signals', () => {
     const brief = casablancaStudyBrief({ areaId: 'maarif', bedrooms: 1, nightlyPrice: 520 });
@@ -253,7 +263,7 @@ describe('Casablanca study', () => {
     expect(brief).toContain('10 % les moins appréciés');
     expect(brief).toContain('-3 %');
     expect(brief).not.toMatch(/USD|\$/);
-    expect(casablancaStudyBrief({ areaId: '', areaOther: 'Sidi Maarouf', bedrooms: 1, nightlyPrice: null })).toContain('pas dans les 9 secteurs');
+    expect(casablancaStudyBrief({ areaId: '', areaOther: 'Sidi Maarouf', bedrooms: 1, nightlyPrice: null })).toContain('pas dans les 10 secteurs');
     expect(casablancaStudyBrief({ areaId: 'gauthier', bedrooms: 2, nightlyPrice: 700 })).toContain(`${casablancaStudy.twoBedrooms.n} annonces de 2 chambres`);
   });
   it('is part of the Casablanca prompt only', () => {
