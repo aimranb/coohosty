@@ -12,9 +12,9 @@ type Grades = Record<string, Grade['level']>;
 type Gallery = Awaited<ReturnType<typeof listingPhotos>>;
 
 export function observedGrades(data: ListingAuditData, snapshot: ListingSnapshot | null, gallery: Gallery) {
-  const facts = new Map<string, Pick<Grade, 'level' | 'observation'>>();
-  function set(id: string, level: Grade['level'], observation: string) {
-    facts.set(id, { level, observation });
+  const facts = new Map<string, Pick<Grade, 'level' | 'observation'> & { fix?: string }>();
+  function set(id: string, level: Grade['level'], observation: string, fix?: string) {
+    facts.set(id, fix ? { level, observation, fix } : { level, observation });
   }
   if (!data.images.length) {
     for (const id of ['instant', 'calendar', 'cancellation', 'price']) set(id, 'unknown', 'Réglage non renseigné.');
@@ -42,9 +42,13 @@ export function observedGrades(data: ListingAuditData, snapshot: ListingSnapshot
   if (reviews !== null && (reviews === 0 || rating !== null) && (!data.images.length || snapshot)) {
     const weakest = snapshot?.categories.slice().sort((a,b) => a.value - b.value)[0];
     const warning = snapshot?.highlights.some(item => /10\s*%.*moins appréci|bottom 10/i.test(item));
-    const level = warning || !reviews || (rating ?? 0) < 4.5 ? 'ko' :
+    // Une annonce marquée « Nouveau » sans avis n'est pas pénalisée : Airbnb la met souvent en avant au début
+    // (relevé du 20 décembre 2026 : 3 des 4 premières annonces de la 1re page étaient nouvelles, sans avis).
+    const fresh = !reviews && !warning && snapshot?.newListing === true;
+    const level = fresh ? 'mid' : warning || !reviews || (rating ?? 0) < 4.5 ? 'ko' :
       reviews < 10 || (rating ?? 0) < 4.8 || (weakest && weakest.value < 4.7) ? 'mid' : 'ok';
-    set('reviews', level, [`${reviews} avis`, rating && `${rating}/5`, weakest && `${weakest.label} ${weakest.value}/5`, warning && 'Alerte de classement'].filter(Boolean).join(' · '));
+    set('reviews', level, fresh ? 'Nouvelle annonce, encore sans avis.' : [`${reviews} avis`, rating && `${rating}/5`, weakest && `${weakest.label} ${weakest.value}/5`, warning && 'Alerte de classement'].filter(Boolean).join(' · '),
+      fresh ? 'Obtenez vite les 3 à 5 premiers avis : ménage irréprochable, arrivée simple, message après le départ pour demander un avis. La mise en avant des nouvelles annonces ne dure pas.' : undefined);
   }
   if (snapshot) {
     const n = snapshot.photos;
@@ -108,7 +112,7 @@ export async function stableOutput(data: ListingAuditData, snapshot: ListingSnap
     return {
       id: item.id, level,
       observation: fact?.observation || (same && model?.observation) || fallback,
-      fix: level === 'ok' || level === 'unknown' ? '' : priceFix || (same && model?.fix) || item.fix,
+      fix: level === 'ok' || level === 'unknown' ? '' : priceFix || fact?.fix || (same && model?.fix) || item.fix,
     };
   });
   return { ...output, criteria };
