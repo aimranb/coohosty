@@ -1,4 +1,5 @@
 import 'server-only';
+import { comparisonText } from '@/lib/listing-market';
 import { listingCriteria } from '@/lib/audit-tools';
 import { criterionIds, launchPrice, marketContext, needsLaunchPrice, ownerSettings, priceSteps, modelOutputSchema, platformOf, typeLabels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
 import { casablancaBenchmarkBrief } from '@/config/casablanca-benchmark';
@@ -39,6 +40,9 @@ Règles :
 - Appuyez-vous uniquement sur ce qui est fourni. N'inventez aucun équipement, aucune vue, aucune distance, aucun avis.
 - Si un critère ne peut pas être jugé avec les captures et le texte, mettez le niveau « unknown » et dites ce qu'il faudrait voir.
 - Dans les nouvelles descriptions, n'affirmez que ce qui est visible ou donné ; mettez « [à confirmer] » pour un détail probable mais non vérifié.
+- Sur une galerie complète de 25 photos ou plus, évaluez la qualité sur les vues reçues. En dessous de 15 photos la quantité est insuffisante, entre 15 et 24 elle est intermédiaire. Évaluez la couverture séparément.
+- La fourchette de revenus suppose le tarif de référence. Ne déduisez jamais un gain automatique d’un prix plus élevé. Distinguez frais voyageur et tarif de l’hôte. Utilisez les repères du même secteur ajustés à la taille en priorité. Comparez les villes et quartiers sans inventer de logements comparables.
+- Distinguez la couverture de la galerie. Citez les numéros des photos réellement analysées, les pièces documentées, les doublons visibles et les angles à reprendre. Une pièce hors échantillon n’est pas forcément absente. Ne supposez jamais que la première photo reçue est la couverture si le numéro 1 manque.
 - Les titres font 50 caractères au plus (limite d'Airbnb) : atout principal + quartier ou ville.
 - Les titres de saison reprennent les mots-clés de la saison qui correspondent vraiment à l'annonce (par exemple climatisation ou terrasse l'été, fibre ou bureau l'hiver) : n'inventez pas un équipement absent.
 - Pour le prix, servez-vous des chiffres du marché donnés. Ne promettez jamais la première page ni un revenu garanti.
@@ -46,7 +50,7 @@ Règles :
 - Quand vous citez un chiffre du marché, donnez une fourchette et nommez sa source (AirROI, Airbtics ou le relevé COOHOSTY).
 - Lisez la note de chaque catégorie (propreté, exactitude, arrivée, communication, emplacement, qualité-prix) si elle est visible, et repérez les badges « Coup de cœur voyageurs », « Superhôte » ou la mention « fait partie des 10 % les moins appréciés ».
 - Arrivée autonome : cherchez « Arrivée autonome », « Boîte à clé sécurisée », « Serrure à digicode » ou « Clés remises par l'hôte » dans les équipements ou les règles.
-- Ne conseillez jamais une hausse de plus de 15 % d'un coup. Si le prix actuel est bas, proposez les paliers donnés, à monter toutes les 2 semaines seulement si le calendrier continue de se remplir. Un prix bas avec un calendrier plein est un signe qu'on peut monter ; un calendrier vide demande d'abord de corriger l'annonce, pas de monter le prix.
+- Ne conseillez jamais une hausse de plus de 12 % d'un coup. Si le prix actuel est bas, proposez les paliers donnés, à monter toutes les 2 semaines seulement si le calendrier continue de se remplir. Un prix bas avec un calendrier plein est un signe qu'on peut monter ; un calendrier vide demande d'abord de corriger l'annonce, pas de monter le prix.
 - Ne parlez de prix de lancement que si les données l'indiquent (annonce avec peu d'avis).
 - Quand un critère est « unknown », dites dans la correction quelle capture envoyer (par exemple : la galerie complète, le calendrier des 2 prochains mois, les conditions d'annulation).
 - Écrivez en français simple, en vouvoyant le propriétaire, sans jargon. Les phrases sont courtes et concrètes.
@@ -62,7 +66,8 @@ export function marketBrief(data: ListingAuditData) {
   const market = marketContext(data);
   if (!market.scenarios) return `Ville : ${market.city}. Pas de données de marché fiables pour cette ville : donnez des conseils de prix qualitatifs, sans chiffre inventé.`;
   const lines = [`Ville : ${market.city}${market.areaName ? `, secteur ${market.areaName}` : ''}.`,
-    `Revenu mensuel estimé pour ce type de logement : ${money(market.scenarios.low)} (prudent) à ${money(market.scenarios.high)} (bien géré), médiane ${money(market.scenarios.mid)}. Méthode : ${market.scenarios.method}`];
+    `Revenu mensuel estimé pour ce type de logement : ${money(market.scenarios.low)} (prudent) à ${money(market.scenarios.high)} (haut de fourchette), référence ${money(market.scenarios.mid)}. Méthode : ${market.scenarios.method}`];
+  if (market.comparison) lines.push(comparisonText(market.comparison));
   if (market.area) lines.push(`Secteur : ${market.area.listings} annonces actives, ${market.area.occupancy} % d'occupation, prix moyen ${market.area.adr} MAD par nuit (${market.area.source}, ${market.area.period}).`);
   else if (market.areaName) lines.push(`Quartier indiqué par le propriétaire : ${market.areaName}. Nous n'avons pas de données propres à ce quartier : les chiffres ci-dessous sont ceux de toute la ville. Dites-le simplement si vous parlez du marché local.`);
   if (market.pricing) {
@@ -77,18 +82,20 @@ export function marketBrief(data: ListingAuditData) {
   return lines.join('\n');
 }
 
-export function userPrompt(data: ListingAuditData, snapshot: ListingSnapshot | null = null, photosSent = 0) {
+export function userPrompt(data: ListingAuditData, snapshot: ListingSnapshot | null = null, photosSent = 0, numbers?: number[]) {
   const platform = platformOf(data.listingUrl)?.name ?? 'inconnue';
+  const compared = marketContext(data).comparison;
   return [`Plateforme : ${platform}. Lien : ${data.listingUrl}`,
     `Type : ${typeLabels[data.type]}, ${data.bedrooms} chambre(s).`,
     `Titre actuel : ${data.title || snapshot?.title || '(non fourni)'}`,
     ...(snapshot ? [] : [`Description actuelle : ${data.description || '(non fournie)'}`]),
     `Prix actuel par nuit : ${data.nightlyPrice ?? 'non fourni'} MAD. Note : ${data.rating ?? 'non fournie'}. Nombre d'avis : ${data.reviews ?? 'non fourni'}.`,
     data.images.length ? `${data.images.length} capture(s) d'écran du propriétaire jointe(s) ci-dessus${photosSent ? `, après les ${photosSent} photos de l'annonce` : ''}.` : 'Aucune capture d’écran envoyée par le propriétaire.', '',
-    ...(snapshot ? [snapshotBrief(snapshot, photosSent), ''] : []),
+    ...(snapshot ? [snapshotBrief(snapshot, photosSent, numbers), ''] : []),
     ...(ownerSettings(data).length ? ['Réglages indiqués par le propriétaire (exacts, à utiliser pour les critères instant, cancellation et calendar) :', ...ownerSettings(data).map(line => `- ${line}`), ''] : []),
     'Données de marché COOHOSTY :', marketBrief(data), '',
-    ...(data.city === 'Casablanca' ? [casablancaMarketBrief(data.bedrooms), '', casablancaStudyBrief(data), '', casablancaBenchmarkBrief(data.bedrooms), ''] : []),
+    ...(compared ? [casablancaMarketBrief(data.bedrooms), '', casablancaStudyBrief(data), '', casablancaBenchmarkBrief(data.bedrooms), '']
+      : data.city === 'Casablanca' ? ['Données insuffisantes pour ce type de logement ou cette taille. Ne donnez pas de prix chiffré.'] : []),
     seasonsBrief(data.city), '',
     'Critères à noter (un élément par critère, dans cet ordre) :', criteriaGuide(), '',
     'Rendez l’audit au format JSON demandé.'].join('\n');
@@ -97,7 +104,7 @@ export function userPrompt(data: ListingAuditData, snapshot: ListingSnapshot | n
 export class AuditGenerationError extends Error {}
 
 /** Demande l'audit à Claude et vérifie la réponse. */
-export async function generateAudit(data: ListingAuditData, listing: { snapshot: ListingSnapshot; photos: { mediaType: string; data: string }[] } | null = null): Promise<ModelOutput> {
+export async function generateAudit(data: ListingAuditData, listing: { snapshot: ListingSnapshot; photos: { mediaType: string; data: string; number?: number }[] } | null = null): Promise<ModelOutput> {
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
   if (!apiKey) throw new AuditGenerationError('missing key');
   const response = await fetch('https://api.anthropic.com/v1/messages', {
@@ -107,7 +114,7 @@ export async function generateAudit(data: ListingAuditData, listing: { snapshot:
       model: auditModel(), max_tokens: 16000, system: SYSTEM,
       messages: [{ role: 'user', content: [
         ...[...(listing?.photos ?? []), ...data.images].map(image => ({ type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } })),
-        { type: 'text', text: userPrompt(data, listing?.snapshot ?? null, listing?.photos.length ?? 0) },
+        { type: 'text', text: userPrompt(data, listing?.snapshot ?? null, listing?.photos.length ?? 0, listing?.photos.map((image, i) => image.number ?? i + 1)) },
       ] }],
       output_config: { format: { type: 'json_schema', schema: outputSchema } },
     }),
