@@ -286,3 +286,25 @@ describe('seasons and special periods', () => {
     expect(modelOutputSchema.parse(output).seasonalPlan).toBeUndefined();
   });
 });
+
+describe('settings given by the owner', () => {
+  it('scores instant booking, cancellation and calendar from the owner’s answers, over Claude’s reading', () => {
+    const owned = listingAuditSchema.parse({ ...input, instantBook: 'no', cancellation: 'flexible', minNights: '3', calendarMonths: '12' });
+    const unknown = { ...output, criteria: output.criteria.map(item => ['instant', 'calendar', 'cancellation'].includes(item.id) ? { ...item, level: 'unknown' as const, fix: '' } : item) };
+    const audit = buildAudit(owned, unknown, 'test');
+    const level = (id: string) => audit.criteria.find(item => item.id === id)?.level;
+    expect([level('instant'), level('cancellation'), level('calendar')]).toEqual(['ko', 'ok', 'mid']);
+    expect(audit.criteria.find(item => item.id === 'instant')?.observation).toContain('réservation instantanée désactivée');
+    expect(audit.fixes.find(item => item.id === 'instant')?.fix).toContain('réservation instantanée');
+    expect(audit.score).not.toBe(buildAudit(data, unknown, 'test').score);
+    expect(buildAudit(listingAuditSchema.parse({ ...input, calendarMonths: '1' }), unknown, 'test').criteria.find(item => item.id === 'calendar')?.level).toBe('ko');
+  });
+  it('tells Claude the owner’s settings and keeps them in the request notes', () => {
+    const owned = listingAuditSchema.parse({ ...input, instantBook: 'yes', minNights: '2' });
+    expect(userPrompt(owned)).toContain('- Réservation instantanée : activée');
+    expect(userPrompt(owned)).toContain('- Séjour minimum : 2 nuits');
+    expect(userPrompt(data)).not.toContain('Réglages indiqués par le propriétaire');
+    expect(requestComments(owned, { type: 'Type', bedrooms: 'Chambres', city: 'Ville', address: 'Quartier' })).toContain('Réservation instantanée : activée');
+    expect(listingAuditSchema.safeParse({ ...input, cancellation: 'none' }).success).toBe(false);
+  });
+});
