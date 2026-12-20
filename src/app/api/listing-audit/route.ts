@@ -1,13 +1,16 @@
+import { z } from 'zod';
+import { originalProperty } from '@/lib/listing-follow-up';
 import { NextResponse } from 'next/server';
 import { rateLimit } from '@/server/rate-limit';
 import { readJson, requestIp, sameOrigin } from '@/server/security';
 import { verifyTurnstile } from '@/server/turnstile';
 import { deliverEmails } from '@/server/emails';
 import { SubmissionConflict } from '@/server/audit-service';
-import { accessKey, saveAudit, storeListingAudit } from '@/server/listing-audit-service';
-import { aiEnabled, auditModel, generateAudit } from '@/server/listing-audit-ai';
-import { listingPhotos, readListing, type ListingSnapshot } from '@/server/listing-reader';
-import { auditPreview, buildAudit, listingAuditSchema, orderNumber, readableLink, splitComments, LISTING_AUDIT_PRICE } from '@/lib/listing-audit';
+import { eligibleAudit, saveFollowUp, accessKey, saveAudit, storeListingAudit } from '@/server/listing-audit-service';
+import { aiEnabled } from '@/server/listing-audit-ai';
+import { evaluateListing } from '@/server/listing-evaluation';
+import { readListing, type ListingSnapshot } from '@/server/listing-reader';
+import { auditPreview, listingAuditSchema, orderNumber, readableLink, splitComments, LISTING_AUDIT_PRICE } from '@/lib/listing-audit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -20,7 +23,12 @@ export async function POST(request: Request) {
   try {
     let raw: unknown;
     try { raw = await readJson(request, BODY_LIMIT); } catch { return NextResponse.json({ error: 'invalid' }, { status: 400 }); }
-    const parsed = listingAuditSchema.safeParse(raw);
+    const follow = z.object({ followUp: z.object({ id: z.string().max(40), key: z.string().length(32) }).optional() }).safeParse(raw);
+    if (!follow.success) return NextResponse.json({ error: 'invalid' }, { status: 400 });
+    const ref = follow.data.followUp;
+    const parent = ref ? await eligibleAudit(ref.id, ref.key) : null;
+    if (ref && !parent) return NextResponse.json({ error: 'followUp' }, { status: 409 });
+    const parsed = listingAuditSchema.safeParse(parent ? { ...(raw as object), ...originalProperty(parent.audit), fullName: parent.fullName, phone: parent.phone } : raw);
     if (!parsed.success) return NextResponse.json({ error: 'validation', fields: Object.fromEntries(parsed.error.issues.map(issue => [String(issue.path[0]), issue.message])) }, { status: 422 });
     let data = parsed.data;
     // Lien Airbnb : le site lit la page publique de l'annonce. Si la lecture échoue et qu'il manque le titre ou les
@@ -34,6 +42,13 @@ export async function POST(request: Request) {
     // La limite passe avant l'appel à Claude : chaque audit coûte des crédits.
     if (!await rateLimit(`listing-audit:${requestIp(request)}`, 3, 3600)) return NextResponse.json({ error: 'rate' }, { status: 429, headers: { 'Retry-After': '3600' } });
     if (!await verifyTurnstile(data.turnstileToken)) return NextResponse.json({ error: 'verification' }, { status: 400 });
+    if (parent) {
+      if (!aiEnabled()) return NextResponse.json({ error: 'unavailable' }, { status: 503 });
+      const audit = await evaluateListing(data, snapshot);
+      if (audit.score === null) return NextResponse.json({ error: 'unavailable' }, { status: 503 });
+      if (!await saveFollowUp(parent, audit)) return NextResponse.json({ error: 'followUp' }, { status: 409 });
+      return NextResponse.json({ ok: true });
+    }
     const { request: saved, created } = await storeListingAudit(data);
     const order = { id: saved.id, key: accessKey(saved.id), number: orderNumber(saved.id), amount: LISTING_AUDIT_PRICE };
     const previous = splitComments(saved.comments).audit;
@@ -41,8 +56,7 @@ export async function POST(request: Request) {
     if (created) { try { await deliverEmails(saved.id); } catch { console.error('Listing audit notification remains in the email outbox'); } }
     if (!aiEnabled()) return NextResponse.json({ ok: true, order, preview: null, manual: true }, { status: 201 });
     try {
-      const listing = snapshot ? { snapshot, photos: await listingPhotos(snapshot.photoUrls) } : null;
-      const audit = buildAudit(data, await generateAudit(data, listing), auditModel());
+      const audit = await evaluateListing(data, snapshot);
       await saveAudit(saved.id, data, audit);
       return NextResponse.json({ ok: true, order, preview: auditPreview(audit) }, { status: 201 });
     } catch (error) {
