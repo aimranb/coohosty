@@ -35,8 +35,11 @@ describe('listing audit input', () => {
     expect(platformOf('javascript:alert(1)')).toBeNull();
     expect(listingAuditSchema.safeParse({ ...input, listingUrl: 'https://example.com' }).success).toBe(false);
   });
-  it('needs at least one screenshot and a city name when the city is not listed', () => {
-    expect(listingAuditSchema.safeParse({ ...input, images: [] }).success).toBe(false);
+  it('needs a title and a screenshot only when the link cannot be read, and a city name when the city is not listed', () => {
+    expect(listingAuditSchema.safeParse({ ...input, images: [], title: '' }).success).toBe(true);
+    expect(listingAuditSchema.safeParse({ ...input, listingUrl: 'https://www.airbnb.fr/s/Casablanca/homes', images: [] }).success).toBe(false);
+    const booking = listingAuditSchema.safeParse({ ...input, listingUrl: 'https://www.booking.com/hotel/ma/x.html', images: [], title: '' });
+    expect(booking.error?.issues.map(issue => issue.path[0]).sort()).toEqual(['images', 'title']);
     const other = listingAuditSchema.safeParse({ ...input, city: 'other', cityOther: '' });
     expect(other.success).toBe(false);
     expect(other.error?.issues[0].path[0]).toBe('cityOther');

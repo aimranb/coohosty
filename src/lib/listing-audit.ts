@@ -34,12 +34,18 @@ export function platformOf(url: string) {
   } catch { return null; }
 }
 
+/** Vrai pour un lien d'annonce Airbnb, que le site sait lire : le titre et les captures deviennent facultatifs. */
+export function readableLink(url: string) {
+  return platformOf(url)?.id === 'airbnb' && /\/rooms\/(?:plus\/)?\d{3,25}(?:[/?#]|$)/.test(url);
+}
+
 const text = (max: number) => z.string().trim().max(max, 'tooLong').refine(value => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value), 'invalid');
 const optionalNumber = (max: number) => z.union([z.literal(''), z.coerce.number().finite().min(0).max(max)]).optional().transform(value => value === '' || value === undefined ? null : value);
 
 export const listingAuditSchema = z.object({
   listingUrl: z.string().trim().max(1000).refine(value => platformOf(value) !== null, 'url'),
-  title: text(200).pipe(z.string().min(3, 'required')),
+  // Facultatif pour Airbnb : le site lit le titre sur la page de l'annonce. Obligatoire pour Booking.com et Vrbo.
+  title: text(200).default(''),
   description: text(8000).default(''),
   city: z.enum(auditCities), cityOther: text(80).default(''),
   areaId: z.string().max(40).default(''),
@@ -47,14 +53,16 @@ export const listingAuditSchema = z.object({
   areaOther: text(80).default(''),
   type: z.enum(listingTypes), bedrooms: z.coerce.number().int().min(0).max(10),
   nightlyPrice: optionalNumber(100_000), rating: optionalNumber(5), reviews: optionalNumber(100_000),
-  images: z.array(z.object({ mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']), data: z.string().min(100).max(MAX_IMAGE_CHARS).regex(/^[A-Za-z0-9+/=]+$/) })).min(1, 'images').max(MAX_IMAGES, 'images'),
+  images: z.array(z.object({ mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']), data: z.string().min(100).max(MAX_IMAGE_CHARS).regex(/^[A-Za-z0-9+/=]+$/) })).max(MAX_IMAGES, 'images').default([]),
   fullName: text(120).pipe(z.string().min(2, 'required')),
   phone: z.string().trim().max(24).refine(value => /^\+?[\d ().-]{8,24}$/.test(value) && value.replace(/\D/g, '').length >= 8 && value.replace(/\D/g, '').length <= 15, 'phone'),
   email: z.union([z.literal(''), z.email('email').max(254)]).default('').transform(value => value.trim().toLowerCase()),
   consent: z.boolean().refine(value => value, 'consent'),
   locale: z.enum(locales), submissionKey: z.uuid(), honeypot: z.string().max(0, 'invalid'), turnstileToken: z.string().max(2048).optional(),
 }).refine(value => value.city !== 'other' || value.cityOther.length >= 2, { path: ['cityOther'], message: 'required' })
-  .refine(value => value.city !== 'Casablanca' || value.areaId.length > 0 || value.areaOther.length >= 2, { path: ['areaId'], message: 'required' });
+  .refine(value => value.city !== 'Casablanca' || value.areaId.length > 0 || value.areaOther.length >= 2, { path: ['areaId'], message: 'required' })
+  .refine(value => readableLink(value.listingUrl) || value.title.length >= 3, { path: ['title'], message: 'required' })
+  .refine(value => readableLink(value.listingUrl) || value.images.length > 0, { path: ['images'], message: 'images' });
 export type ListingAuditInput = z.input<typeof listingAuditSchema>;
 export type ListingAuditData = z.output<typeof listingAuditSchema>;
 

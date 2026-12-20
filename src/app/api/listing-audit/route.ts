@@ -6,7 +6,8 @@ import { deliverEmails } from '@/server/emails';
 import { SubmissionConflict } from '@/server/audit-service';
 import { accessKey, saveAudit, storeListingAudit } from '@/server/listing-audit-service';
 import { aiEnabled, auditModel, generateAudit } from '@/server/listing-audit-ai';
-import { auditPreview, buildAudit, listingAuditSchema, orderNumber, splitComments, LISTING_AUDIT_PRICE } from '@/lib/listing-audit';
+import { listingPhotos, readListing, type ListingSnapshot } from '@/server/listing-reader';
+import { auditPreview, buildAudit, listingAuditSchema, orderNumber, readableLink, splitComments, LISTING_AUDIT_PRICE } from '@/lib/listing-audit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -21,7 +22,15 @@ export async function POST(request: Request) {
     try { raw = await readJson(request, BODY_LIMIT); } catch { return NextResponse.json({ error: 'invalid' }, { status: 400 }); }
     const parsed = listingAuditSchema.safeParse(raw);
     if (!parsed.success) return NextResponse.json({ error: 'validation', fields: Object.fromEntries(parsed.error.issues.map(issue => [String(issue.path[0]), issue.message])) }, { status: 422 });
-    const data = parsed.data;
+    let data = parsed.data;
+    // Lien Airbnb : le site lit la page publique de l'annonce. Si la lecture échoue et qu'il manque le titre ou les
+    // captures, on les demande au propriétaire (avant la vérification anti-robot, pour qu'il puisse renvoyer le formulaire).
+    let snapshot: ListingSnapshot | null = null;
+    if (readableLink(data.listingUrl) && await rateLimit(`listing-read:${requestIp(request)}`, 20, 3600)) snapshot = await readListing(data.listingUrl);
+    if (!snapshot && (data.images.length === 0 || data.title.length < 3)) {
+      return NextResponse.json({ error: 'validation', read: 'failed', fields: { ...(data.title.length < 3 ? { title: 'required' } : {}), ...(data.images.length === 0 ? { images: 'readFailed' } : {}) } }, { status: 422 });
+    }
+    if (snapshot) data = { ...data, title: data.title || snapshot.title.slice(0, 200), description: data.description || snapshot.description.slice(0, 8000), rating: data.rating ?? snapshot.rating, reviews: data.reviews ?? snapshot.reviews };
     // La limite passe avant l'appel à Claude : chaque audit coûte des crédits.
     if (!await rateLimit(`listing-audit:${requestIp(request)}`, 3, 3600)) return NextResponse.json({ error: 'rate' }, { status: 429, headers: { 'Retry-After': '3600' } });
     if (!await verifyTurnstile(data.turnstileToken)) return NextResponse.json({ error: 'verification' }, { status: 400 });
@@ -32,7 +41,8 @@ export async function POST(request: Request) {
     if (created) { try { await deliverEmails(saved.id); } catch { console.error('Listing audit notification remains in the email outbox'); } }
     if (!aiEnabled()) return NextResponse.json({ ok: true, order, preview: null, manual: true }, { status: 201 });
     try {
-      const audit = buildAudit(data, await generateAudit(data), auditModel());
+      const listing = snapshot ? { snapshot, photos: await listingPhotos(snapshot.photoUrls) } : null;
+      const audit = buildAudit(data, await generateAudit(data, listing), auditModel());
       await saveAudit(saved.id, data, audit);
       return NextResponse.json({ ok: true, order, preview: auditPreview(audit) }, { status: 201 });
     } catch (error) {

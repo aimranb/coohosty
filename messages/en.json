@@ -754,9 +754,9 @@
     "tagline": "Your Airbnb listing scored out of 100",
     "metaDescription": "Send your listing: score out of 100, fixes, new titles and descriptions, recommended price and possible income. Full audit for 490 MAD.",
     "title": "Get your listing audited",
-    "intro": "Send your Airbnb, Booking.com or Vrbo listing. You get your free score out of 100 right away. The full audit costs 490 MAD.",
+    "intro": "Paste the link to your Airbnb, Booking.com or Vrbo listing. You get your free score out of 100 right away. The full audit costs 490 MAD.",
     "step1": "Send your listing",
-    "step1Text": "The link, the title and a few screenshots. 2 minutes.",
+    "step1Text": "For Airbnb, the link is enough. For Booking.com or Vrbo: the title and a few screenshots. 2 minutes.",
     "step2": "Get your free score",
     "step2Text": "Your score out of 100 and the most important fix, in 1 to 2 minutes.",
     "step3": "Pay 490 MAD by bank transfer",
@@ -783,7 +783,7 @@
       "rating": "Current rating (out of 5)",
       "reviews": "Number of reviews",
       "images": "Listing screenshots",
-      "imagesHint": "At least 1 screenshot, up to 6. The more you send, the more accurate the score.",
+      "imagesHint": "Optional for Airbnb. For Booking.com or Vrbo: at least 1 screenshot, up to 6.",
       "fullName": "Full name",
       "phone": "WhatsApp number",
       "email": "Email",
@@ -792,7 +792,8 @@
       "remove": "Remove screenshot",
       "areaPlaceholder": "E.g. Maârif, Gauthier, Californie…",
       "areaKnown": "✓ We have data for this neighbourhood.",
-      "areaUnknownData": "No data for this neighbourhood yet: we will use figures for all of Casablanca."
+      "areaUnknownData": "No data for this neighbourhood yet: we will use figures for all of Casablanca.",
+      "airbnbOptional": "(optional for Airbnb)"
     },
     "types": {
       "apartment": "Apartment",
@@ -802,7 +803,7 @@
     },
     "submit": "See my free score",
     "analysing": "Analysing…",
-    "analysingText": "We are reading your listing and screenshots. This takes 1 to 2 minutes, please keep this page open.",
+    "analysingText": "We are reading your listing. This takes 1 to 2 minutes, please keep this page open.",
     "errors": {
       "required": "This field is required.",
       "url": "Paste an Airbnb, Booking.com or Vrbo listing link.",
@@ -816,13 +817,14 @@
       "rate": "Too many requests from this connection. Try again in an hour or message us on WhatsApp.",
       "verification": "The anti-bot check failed. Reload the page and try again.",
       "unavailable": "The service is temporarily unavailable. Try again or message us on WhatsApp.",
-      "form": "Please check the highlighted fields."
+      "form": "Please check the highlighted fields.",
+      "readFailed": "We could not read your listing from the link. Add at least 1 screenshot (the first photo and the title), then send again."
     },
     "previewTitle": "Your Coohosty Score",
     "outOf": "/ 100",
     "fixesFound": "{count, plural, one {# fix found} other {# fixes found}}",
     "revenue": "Possible income: {low} to {high} MAD per month",
-    "unknownHint": "Not visible in your screenshots, so not counted in the score: {items}. For a more precise score, run the audit again with these screenshots.",
+    "unknownHint": "Not visible on your listing or in your screenshots, so not counted in the score: {items}. For a more precise score, run the audit again with these screenshots.",
     "topFix": "Fix no. 1, on us",
     "lockedTitle": "In the full audit",
     "includes": "Every fix in detail · 4 new titles · description in French and English · photo plan · month-by-month price · possible income · PDF",
@@ -855,14 +857,14 @@
     "paidTitle": "Full audit · 490 MAD",
     "section1": "1. Your listing link",
     "section2": "2. Your listing content",
-    "section2Help": "Platforms don’t let us read a listing from the link alone: copy the title, then add your screenshots following the guide below.",
+    "section2Help": "Airbnb listing: we read the title, description, photos, amenities and reviews from the link. Screenshots are optional; they only help with price, calendar, instant booking and cancellation. Booking.com or Vrbo listing: copy the title and add your screenshots following the guide below.",
     "section3": "3. Your property",
     "moreDetails": "More details (optional)",
     "section4": "4. Your details",
     "addImages": "Add screenshots",
     "screenshotHow": "Open your listing, then take a screenshot: on a phone, press volume down and power together; on a Windows computer, press Windows + Shift + S.",
     "submitNote": "Free, no commitment. You only pay if you want the full audit.",
-    "guideIntro": "For an accurate audit, take these 6 screenshots of your listing, in this order:",
+    "guideIntro": "Optional for Airbnb. For an even more accurate audit, take these screenshots of your listing, in this order:",
     "guide": [
       {
         "title": "The first photo and the title",
@@ -888,6 +890,9 @@
         "title": "Rules and cancellation",
         "where": "The “Things to know” part: check-in, house rules, cancellation."
       }
-    ]
+    ],
+    "copyRib": "Copy the RIB and reference",
+    "copied": "Copied ✓",
+    "copyText": "Beneficiary: {beneficiary}\nRIB: {rib}\nReference: {order}\nAmount: {amount} MAD"
   }
 }
