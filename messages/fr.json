@@ -754,9 +754,9 @@
     "tagline": "Votre annonce Airbnb notée sur 100",
     "metaDescription": "Envoyez votre annonce : note sur 100, corrections, nouveaux titres et descriptions, prix conseillé et revenus possibles. Audit complet à 490 MAD.",
     "title": "Faites auditer votre annonce",
-    "intro": "Envoyez votre annonce Airbnb, Booking.com ou Vrbo. Vous recevez tout de suite votre note gratuite sur 100. L’audit complet coûte 490 MAD.",
+    "intro": "Collez le lien de votre annonce Airbnb, Booking.com ou Vrbo. Vous recevez tout de suite votre note gratuite sur 100. L’audit complet coûte 490 MAD.",
     "step1": "Envoyez votre annonce",
-    "step1Text": "Le lien, le titre et quelques captures d’écran. 2 minutes.",
+    "step1Text": "Pour Airbnb, le lien suffit. Pour Booking.com ou Vrbo : le titre et quelques captures d’écran. 2 minutes.",
     "step2": "Recevez votre note gratuite",
     "step2Text": "Votre note sur 100 et la correction la plus importante, en 1 à 2 minutes.",
     "step3": "Payez 490 MAD par virement",
@@ -783,7 +783,7 @@
       "rating": "Note actuelle (sur 5)",
       "reviews": "Nombre d’avis",
       "images": "Captures d’écran de l’annonce",
-      "imagesHint": "Au moins 1 capture, jusqu’à 6. Plus vous en envoyez, plus la note est précise.",
+      "imagesHint": "Facultatif pour Airbnb. Pour Booking.com ou Vrbo : au moins 1 capture, jusqu’à 6.",
       "fullName": "Nom complet",
       "phone": "Numéro WhatsApp",
       "email": "Email",
@@ -792,7 +792,8 @@
       "remove": "Retirer la capture",
       "areaPlaceholder": "Ex. : Maârif, Gauthier, Californie…",
       "areaKnown": "✓ Nous avons les données de ce quartier.",
-      "areaUnknownData": "Pas encore de données propres à ce quartier : nous utiliserons les chiffres de tout Casablanca."
+      "areaUnknownData": "Pas encore de données propres à ce quartier : nous utiliserons les chiffres de tout Casablanca.",
+      "airbnbOptional": "(facultatif pour Airbnb)"
     },
     "types": {
       "apartment": "Appartement",
@@ -802,7 +803,7 @@
     },
     "submit": "Voir ma note gratuite",
     "analysing": "Analyse en cours…",
-    "analysingText": "Nous lisons votre annonce et vos captures. Cela prend 1 à 2 minutes, ne fermez pas la page.",
+    "analysingText": "Nous lisons votre annonce. Cela prend 1 à 2 minutes, ne fermez pas la page.",
     "errors": {
       "required": "Ce champ est obligatoire.",
       "url": "Collez un lien d’annonce Airbnb, Booking.com ou Vrbo.",
@@ -816,13 +817,14 @@
       "rate": "Trop de demandes depuis cette connexion. Réessayez dans une heure ou écrivez-nous sur WhatsApp.",
       "verification": "La vérification anti-robot a échoué. Rechargez la page et réessayez.",
       "unavailable": "Le service est momentanément indisponible. Réessayez ou écrivez-nous sur WhatsApp.",
-      "form": "Vérifiez les champs signalés."
+      "form": "Vérifiez les champs signalés.",
+      "readFailed": "Nous n’avons pas pu lire votre annonce à partir du lien. Ajoutez au moins 1 capture d’écran (la première photo et le titre), puis renvoyez."
     },
     "previewTitle": "Votre Coohosty Score",
     "outOf": "/ 100",
     "fixesFound": "{count, plural, one {# correction trouvée} other {# corrections trouvées}}",
     "revenue": "Revenu possible : {low} à {high} MAD par mois",
-    "unknownHint": "Non visible dans vos captures, donc pas compté dans la note : {items}. Pour une note plus précise, refaites l’audit avec ces captures.",
+    "unknownHint": "Non visible sur votre annonce ni dans vos captures, donc pas compté dans la note : {items}. Pour une note plus précise, refaites l’audit avec ces captures.",
     "topFix": "Correction n° 1, offerte",
     "lockedTitle": "Dans l’audit complet",
     "includes": "Toutes les corrections détaillées · 4 nouveaux titres · description en français et en anglais · plan photo · prix conseillé mois par mois · revenus possibles · PDF",
@@ -855,14 +857,14 @@
     "paidTitle": "Audit complet · 490 MAD",
     "section1": "1. Le lien de votre annonce",
     "section2": "2. Le contenu de l’annonce",
-    "section2Help": "Les plateformes ne permettent pas de lire une annonce avec le lien seul : copiez le titre, puis ajoutez vos captures d’écran en suivant le guide ci-dessous.",
+    "section2Help": "Annonce Airbnb : nous lisons le titre, la description, les photos, les équipements et les avis à partir du lien. Les captures sont facultatives ; elles servent seulement pour le prix, le calendrier, la réservation instantanée et l’annulation. Annonce Booking.com ou Vrbo : copiez le titre et ajoutez vos captures en suivant le guide ci-dessous.",
     "section3": "3. Votre logement",
     "moreDetails": "Plus de détails (facultatif)",
     "section4": "4. Vos coordonnées",
     "addImages": "Ajouter des captures d’écran",
     "screenshotHow": "Ouvrez votre annonce, puis faites une capture : sur téléphone, appuyez en même temps sur volume bas et marche ; sur ordinateur Windows, appuyez sur Windows + Maj + S.",
     "submitNote": "Gratuit et sans engagement. Vous payez seulement si vous voulez l’audit complet.",
-    "guideIntro": "Pour un audit précis, faites ces 6 captures sur votre annonce, dans cet ordre :",
+    "guideIntro": "Facultatif pour Airbnb. Pour un audit encore plus précis, faites ces captures sur votre annonce, dans cet ordre :",
     "guide": [
       {
         "title": "La première photo et le titre",
@@ -888,6 +890,9 @@
         "title": "Les règles et l’annulation",
         "where": "La partie « À savoir » : arrivée, règlement intérieur, annulation."
       }
-    ]
+    ],
+    "copyRib": "Copier le RIB et le motif",
+    "copied": "Copié ✓",
+    "copyText": "Bénéficiaire : {beneficiary}\nRIB : {rib}\nMotif : {order}\nMontant : {amount} MAD"
   }
 }
