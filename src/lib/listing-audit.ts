@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { locales } from '@/config/site';
 import { estimatorCities, MANAGED_OCCUPANCY, cityBaselines, type EstimatorCity, type Scenarios } from './estimator';
 import { listingCriteria, scoreListing, monthlyProjection, pricingPlan, defaultPricing, type Level } from './audit-tools';
-import { comparableRange, listingScenarios, type Comparison } from './listing-market';
+import { comparableRange, marketConfidence, listingScenarios, type Comparison } from './listing-market';
 import { casablancaAreas, areaSources, areaAdrMad, areaFromName } from '@/config/casablanca-areas';
 
 export const LISTING_AUDIT_SOURCE = 'listing-audit';
@@ -241,6 +241,7 @@ export function totalMadGain(fixes: { mad?: { low: number; high: number } }[]) {
 export function auditPreview(audit: ListingAudit) {
   return {
     coverage: { rated: audit.criteria.filter(c => c.level !== 'unknown').length, total: audit.criteria.length },
+    confidence: marketConfidence(audit.market.comparison),
     comparison: audit.market.comparison ? { name: audit.market.comparison.name, count: audit.market.comparison.count, low: audit.market.comparison.low, high: audit.market.comparison.high } : null,
     rates: audit.market.rates, base: audit.market.pricing?.base, photosChecked: audit.photosChecked,
     score: audit.score, verdict: audit.verdict, fixesCount: audit.fixes.length,
