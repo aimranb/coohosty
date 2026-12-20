@@ -64,10 +64,13 @@ export const modelOutputSchema = z.object({
   summary: z.string(),
   strengths: z.array(z.string()),
   criteria: z.array(z.object({ id: z.enum(criterionIds), level: z.enum(['ok', 'mid', 'ko', 'unknown']), observation: z.string(), fix: z.string() })),
-  titles: z.array(z.object({ lang: z.enum(['fr', 'en']), text: z.string() })),
+  // season : « annee » pour un titre de toute l'année, « ete » ou « hiver » pour un titre de saison (absent des anciens audits).
+  titles: z.array(z.object({ lang: z.enum(['fr', 'en']), text: z.string(), season: z.enum(['annee', 'ete', 'hiver']).optional() })),
   descriptionFr: z.string(), descriptionEn: z.string(),
   photoPlan: z.array(z.string()), amenitiesToAdd: z.array(z.string()),
   pricingAdvice: z.string(), visibilityActions: z.array(z.string()),
+  // Calendrier de saison : période, mots-clés et changements à faire (absent des anciens audits).
+  seasonalPlan: z.array(z.string()).optional(),
 });
 export type ModelOutput = z.infer<typeof modelOutputSchema>;
 

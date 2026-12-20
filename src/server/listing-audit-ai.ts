@@ -4,6 +4,7 @@ import { criterionIds, launchPrice, marketContext, needsLaunchPrice, priceSteps,
 import { casablancaBenchmarkBrief } from '@/config/casablanca-benchmark';
 import { casablancaMarketBrief } from '@/config/casablanca-market';
 import { casablancaStudyBrief } from '@/config/casablanca-study';
+import { seasonsBrief } from '@/config/casablanca-seasons';
 
 export const auditModel = () => process.env.ANTHROPIC_MODEL?.trim() || 'claude-sonnet-5-5';
 export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
@@ -19,15 +20,16 @@ const outputSchema = {
       id: { type: 'string', enum: criterionIds }, level: { type: 'string', enum: ['ok', 'mid', 'ko', 'unknown'] },
       observation: str('Ce que vous voyez, concrètement, en une phrase.'), fix: str('La correction précise à faire pour cette annonce, en une ou deux phrases. Vide si le niveau est ok.'),
     }, required: ['id', 'level', 'observation', 'fix'] } },
-    titles: { type: 'array', description: '2 titres en français puis 2 en anglais, 50 caractères maximum chacun.', items: { type: 'object', additionalProperties: false, properties: { lang: { type: 'string', enum: ['fr', 'en'] }, text: str() }, required: ['lang', 'text'] } },
+    titles: { type: 'array', description: '2 titres en français puis 2 en anglais pour toute l’année (season « annee »), puis 1 titre en français pour l’été (season « ete ») et 1 pour l’hiver (season « hiver »). 50 caractères maximum chacun.', items: { type: 'object', additionalProperties: false, properties: { lang: { type: 'string', enum: ['fr', 'en'] }, text: str(), season: { type: 'string', enum: ['annee', 'ete', 'hiver'] } }, required: ['lang', 'text', 'season'] } },
     descriptionFr: str('Nouvelle description en français, 600 à 1000 caractères.'),
     descriptionEn: str('La même description en anglais.'),
     photoPlan: list('Plan photo : ordre et contenu des photos à faire ou refaire, 5 à 8 éléments.'),
     amenitiesToAdd: list('Équipements à cocher ou à ajouter, seulement s’ils sont plausibles ou absents des captures.'),
     pricingAdvice: str('Conseil de prix en 2 à 4 phrases, appuyé sur les chiffres du marché fournis.'),
     visibilityActions: list('Actions pour remonter dans les résultats de recherche, 4 à 6 éléments, sans promesse de classement.'),
+    seasonalPlan: list('Calendrier de saison pour cette annonce, 4 à 6 éléments : été, hiver, Ramadan, été des MRE, et pour Casablanca les événements et salons utiles à son quartier. Chaque élément commence par la période et ses dates, puis donne les mots-clés à mettre dans le titre et la première phrase de la description, et le réglage de prix ou de séjour minimum.'),
   },
-  required: ['summary', 'strengths', 'criteria', 'titles', 'descriptionFr', 'descriptionEn', 'photoPlan', 'amenitiesToAdd', 'pricingAdvice', 'visibilityActions'],
+  required: ['summary', 'strengths', 'criteria', 'titles', 'descriptionFr', 'descriptionEn', 'photoPlan', 'amenitiesToAdd', 'pricingAdvice', 'visibilityActions', 'seasonalPlan'],
 };
 
 const SYSTEM = `Vous êtes l'auditeur d'annonces de COOHOSTY, conciergerie de location courte durée au Maroc.
@@ -37,6 +39,7 @@ Règles :
 - Si un critère ne peut pas être jugé avec les captures et le texte, mettez le niveau « unknown » et dites ce qu'il faudrait voir.
 - Dans les nouvelles descriptions, n'affirmez que ce qui est visible ou donné ; mettez « [à confirmer] » pour un détail probable mais non vérifié.
 - Les titres font 50 caractères au plus (limite d'Airbnb) : atout principal + quartier ou ville.
+- Les titres de saison reprennent les mots-clés de la saison qui correspondent vraiment à l'annonce (par exemple climatisation ou terrasse l'été, fibre ou bureau l'hiver) : n'inventez pas un équipement absent.
 - Pour le prix, servez-vous des chiffres du marché donnés. Ne promettez jamais la première page ni un revenu garanti.
 - Tous les montants sont en dirhams (MAD). N'écrivez jamais un montant en dollars ($, USD) ni en euros.
 - Quand vous citez un chiffre du marché, donnez une fourchette et nommez sa source (AirROI, Airbtics ou le relevé COOHOSTY).
@@ -82,6 +85,7 @@ export function userPrompt(data: ListingAuditData) {
     `${data.images.length} capture(s) d'écran jointe(s) ci-dessus.`, '',
     'Données de marché COOHOSTY :', marketBrief(data), '',
     ...(data.city === 'Casablanca' ? [casablancaMarketBrief(data.bedrooms), '', casablancaStudyBrief(data), '', casablancaBenchmarkBrief(data.bedrooms), ''] : []),
+    seasonsBrief(data.city), '',
     'Critères à noter (un élément par critère, dans cet ordre) :', criteriaGuide(), '',
     'Rendez l’audit au format JSON demandé.'].join('\n');
 }

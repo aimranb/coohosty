@@ -23,7 +23,9 @@ function Highlighted({ text }: { text: string }) {
 export function ListingAuditReport({ audit, order, actions }: { audit: ListingAudit; order: string; actions?: ReactNode }) {
   const { listing, market, ai } = audit;
   const byId = new Map(audit.criteria.map(item => [item.id, item]));
-  const titles = [...ai.titles.filter(title => title.lang === 'fr'), ...ai.titles.filter(title => title.lang === 'en')];
+  const yearRound = ai.titles.filter(title => !title.season || title.season === 'annee');
+  const titles = [...yearRound.filter(title => title.lang === 'fr'), ...yearRound.filter(title => title.lang === 'en'), ...ai.titles.filter(title => title.season === 'ete'), ...ai.titles.filter(title => title.season === 'hiver')];
+  const seasonLabel = { annee: '', ete: 'Été · ', hiver: 'Hiver · ' } as const;
   const score = audit.score ?? 0;
   const rated = audit.criteria.filter(item => item.level !== 'unknown').length;
   const steps = market.pricing ? priceSteps(listing.nightlyPrice, market.pricing.base) : null;
@@ -89,7 +91,7 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
         {titles.map((title, index) => <div className={styles.titleRow} key={index}>
           <span className={styles.lang}>{title.lang.toUpperCase()}</span>
           <span className={styles.titleText}>{title.text}</span>
-          <span className={styles.count}>{title.text.length} / 50 caractères<span><span style={{ width: `${Math.min(100, title.text.length * 2)}%` }}/></span></span>
+          <span className={styles.count}>{title.season ? seasonLabel[title.season] : ''}{title.text.length} / 50 caractères<span><span style={{ width: `${Math.min(100, title.text.length * 2)}%` }}/></span></span>
           <CopyButton text={title.text}/>
         </div>)}
       </div>
@@ -135,6 +137,10 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
       <div className={styles.head}><div><small>08 · VISIBILITÉ</small><h3>Pour remonter dans les résultats</h3></div></div>
       <ul className={styles.list}>{ai.visibilityActions.map(item => <li key={item}>{item}</li>)}</ul>
       <p className={styles.note}>Aucune plateforme ne permet de garantir une place sur la première page : ces actions augmentent vos chances.</p>
+      {ai.seasonalPlan && ai.seasonalPlan.length > 0 && <>
+        <p className={styles.note}><strong>Selon la saison</strong> : changez le titre et la première phrase de la description au début de chaque période.</p>
+        <ul className={styles.list}>{ai.seasonalPlan.map(item => <li key={item}>{item}</li>)}</ul>
+      </>}
     </section>}
 
     <section className={styles.wrap}>

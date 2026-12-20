@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { auditPreview, buildAudit, launchPrice, orderFixes, isPaid, listingAuditSchema, marketContext, needsLaunchPrice, priceSteps, orderNumber, platformOf, requestComments, splitComments, totalMadGain, withMadGains, type ModelOutput } from '@/lib/listing-audit';
+import { auditPreview, buildAudit, launchPrice, orderFixes, isPaid, listingAuditSchema, marketContext, needsLaunchPrice, priceSteps, orderNumber, platformOf, requestComments, splitComments, totalMadGain, withMadGains, modelOutputSchema, type ModelOutput } from '@/lib/listing-audit';
 import { prefillFromRequest } from '@/lib/estimate-prefill';
 import { listingCriteria } from '@/lib/audit-tools';
 import { generateAudit, marketBrief, userPrompt } from '@/server/listing-audit-ai';
 import { occupancyScenarios } from '@/lib/estimator';
 import { areaFromName, searchAreas } from '@/config/casablanca-areas';
 import { casablancaStudy, casablancaStudyBrief, studyBasePrice, studyZoneFor } from '@/config/casablanca-study';
+import { seasonsBrief } from '@/config/casablanca-seasons';
 import en from '../messages/en.json';
 
 const image = { mediaType: 'image/jpeg' as const, data: 'A'.repeat(200) };
@@ -265,5 +266,20 @@ describe('advised price and MAD gain from the Casablanca study', () => {
     const total = totalMadGain(audit.fixes)!;
     expect(audit.fixes.every(item => item.mad && item.mad.high >= item.mad.low)).toBe(true);
     expect(total.high).toBeLessThanOrEqual(Math.round(audit.market.scenarios!.high - audit.market.scenarios!.mid) + 10);
+  });
+});
+
+describe('seasons and special periods', () => {
+  it('gives Claude the seasons, Ramadan and the MRE summer, with Casablanca events only for Casablanca', () => {
+    const casa = userPrompt({ ...data, city: 'Casablanca', areaId: 'maarif' });
+    for (const text of ['Saisons et périodes spéciales', 'Été (juin à septembre)', 'Hiver (novembre à mars)', 'Ramadan 2027', 'opération Marhaba', 'Jazzablanca', 'Foire internationale de Casablanca']) expect(casa).toContain(text);
+    const meknes = userPrompt({ ...data, city: 'Meknès' });
+    expect(meknes).toContain('Ramadan 2027');
+    expect(meknes).not.toContain('Jazzablanca');
+    expect(seasonsBrief('Casablanca')).not.toMatch(/USD|\$/);
+  });
+  it('accepts seasonal titles and a seasonal plan, and still reads older audits', () => {
+    expect(modelOutputSchema.parse({ ...output, titles: [{ lang: 'fr', text: 'Studio clim · Corniche', season: 'ete' }], seasonalPlan: ['Été : climatisation'] }).seasonalPlan).toEqual(['Été : climatisation']);
+    expect(modelOutputSchema.parse(output).seasonalPlan).toBeUndefined();
   });
 });
