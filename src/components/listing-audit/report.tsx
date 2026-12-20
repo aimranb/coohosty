@@ -1,3 +1,4 @@
+import { comparisonText } from '@/lib/listing-market';
 import type { ReactNode } from 'react';
 import { launchPrice, needsLaunchPrice, priceSteps, totalMadGain, type ListingAudit } from '@/lib/listing-audit';
 import { CopyButton } from './copy-button';
@@ -52,7 +53,8 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
           <div className={styles.verdictBox}>
             <small>VERDICT</small>
             <strong>{audit.verdict || 'Note impossible : informations insuffisantes'}</strong>
-            <span>{rated} critères sur {audit.criteria.length} notés</span>
+            <span>{rated} critères sur {audit.criteria.length} notés{rated < audit.criteria.length && ' · note provisoire'}</span>
+            {audit.photosChecked !== undefined && <span>{audit.photosChecked} photos de galerie analysées</span>}
             <span>{audit.fixes.length} correction{audit.fixes.length > 1 ? 's' : ''} à faire</span>
           </div>
         </div>
@@ -61,14 +63,14 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
         <div><small>CORRECTIONS</small><strong>{audit.fixes.length}</strong><span>de la plus utile à la moins utile</span></div>
         {market.scenarios && <div><small>REVENU POSSIBLE</small><strong>{(Math.round(market.scenarios.low / 100) * 100).toLocaleString('fr-FR')} – {(Math.round(market.scenarios.high / 100) * 100).toLocaleString('fr-FR')}</strong><span>MAD par mois</span></div>}
         {listing.nightlyPrice !== null && <div><small>PRIX ACTUEL</small><strong>{money(listing.nightlyPrice)}</strong><span>par nuit</span></div>}
-        {market.pricing && <div><small>PRIX DE BASE CONSEILLÉ</small><strong>{money(market.pricing.base)}</strong><span>à atteindre par paliers</span></div>}
+        {market.pricing && <div><small>PRIX DE BASE CONSEILLÉ</small><strong>{money(market.pricing.base)}</strong><span>repère à comparer au tarif actuel</span></div>}
       </div>
     </header>
 
     {(ai.strengths.length > 0 || audit.fixes.length > 0) && <section className={styles.wrap}>
       <div className={styles.head}><div><small>01 · PLAN D’ACTION</small><h3>Corrections, de la plus importante à la moins importante</h3></div></div>
-      {audit.fixes.length ? <div className={styles.fixes}>{audit.fixes.map((fix, index) => <div className={styles.fix} key={fix.id}><span className={styles.fixNumber}>{index + 1}</span><div><strong>{fix.label}</strong><p>{fix.fix}</p>{fix.mad && fix.mad.high > 0 && <p className={styles.note}>Gain estimé : +{fix.mad.low.toLocaleString('fr-FR')} à +{fix.mad.high.toLocaleString('fr-FR')} MAD par mois</p>}</div><span className={styles.gain}>+{pts(fix.gain)} pts</span></div>)}</div> : <p className={styles.note}>Aucune correction importante : l’annonce est déjà bien préparée.</p>}
-      {totalGain && totalGain.high > 0 && <p className={styles.note}>Gain total estimé si tout est corrigé : +{totalGain.low.toLocaleString('fr-FR')} à +{totalGain.high.toLocaleString('fr-FR')} MAD par mois. Estimation COOHOSTY : l’écart entre le revenu typique du quartier et celui d’une annonce bien gérée, réparti selon les points de chaque correction. Ce n’est pas une garantie.</p>}
+      {audit.fixes.length ? <div className={styles.fixes}>{audit.fixes.map((fix, index) => <div className={styles.fix} key={fix.id}><span className={styles.fixNumber}>{index + 1}</span><div><strong>{fix.label}</strong><p>{fix.fix}</p>{fix.mad && fix.mad.high > 0 && <p className={styles.note}>Potentiel indicatif : +{fix.mad.low.toLocaleString('fr-FR')} à +{fix.mad.high.toLocaleString('fr-FR')} MAD par mois</p>}</div><span className={styles.gain}>+{pts(fix.gain)} pts</span></div>)}</div> : <p className={styles.note}>Aucune correction importante : l’annonce est déjà bien préparée.</p>}
+      {totalGain && totalGain.high > 0 && <p className={styles.note}>Potentiel total indicatif : +{totalGain.low.toLocaleString('fr-FR')} à +{totalGain.high.toLocaleString('fr-FR')} MAD par mois. {market.rates ? 'Simulation plafonnée à 30 % du scénario de référence, répartie selon les points perdus avec un objectif de 60 % d’occupation. Aucun effet individuel mesuré ou garanti.' : 'Estimation COOHOSTY sans garantie.'}</p>}
       {ai.strengths.length > 0 && <><p className={styles.note} style={{ fontWeight: 600, color: '#171717' }}>Vos points forts</p><ul className={styles.list}>{ai.strengths.map(item => <li key={item}>{item}</li>)}</ul></>}
     </section>}
 
@@ -103,7 +105,7 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
         <div className={styles.desc}><div className={styles.descTop}><span>FRANÇAIS</span><span>{ai.descriptionFr.length} caractères</span></div><p><Highlighted text={ai.descriptionFr}/></p><CopyButton text={ai.descriptionFr} label="Copier la description"/></div>
         <div className={styles.desc}><div className={styles.descTop}><span>ANGLAIS</span><span>{ai.descriptionEn.length} caractères</span></div><p><Highlighted text={ai.descriptionEn}/></p><CopyButton text={ai.descriptionEn} label="Copy the description"/></div>
       </div>
-      <p className={styles.note}>Remplacez chaque passage surligné « [à confirmer] » par la bonne information avant de publier.</p>
+      {/\[à confirmer\]|\[to confirm\]/i.test(ai.descriptionFr + ai.descriptionEn) && <p className={styles.note}>Remplacez chaque passage surligné « [à confirmer] » par la bonne information avant de publier.</p>}
     </section>
 
     <section className={styles.wrap}>
@@ -115,6 +117,7 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
     <section className={styles.wrap}>
       <div className={styles.price}>
         <div className={styles.head}><div><small>06 · PRIX</small><h3>Votre prix, palier par palier</h3></div></div>
+        {market.comparison && <p className={styles.note}>{comparisonText(market.comparison)}</p>}
         <p>{ai.pricingAdvice}</p>
         {market.pricing && <>
           {steps && listing.nightlyPrice !== null && <><p>Montée conseillée par paliers, toutes les 2 semaines si le calendrier continue de se remplir (sinon, restez au palier précédent) :</p>
@@ -128,8 +131,9 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
 
     {market.scenarios && <section className={`${styles.wrap} ${styles.light}`}>
       <div className={styles.head}><div><small>07 · REVENUS</small><h3>Revenus possibles</h3></div></div>
-      <div className={styles.numbers}><div><span>Prudent</span><strong>{money(market.scenarios.low)}</strong></div><div><span>Typique du quartier</span><strong>{money(market.scenarios.mid)}</strong></div><div><span>Annonce bien gérée</span><strong>{money(market.scenarios.high)}</strong></div></div>
+      <div className={styles.numbers}><div><span>Prudent</span><strong>{money(market.scenarios.low)}</strong></div><div><span>{market.rates ? 'Référence' : 'Typique du quartier'}</span><strong>{money(market.scenarios.mid)}</strong></div><div><span>{market.rates ? 'Borne haute observée' : 'Annonce bien gérée'}</span><strong>{money(market.scenarios.high)}</strong></div></div>
       <p className={styles.note}>Par mois, réservations brutes avant frais de plateforme, ménage et charges. {market.scenarios.method}</p>
+      {market.rates && listing.nightlyPrice && market.pricing && <p className={styles.note}>Au tarif saisi de {money(listing.nightlyPrice)}, il faudrait environ {Math.ceil(market.scenarios.mid / listing.nightlyPrice)} nuits réservées pour atteindre le scénario de référence{market.scenarios.mid / listing.nightlyPrice > 31 ? ' (impossible sur un seul mois)' : ''}. Une hausse de tarif peut réduire la demande.</p>}
       {market.months && <div className="table-scroll"><table className={styles.table}><thead><tr><th>Mois</th><th>Revenu estimé</th><th>Occupation du marché</th></tr></thead><tbody>{market.months.map(month => <tr key={month.month}><td>{month.month}</td><td>{money(month.revenue)}</td><td>{month.occupancy.toLocaleString('fr-FR')} %</td></tr>)}</tbody></table></div>}
     </section>}
 

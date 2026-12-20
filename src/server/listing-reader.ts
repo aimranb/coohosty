@@ -11,6 +11,7 @@ export type ListingSnapshot = {
   highlights: string[];
   photos: number;
   photoUrls: string[];
+  photoNumbers?: number[];
   photoRooms: string[];
   amenities: string[];
   missing: string[];
@@ -30,6 +31,30 @@ export type ListingSnapshot = {
 
 const MAX_HTML = 4_000_000;
 const MAX_PHOTO_BYTES = 600_000;
+const MAX_PHOTOS = 10;
+
+// Conserver le début du carrousel, puis une vue de chaque nouvelle pièce.
+// Compléter avec des vues réparties dans le reste de la galerie.
+export function gallerySample(images: { url: string; room: string }[]) {
+  const chosen = new Set<number>();
+  const seen = new Set<string>();
+  const rooms = new Set<string>();
+  function pick(i: number) {
+    const image = images[i];
+    if (!image || chosen.size >= MAX_PHOTOS) return;
+    const key = image.url.split('?')[0];
+    if (seen.has(key)) return;
+    seen.add(key);
+    chosen.add(i);
+    if (image.room) rooms.add(image.room);
+  }
+  for (let i = 0; i < 4; i++) pick(i);
+  images.forEach(({ room }, i) => { if (room && !rooms.has(room)) pick(i); });
+  const gaps = MAX_PHOTOS - chosen.size;
+  for (let i = 1; i <= gaps; i++) pick(Math.round(3 + (images.length - 4) * i / gaps));
+  images.forEach((_, i) => pick(i));
+  return [...chosen].sort((a, b) => a - b);
+}
 
 /** Lien canonique d'une annonce Airbnb (https://www.airbnb.fr/rooms/<id>), ou null si ce n'est pas une annonce Airbnb. */
 export function airbnbRoomUrl(url: string) {
@@ -86,6 +111,7 @@ export function parseListingPage(html: string): ListingSnapshot | null {
 
   const edges = arr(at(pdp, 'heroMedia', 'edges'));
   const images = edges.map(edge => obj(at(edge, 'node', 'image'))).filter((image): image is Json => Boolean(image && str(image.uri)));
+  const sample = gallerySample(images.map(image => ({ url: str(image.uri), room: str(at(arr(image.tags)[0], 'name')) })));
   const rooms = new Map<string, number>();
   for (const image of images) for (const tag of arr(image.tags).slice(0, 1)) { const name = ROOM_LABELS[str(at(tag, 'name'))]; if (name) rooms.set(name, (rooms.get(name) ?? 0) + 1); }
 
@@ -114,7 +140,8 @@ export function parseListingPage(html: string): ListingSnapshot | null {
     overview: arr(at(pdp, 'overview', 'items')).map(str).filter(Boolean),
     highlights: arr(pdp.highlights).map(item => ugc(at(item, 'headline', 'ugcContent')) || str(at(item, 'headline', 'localizedContent'))).filter(Boolean),
     photos: images.length,
-    photoUrls: images.map(image => str(image.uri)).slice(0, 4),
+    photoUrls: sample.map(index => str(images[index].uri)),
+    photoNumbers: sample.map(index => index + 1),
     photoRooms: [...rooms].sort((a, b) => b[1] - a[1]).map(([name, total]) => `${name} (${total})`),
     amenities, missing,
     rating: Number.isFinite(average) && average > 0 ? average : null,
@@ -163,17 +190,17 @@ export async function readListing(url: string): Promise<ListingSnapshot | null> 
 }
 
 /** Télécharge les premières photos de l'annonce (la couverture d'abord) pour que Claude les voie. Les photos illisibles sont ignorées. */
-export async function listingPhotos(urls: string[]) {
-  const photos = await Promise.all(urls.slice(0, 4).map(async url => {
+export async function listingPhotos(urls: string[], numbers?: number[]) {
+  const photos = await Promise.all(urls.slice(0, MAX_PHOTOS).map(async (url, index) => {
     try {
       const parsed = new URL(url);
       if (parsed.protocol !== 'https:' || !/(^|\.)muscache\.com$/.test(parsed.hostname)) return null;
       parsed.search = '?im_w=720';
-      const response = await fetch(parsed, { headers: { 'user-agent': HEADERS['user-agent'], accept: 'image/jpeg,image/*' }, signal: AbortSignal.timeout(8_000) });
+      const response = await fetch(parsed, { redirect: 'error', headers: { 'user-agent': HEADERS['user-agent'], accept: 'image/jpeg,image/*' }, signal: AbortSignal.timeout(8_000) });
       const type = response.headers.get('content-type')?.split(';')[0].trim();
       if (!response.ok || (type !== 'image/jpeg' && type !== 'image/png' && type !== 'image/webp')) return null;
       const body = await readCapped(response, MAX_PHOTO_BYTES);
-      return body ? { mediaType: type, data: body.toString('base64') } as const : null;
+      return body ? { mediaType: type, data: body.toString('base64'), ...(numbers ? { number: numbers[index] } : {}) } as const : null;
     } catch { return null; }
   }));
   return photos.filter((photo): photo is NonNullable<typeof photo> => photo !== null);
@@ -181,11 +208,14 @@ export async function listingPhotos(urls: string[]) {
 
 const list = (items: string[], empty = 'non indiqué') => (items.length ? items.join(', ') : empty);
 /** Résumé de l'annonce lue, pour la consigne envoyée à Claude. */
-export function snapshotBrief(snapshot: ListingSnapshot, photosSent: number) {
+export function snapshotBrief(snapshot: ListingSnapshot, photosSent: number, numbers = snapshot.photoNumbers?.slice(0, photosSent) ?? []) {
+  const attached = photosSent === 0 ? ' Aucune photo de galerie reçue.' : numbers.every((v,i) => v === i + 1)
+    ? ` Les ${photosSent} premières photos (la 1re est la couverture) sont jointes ci-dessus.`
+    : ` Photos jointes dans l’ordre : n° ${numbers.join(', ')}. ${numbers.includes(1) ? 'La n° 1 est la couverture.' : 'Couverture non reçue.'}`;
   return ['Données lues sur la page publique de l’annonce (fiables, à utiliser en priorité sur les captures) :',
     `- Titre : ${snapshot.title} (${snapshot.title.length} caractères)`,
     `- Résumé : ${list(snapshot.overview)}${snapshot.capacity ? `, ${snapshot.capacity} voyageurs au plus` : ''}`,
-    `- Photos : ${snapshot.photos} au total. Pièces repérées par Airbnb : ${list(snapshot.photoRooms)}.${photosSent ? ` Les ${photosSent} premières photos (la 1re est la couverture) sont jointes ci-dessus.` : ''}`,
+    `- Photos : ${snapshot.photos} au total. Pièces repérées par Airbnb : ${list(snapshot.photoRooms)}.${attached}`,
     `- Équipements cochés (${snapshot.amenities.length}) : ${list(snapshot.amenities)}`,
     `- Équipements indiqués comme non inclus : ${list(snapshot.missing, 'aucun')}`,
     `- Note : ${snapshot.rating ?? 'aucune'} sur ${snapshot.reviews ?? 0} avis.${snapshot.newListing ? ' Annonce marquée « Nouveau ».' : ''} Notes par catégorie : ${list(snapshot.categories.map(item => `${item.label} ${item.value.toFixed(2).replace('.', ',')}`), 'non visibles')}`,

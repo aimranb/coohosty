@@ -1,6 +1,8 @@
 import 'server-only';
 import { Prisma } from '@prisma/client';
 import { db } from '@/lib/db';
+import { followUpDate } from '@/lib/listing-follow-up';
+import { splitComments, AUDIT_MARKER } from '@/lib/listing-audit';
 import { digest, privateDigest, secureEqual } from './security';
 import { SubmissionConflict } from './audit-service';
 import { LISTING_AUDIT_SOURCE, requestComments, type ListingAudit, type ListingAuditData } from '@/lib/listing-audit';
@@ -38,4 +40,26 @@ export async function storeListingAudit(data: ListingAuditData) {
 
 export async function saveAudit(id: string, data: ListingAuditData, audit: ListingAudit) {
   await db.auditRequest.update({ where: { id }, data: { comments: requestComments(data, labels(), audit) } });
+}
+
+export async function eligibleAudit(id: string, key: string) {
+  if (!validKey(id, key)) return null;
+  const record = await db.auditRequest.findUnique({
+    where: { id },
+    select: { source: true, comments: true, fullName: true, phone: true, activities: { select: { action: true, createdAt: true } } },
+  });
+  if (!record || record.source !== LISTING_AUDIT_SOURCE || !record.comments) return null;
+  const due = followUpDate(record.activities);
+  const { audit, text } = splitComments(record.comments);
+  if (!due || due.getTime() > Date.now() || !audit || audit.followUp) return null;
+  return { id, comments: record.comments, text, audit, fullName: record.fullName, phone: record.phone };
+}
+
+export async function saveFollowUp(parent: NonNullable<Awaited<ReturnType<typeof eligibleAudit>>>, followUp: ListingAudit) {
+  // Comparer l’ancienne valeur protège le rapport original contre deux validations simultanées.
+  const updated = await db.auditRequest.updateMany({
+    where: { id: parent.id, comments: parent.comments, source: LISTING_AUDIT_SOURCE },
+    data: { comments: parent.text + AUDIT_MARKER + JSON.stringify({ ...parent.audit, followUp }) },
+  });
+  return updated.count === 1;
 }

@@ -59,13 +59,13 @@ describe('listing audit result', () => {
     expect(audit.fixes[1]).toMatchObject({ id: 'cover', gain: 4.5 });
     expect(audit.criteria.find(item => item.id === 'cancellation')?.level).toBe('unknown');
   });
-  it('uses the same market data as the estimator', () => {
+  it('projects at the size-adjusted reference rate and separates the management target', () => {
     expect(audit.market.areaName).toBe('Racine');
-    // Prix de l'annonce (750 MAD) × occupation × 30,4 nuits : Casablanca 35 %, Racine 47 %, bien gérée 60 %.
-    expect(audit.market.scenarios?.low).toBeCloseTo(750 * 0.35 * 30.4, 0);
-    expect(audit.market.scenarios?.mid).toBeCloseTo(750 * 0.47 * 30.4, 0);
-    expect(audit.market.scenarios?.high).toBeCloseTo(750 * 0.6 * 30.4, 0);
-    expect(audit.market.scenarios?.method).toContain('pas une moyenne mesurée');
+    expect(audit.market.pricing?.base).toBe(790);
+    expect(audit.market.scenarios?.low).toBeCloseTo(790 * 0.35 * 30.4, 0);
+    expect(audit.market.scenarios?.mid).toBeCloseTo(790 * 0.47 * 30.4, 0);
+    expect(audit.market.scenarios?.high).toBeCloseTo(790 * 0.47 * 30.4, 0);
+    expect(audit.market.scenarios?.method).toContain('sans garantie');
     expect(audit.market.months).toHaveLength(12);
     expect(marketContext({ city: 'other', cityOther: 'Rabat', areaId: '', bedrooms: 2 }).scenarios).toBeNull();
   });
@@ -124,7 +124,7 @@ describe('listing audit pricing and Casablanca area', () => {
   it('raises a low price by steps of 12 % at most', () => {
     const steps = priceSteps(357, 590)!;
     expect(steps.at(-1)).toBe(590);
-    [357, ...steps].forEach((price, index, all) => { if (index) expect(price / all[index - 1]).toBeLessThanOrEqual(1.13); });
+    [357, ...steps].forEach((price, index, all) => { if (index) expect(price / all[index - 1]).toBeLessThanOrEqual(1.12); });
     expect(priceSteps(580, 590)).toBeNull();
     expect(priceSteps(null, 590)).toBeNull();
     expect(priceSteps(800, 590)).toBeNull();
@@ -193,7 +193,7 @@ describe('neighbourhood typed by the owner', () => {
     expect(listingAuditSchema.safeParse({ ...input, areaId: '', areaOther: '' }).success).toBe(false);
     const written = marketContext({ city: 'Casablanca', cityOther: '', areaId: '', areaOther: 'Californie', bedrooms: 2, nightlyPrice: 600 });
     expect(written).toMatchObject({ areaName: 'Californie', area: null });
-    expect(written.scenarios?.mid).toBeCloseTo(600 * 0.48 * 30.4, 0);
+    expect(written.scenarios?.mid).toBeCloseTo(740 * 0.37 * 30.4, 0);
     expect(marketContext({ city: 'Casablanca', cityOther: '', areaId: '', areaOther: 'Gauthier', bedrooms: 2 }).area?.occupancy).toBe(47);
     expect(marketBrief(listingAuditSchema.parse({ ...input, areaId: '', areaOther: 'Californie' }))).toContain('Quartier indiqué par le propriétaire : Californie');
   });
@@ -217,7 +217,7 @@ describe('market figures are always in dirhams, as a sourced range', () => {
     expect(two).toContain('47 % d\'occupation et 627 MAD');
     expect(two).not.toMatch(/USD|\$/);
     expect(userPrompt({ ...data, city: 'Casablanca', bedrooms: 0 })).toContain('Studios (AirROI');
-    expect(userPrompt({ ...data, city: 'Casablanca', bedrooms: 6 })).toContain('petit échantillon');
+    expect(userPrompt({ ...data, city: 'Casablanca', bedrooms: 6 })).toContain('Données insuffisantes');
     expect(userPrompt({ ...data, city: 'other', cityOther: 'Rabat' })).not.toContain('Repères du marché de Casablanca');
   });
 });
@@ -257,10 +257,10 @@ describe('advised price and MAD gain from the Casablanca study', () => {
     expect(studyBasePrice({ areaId: 'maarif', bedrooms: 2 }).price).toBe(630);
     expect(marketContext({ city: 'Casablanca', cityOther: '', areaId: 'maarif', bedrooms: 1 }).pricing?.base).toBe(470);
   });
-  it('shares the gap between the typical and the well-managed income among the fixes', () => {
+  it('caps the combined illustrative gains at 30 percent of typical income', () => {
     const fixes = withMadGains([{ gain: 8 }, { gain: 2 }], { low: 3000, mid: 4500, high: 6000, source: 'market', method: '' });
-    expect(fixes.map(item => item.mad)).toEqual([{ low: 600, high: 1200 }, { low: 150, high: 300 }]);
-    expect(totalMadGain(fixes)).toEqual({ low: 750, high: 1500 });
+    expect(fixes.map(item => item.mad)).toEqual([{ low: 540, high: 1080 }, { low: 130, high: 270 }]);
+    expect(totalMadGain(fixes)).toEqual({ low: 670, high: 1350 });
     expect(withMadGains([{ gain: 8 }], null)[0].mad).toBeUndefined();
     expect(totalMadGain([{}])).toBeNull();
   });
@@ -268,7 +268,7 @@ describe('advised price and MAD gain from the Casablanca study', () => {
     const audit = buildAudit(data, output, 'test');
     const total = totalMadGain(audit.fixes)!;
     expect(audit.fixes.every(item => item.mad && item.mad.high >= item.mad.low)).toBe(true);
-    expect(total.high).toBeLessThanOrEqual(Math.round(audit.market.scenarios!.high - audit.market.scenarios!.mid) + 10);
+    expect(total.high).toBeLessThanOrEqual(Math.min(audit.market.scenarios!.mid * 0.30, 790 * 30.4 * 0.60 - audit.market.scenarios!.mid));
   });
 });
 
