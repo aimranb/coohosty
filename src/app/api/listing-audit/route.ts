@@ -1,3 +1,4 @@
+import { withProgress } from '@/lib/listing-progress';
 import { z } from 'zod';
 import { originalProperty } from '@/lib/listing-follow-up';
 import { NextResponse } from 'next/server';
@@ -44,10 +45,12 @@ export async function POST(request: Request) {
     if (!await verifyTurnstile(data.turnstileToken)) return NextResponse.json({ error: 'verification' }, { status: 400 });
     if (parent) {
       if (!aiEnabled()) return NextResponse.json({ error: 'unavailable' }, { status: 503 });
-      const audit = await evaluateListing(data, snapshot);
-      if (audit.score === null) return NextResponse.json({ error: 'unavailable' }, { status: 503 });
-      if (!await saveFollowUp(parent, audit)) return NextResponse.json({ error: 'followUp' }, { status: 409 });
-      return NextResponse.json({ ok: true });
+      return await withProgress(request, async notify => {
+        const audit = await evaluateListing(data, snapshot, notify);
+        if (audit.score === null) return NextResponse.json({ error: 'unavailable' }, { status: 503 });
+        if (!await saveFollowUp(parent, audit)) return NextResponse.json({ error: 'followUp' }, { status: 409 });
+        return NextResponse.json({ ok: true });
+      });
     }
     const { request: saved, created } = await storeListingAudit(data);
     const order = { id: saved.id, key: accessKey(saved.id), number: orderNumber(saved.id), amount: LISTING_AUDIT_PRICE };
@@ -55,15 +58,17 @@ export async function POST(request: Request) {
     if (previous) return NextResponse.json({ ok: true, order, preview: auditPreview(previous) }, { status: 200 });
     if (created) { try { await deliverEmails(saved.id); } catch { console.error('Listing audit notification remains in the email outbox'); } }
     if (!aiEnabled()) return NextResponse.json({ ok: true, order, preview: null, manual: true }, { status: 201 });
-    try {
-      const audit = await evaluateListing(data, snapshot);
-      await saveAudit(saved.id, data, audit);
-      return NextResponse.json({ ok: true, order, preview: auditPreview(audit) }, { status: 201 });
-    } catch (error) {
-      // La demande reste enregistrée : l'audit sera fait à la main depuis l'admin.
-      console.error('Listing audit generation failed', error instanceof Error ? error.message : 'Error');
-      return NextResponse.json({ ok: true, order, preview: null, manual: true }, { status: 201 });
-    }
+    return await withProgress(request, async notify => {
+      try {
+        const audit = await evaluateListing(data, snapshot, notify);
+        await saveAudit(saved.id, data, audit);
+        return NextResponse.json({ ok: true, order, preview: auditPreview(audit) }, { status: 201 });
+      } catch (error) {
+        // La demande reste enregistrée : l'audit sera fait à la main depuis l'admin.
+        console.error('Listing audit generation failed', error instanceof Error ? error.message : 'Error');
+        return NextResponse.json({ ok: true, order, preview: null, manual: true }, { status: 201 });
+      }
+    });
   } catch (error) {
     if (error instanceof SubmissionConflict) return NextResponse.json({ error: 'conflict' }, { status: 409 });
     console.error('Listing audit unavailable', error instanceof Error ? error.name : 'Error');
