@@ -86,6 +86,9 @@
 .how, .offer, .faq { margin: 74px auto 0; }
 .how h2, .offer h2, .faq h2, .example h2, .progress h2, .stepHead h1 { font-size: clamp(28px, 3vw, 42px); line-height: 1.13; letter-spacing: -.04em; margin: 0 0 30px; font-weight: 620; }
 .how h2, .offer h2, .faq h2 { text-align: center; }
+.video { max-width: 860px; margin: 46px auto 0; }
+.video video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 18px; border: 1px solid #ece6dd; background: #fff; box-shadow: 0 18px 40px rgba(21, 18, 15, .08); }
+.video figcaption { margin-top: 12px; text-align: center; font-size: 13px; color: #6b6259; }
 .how ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5%; list-style: none; padding: 0; margin: 0; }
 .how li > span { color: #bd5100; font-size: 14px; font-weight: 650; }
 .how h3 { margin: 9px 0 10px; font-size: 20px; letter-spacing: -.02em; }
