@@ -38,6 +38,9 @@ describe('listing audit pages', () => {
     );
     const copy = messages.listingAudit.landing;
     for (const text of [copy.start, copy.title, copy.faq, copy.credit, copy.follow, '0 MAD', '490 MAD', 'id="la-url"', 'id="audit-example"', 'id="audit-offer"']) expect(html).toContain(text);
+    // Le guide vidéo n'existe qu'en français pour l'instant.
+    expect(html.includes('/videos/guide-coohosty-score-fr-v1.mp4')).toBe(locale === 'fr');
+    if (locale === 'fr') expect(html).toContain(copy.videoCaption);
     for (const field of ['la-phone', 'la-name', 'la-area', 'la-images']) expect(html).not.toContain('id="' + field + '"');
     expect(html.match(/<tbody>[\s\S]*?<\/tbody>/)?.[0].match(/<tr>/g)).toHaveLength(8);
   });

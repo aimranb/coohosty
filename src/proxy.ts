@@ -44,4 +44,4 @@ export function proxy(request: NextRequest) {
   }
   return response;
 }
-export const config = { matcher: ['/((?!_next|favicon.ico|logo|images).*)'] };
+export const config = { matcher: ['/((?!_next|favicon.ico|logo|images|videos).*)'] };
