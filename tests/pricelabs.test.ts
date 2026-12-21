@@ -32,3 +32,16 @@ describe('comparison sentence', () => {
     expect(comparisonText(comparableRange({ areaId: '', areaOther: 'Sidi Maarouf', bedrooms: 1 })!)).toContain('surtout studios et une chambre, 2 nuits mi-janvier 2027');
   });
 });
+
+describe('free score reference sentence', () => {
+  it('describes the one-bedroom sector survey or the older city mix, in every language', async () => {
+    const { createTranslator } = await import('next-intl');
+    const values = { name: 'Casa Port, ancienne médina', count: 23, low: 790, high: 1090 };
+    for (const [locale, sector, city] of [['fr', 'appartements d’une chambre relevés en décembre 2026', 'surtout studios et une chambre'], ['en', 'one-bedroom apartments surveyed in December 2026', 'mostly studios'], ['ar', 'شقق بغرفة واحدة', 'أغلبها استوديوهات']] as const) {
+      const messages = (await import(`../messages/${locale}.json`)).default;
+      const t = createTranslator({ locale, messages, namespace: 'listingAudit' });
+      expect(t('marketReference', { ...values, sample: 'sector' })).toContain(sector);
+      expect(t('marketReference', { ...values, sample: 'city' })).toContain(city);
+    }
+  });
+});
