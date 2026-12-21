@@ -61,10 +61,10 @@ describe('listing audit result', () => {
   });
   it('projects at the size-adjusted reference rate and separates the management target', () => {
     expect(audit.market.areaName).toBe('Racine');
-    expect(audit.market.pricing?.base).toBe(790);
-    expect(audit.market.scenarios?.low).toBeCloseTo(790 * 0.35 * 30.4, 0);
-    expect(audit.market.scenarios?.mid).toBeCloseTo(790 * 0.47 * 30.4, 0);
-    expect(audit.market.scenarios?.high).toBeCloseTo(790 * 0.47 * 30.4, 0);
+    expect(audit.market.pricing?.base).toBe(900);
+    expect(audit.market.scenarios?.low).toBeCloseTo(900 * 0.35 * 30.4, 0);
+    expect(audit.market.scenarios?.mid).toBeCloseTo(900 * 0.47 * 30.4, 0);
+    expect(audit.market.scenarios?.high).toBeCloseTo(900 * 0.47 * 30.4, 0);
     expect(audit.market.scenarios?.method).toContain('sans garantie');
     expect(audit.market.months).toHaveLength(12);
     expect(marketContext({ city: 'other', cityOther: 'Rabat', areaId: '', bedrooms: 2 }).scenarios).toBeNull();
@@ -247,19 +247,19 @@ describe('Casablanca study', () => {
     expect(studyZoneFor('', 'Palmier')).toBe('palmier');
     expect(studyZoneFor('', 'près du Parc de la Ligue Arabe')).toBe('palmier');
   });
-  it('gives Palmier its own benchmark without an unmeasured parking share', () => {
+  it('gives every sector the 21 December 2026 one-bedroom benchmark', () => {
     const brief = casablancaStudyBrief({ areaId: '', areaOther: 'Palmier', bedrooms: 1, nightlyPrice: 600 });
-    expect(brief).toContain('Secteur Palmier (24 annonces relevées, relevé du 20 décembre 2026');
-    expect(brief).toContain('prix médian 613 MAD');
-    expect(brief).not.toMatch(/Secteur Palmier[^\n]*parking/);
-    expect(casablancaStudyBrief({ areaId: 'maarif', bedrooms: 1, nightlyPrice: null })).toMatch(/Secteur Maârif[^\n]*parking 100 %/);
-    expect(studyBasePrice({ areaId: '', areaOther: 'Palmier', bedrooms: 1 })).toEqual({ price: 610, zone: 'Palmier' });
+    expect(brief).toContain('Secteur Palmier (20 annonces relevées, relevé du 21 décembre 2026, 1 chambre, prix moyen week-end et semaine)');
+    expect(brief).toContain('prix médian 598 MAD');
+    expect(brief).toMatch(/Secteur Palmier[^\n]*parking 95 %/);
+    expect(casablancaStudyBrief({ areaId: 'maarif', bedrooms: 1, nightlyPrice: null })).toMatch(/Secteur Maârif[^\n]*parking 70 %/);
+    expect(studyBasePrice({ areaId: '', areaOther: 'Palmier', bedrooms: 1 })).toEqual({ price: 600, zone: 'Palmier' });
   });
   it('gives Claude the area benchmarks, the price position and the ranking signals', () => {
     const brief = casablancaStudyBrief({ areaId: 'maarif', bedrooms: 1, nightlyPrice: 520 });
-    expect(brief).toContain('Secteur Maârif (9 annonces');
-    expect(brief).toContain('prix médian 470 MAD');
-    expect(brief).toContain('+11 % du prix médian du secteur');
+    expect(brief).toContain('Secteur Maârif (20 annonces');
+    expect(brief).toContain('prix médian 635 MAD');
+    expect(brief).toContain('-18 % du prix médian du secteur');
     expect(brief).toContain('10 % les moins appréciés');
     expect(brief).toContain('-3 %');
     expect(brief).not.toMatch(/USD|\$/);
@@ -277,10 +277,10 @@ describe('Casablanca study', () => {
 
 describe('advised price and MAD gain from the Casablanca study', () => {
   it('starts the advised base price from the neighbourhood median of the study', () => {
-    expect(studyBasePrice({ areaId: 'maarif', bedrooms: 1 }).price).toBe(470);
+    expect(studyBasePrice({ areaId: 'maarif', bedrooms: 1 }).price).toBe(640);
     expect(studyBasePrice({ areaId: '', areaOther: 'Sidi Maarouf', bedrooms: 1 }).price).toBe(550);
-    expect(studyBasePrice({ areaId: 'maarif', bedrooms: 2 }).price).toBe(630);
-    expect(marketContext({ city: 'Casablanca', cityOther: '', areaId: 'maarif', bedrooms: 1 }).pricing?.base).toBe(470);
+    expect(studyBasePrice({ areaId: 'maarif', bedrooms: 2 }).price).toBe(850);
+    expect(marketContext({ city: 'Casablanca', cityOther: '', areaId: 'maarif', bedrooms: 1 }).pricing?.base).toBe(640);
   });
   it('caps the combined illustrative gains at 30 percent of typical income', () => {
     const fixes = withMadGains([{ gain: 8 }, { gain: 2 }], { low: 3000, mid: 4500, high: 6000, source: 'market', method: '' });
@@ -293,7 +293,7 @@ describe('advised price and MAD gain from the Casablanca study', () => {
     const audit = buildAudit(data, output, 'test');
     const total = totalMadGain(audit.fixes)!;
     expect(audit.fixes.every(item => item.mad && item.mad.high >= item.mad.low)).toBe(true);
-    expect(total.high).toBeLessThanOrEqual(Math.min(audit.market.scenarios!.mid * 0.30, 790 * 30.4 * 0.60 - audit.market.scenarios!.mid));
+    expect(total.high).toBeLessThanOrEqual(Math.min(audit.market.scenarios!.mid * 0.30, 900 * 30.4 * 0.60 - audit.market.scenarios!.mid));
   });
 });
 

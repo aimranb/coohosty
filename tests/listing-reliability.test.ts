@@ -23,13 +23,13 @@ const paid = {action: 'Paiement reçu · 490 MAD', createdAt: new Date('2026-01-
 
 it('uses market occupancy and the same reference with or without an inflated price', () => {
   const base = marketContext(data);
-  expect(base.comparison).toMatchObject({ name: 'Gauthier', count: 12, base: 570, low: 510, high: 670, photos: 20 });
+  expect(base.comparison).toMatchObject({ name: 'Gauthier', count: 20, base: 570, low: 510, high: 650, photos: 19 });
   expect(base.rates).toEqual({low:35, typical:47, high:47});
   expect(marketContext({...data, nightlyPrice: 850}).scenarios).toEqual(base.scenarios);
   expect(marketContext({...data, type:'villa'}).scenarios).toBeNull();
   expect(marketContext({...data, type:'riad'}).pricing).toBeNull();
   expect(marketContext({...data, bedrooms: 5}).scenarios).toBeNull();
-  expect(marketContext({...data, bedrooms:2}).comparison).toMatchObject({adjusted:true,base:770,sizeRate:37});
+  expect(marketContext({...data, bedrooms:2}).comparison).toMatchObject({adjusted:true,base:760,sizeRate:37});
   expect(listingAuditSchema.safeParse({...data, nightlyPrice:0}).success).toBe(false);
 });
 it('uses measured evidence, leaves missing settings unknown and never guesses the cover', () => {

@@ -6,8 +6,11 @@
  * Prix : prix total affiché au voyageur, frais compris, divisé par 2 nuits, converti à 10,9 MAD pour 1 €.
  * Secteur : attribué d'après la position GPS de l'annonce. Petits échantillons (7 à 14 annonces par secteur) :
  * ce sont des repères, pas des statistiques exactes. À refaire tous les 3 mois.
- * Palmier : relevé complémentaire du 20 décembre 2026, mêmes dates et même méthode, recherche centrée sur Palmier
- * et le Maârif (24 annonces d'une chambre, 1re et 4e page). Le parking n'était pas lisible dans ce relevé.
+ * Repères par secteur (sauf Casa Port) : relevé du 21 décembre 2026, 180 appartements entiers d'une chambre,
+ * 20 par secteur : recherches limitées à la carte de chaque secteur, chaque annonce ouverte une par une, secteur attribué au centre le plus proche. Prix : moyenne de 2 nuits du 15 au 17 janvier 2027
+ * (week-end) et de 2 nuits du 19 au 21 janvier 2027 (semaine), frais compris, 10,9 MAD pour 1 €.
+ * Les deux périodes donnent presque le même prix (écart médian 0 %, 155 annonces trouvées aux deux dates).
+ * Les repères de toute la ville (city, ranking) restent ceux du relevé du 19 décembre 2026, studios compris.
  */
 export type StudyZone = {
   name: string; n: number;
@@ -35,17 +38,21 @@ export const casablancaStudy = {
     top3: { priceVsArea: -8, selfCheckIn: 81 },
     page4: { priceVsArea: 11, selfCheckIn: 71, guestFavorite: 52, photos: 26 },
   },
+  // Repères par secteur : relevé du 21 décembre 2026 (voir l'en-tête), appartements entiers d'une chambre.
+  zonesPeriod: 'relevé du 21 décembre 2026, 1 chambre, prix moyen week-end et semaine',
   zones: {
-    maarif: { name: 'Maârif', n: 9, night: { median: 470, low: 450, high: 500 }, rating: 4.92, reviews: 15, photos: 20, amenities: 32, selfCheckIn: 100, guestFavorite: 67, superhost: 56, parking: 100, outdoor: 22 },
-    racine: { name: 'Racine', n: 9, night: { median: 590, low: 500, high: 640 }, rating: 4.92, reviews: 10, photos: 15, amenities: 38, selfCheckIn: 56, guestFavorite: 22, superhost: 67, parking: 56, outdoor: 56 },
-    gauthier: { name: 'Gauthier', n: 12, night: { median: 570, low: 510, high: 670 }, rating: 4.95, reviews: 25, photos: 20, amenities: 35, selfCheckIn: 75, guestFavorite: 33, superhost: 33, parking: 100, outdoor: 33 },
-    bourgogne: { name: 'Bourgogne', n: 14, night: { median: 520, low: 450, high: 590 }, rating: 4.93, reviews: 32, photos: 27, amenities: 36, selfCheckIn: 79, guestFavorite: 64, superhost: 86, parking: 86, outdoor: 29 },
-    cfc: { name: 'Casa Finance City (CFC, Anfa Park, Princesses)', n: 14, night: { median: 610, low: 510, high: 690 }, rating: 4.93, reviews: 30, photos: 26, amenities: 45, selfCheckIn: 93, guestFavorite: 57, superhost: 71, parking: 93, outdoor: 36 },
-    'ain-diab': { name: 'Aïn Diab, Corniche, Anfa Place', n: 7, night: { median: 840, low: 820, high: 1060 }, rating: 4.89, reviews: 63, photos: 19, amenities: 41, selfCheckIn: 71, guestFavorite: 29, superhost: 100, parking: 100, outdoor: 57 },
-    oasis: { name: 'Oasis', n: 10, night: { median: 530, low: 500, high: 620 }, rating: 4.9, reviews: 30, photos: 21, amenities: 44, selfCheckIn: 90, guestFavorite: 30, superhost: 60, parking: 100, outdoor: 60 },
-    'casa-port': { name: 'Casa Port, ancienne médina', n: 11, night: { median: 540, low: 510, high: 620 }, rating: 4.85, reviews: 171, photos: 29, amenities: 42, selfCheckIn: 64, guestFavorite: 64, superhost: 55, parking: 91, outdoor: 18 },
-    palmier: { name: 'Palmier', n: 24, period: 'relevé du 20 décembre 2026', night: { median: 613, low: 523, high: 643 }, rating: 4.98, reviews: 13, photos: 21, amenities: 35, selfCheckIn: 67, guestFavorite: 50, superhost: 62, outdoor: 25 },
-    centre: { name: 'Centre-ville (Sidi Belyout, Mohammed V)', n: 10, night: { median: 520, low: 450, high: 590 }, rating: 4.99, reviews: 40, photos: 31, amenities: 40, selfCheckIn: 80, guestFavorite: 70, superhost: 60, parking: 90, outdoor: 40 },
+    maarif: { name: 'Maârif', n: 20, night: { median: 635, low: 564, high: 702 }, rating: 4.91, reviews: 28, photos: 26, amenities: 38, selfCheckIn: 80, guestFavorite: 50, superhost: 70, parking: 70, outdoor: 50 },
+    racine: { name: 'Racine', n: 20, night: { median: 670, low: 582, high: 789 }, rating: 4.93, reviews: 30, photos: 30, amenities: 44, selfCheckIn: 90, guestFavorite: 40, superhost: 70, parking: 85, outdoor: 60 },
+    gauthier: { name: 'Gauthier', n: 20, night: { median: 565, low: 514, high: 650 }, rating: 5, reviews: 3, photos: 19, amenities: 34, selfCheckIn: 85, guestFavorite: 30, superhost: 40, parking: 85, outdoor: 25 },
+    bourgogne: { name: 'Bourgogne', n: 20, night: { median: 605, low: 531, high: 685 }, rating: 4.95, reviews: 40, photos: 25, amenities: 43, selfCheckIn: 90, guestFavorite: 70, superhost: 80, parking: 95, outdoor: 50 },
+    cfc: { name: 'Casa Finance City (CFC, Anfa Park, Princesses)', n: 20, night: { median: 860, low: 718, high: 1026 }, rating: 4.91, reviews: 41, photos: 30, amenities: 45, selfCheckIn: 85, guestFavorite: 65, superhost: 75, parking: 100, outdoor: 60 },
+    'ain-diab': { name: 'Aïn Diab, Corniche, Anfa Place', n: 20, night: { median: 1098, low: 958, high: 1301 }, rating: 4.83, reviews: 30, photos: 20, amenities: 36, selfCheckIn: 60, guestFavorite: 25, superhost: 25, parking: 100, outdoor: 55 },
+    oasis: { name: 'Oasis', n: 20, night: { median: 600, low: 536, high: 684 }, rating: 4.95, reviews: 36, photos: 24, amenities: 39, selfCheckIn: 80, guestFavorite: 55, superhost: 75, parking: 100, outdoor: 25 },
+    // Casa Port garde le relevé du 19 décembre : le nouveau n'a trouvé que 18 annonces d'une chambre, souvent neuves et sans avis
+    // (prix médian 1 164 MAD), un repère trop haut pour conseiller un débutant. À refaire.
+    'casa-port': { name: 'Casa Port, ancienne médina', n: 11, period: 'relevé du 19 décembre 2026, studios et 1 chambre', night: { median: 540, low: 510, high: 620 }, rating: 4.85, reviews: 171, photos: 29, amenities: 42, selfCheckIn: 64, guestFavorite: 64, superhost: 55, parking: 91, outdoor: 18 },
+    palmier: { name: 'Palmier', n: 20, night: { median: 598, low: 523, high: 619 }, rating: 5, reviews: 16, photos: 22, amenities: 30, selfCheckIn: 65, guestFavorite: 60, superhost: 60, parking: 95, outdoor: 25 },
+    centre: { name: 'Centre-ville (Sidi Belyout, Mohammed V)', n: 20, night: { median: 589, low: 513, high: 743 }, rating: 4.88, reviews: 102, photos: 26, amenities: 43, selfCheckIn: 55, guestFavorite: 55, superhost: 45, parking: 80, outdoor: 40 },
   } satisfies Record<string, StudyZone>,
   twoBedrooms: { n: 7, nightMedian: 650, photosMedian: 46 },
 } as const;
@@ -101,7 +108,7 @@ export function casablancaStudyBrief(input: { areaId: string; areaOther?: string
   ];
   if (zone) {
     const z: StudyZone = zone;
-    lines.push(`- Secteur ${z.name} (${z.n} annonces relevées${z.period ? `, ${z.period}` : ''}, petit échantillon) : prix médian ${z.night.median} MAD la nuit frais compris (moitié centrale ${z.night.low} à ${z.night.high} MAD), note médiane ${String(z.rating).replace('.', ',')}, ${z.photos} photos et ${z.amenities} équipements en médiane, arrivée autonome ${z.selfCheckIn} %, Coup de cœur ${z.guestFavorite} %${z.parking === undefined ? '' : `, parking ${z.parking} %`}, balcon ou terrasse ${z.outdoor} %.`);
+    lines.push(`- Secteur ${z.name} (${z.n} annonces relevées, ${z.period ?? s.zonesPeriod}) : prix médian ${z.night.median} MAD la nuit frais compris (moitié centrale ${z.night.low} à ${z.night.high} MAD), note médiane ${String(z.rating).replace('.', ',')}, ${z.photos} photos et ${z.amenities} équipements en médiane, arrivée autonome ${z.selfCheckIn} %, Coup de cœur ${z.guestFavorite} %${z.parking === undefined ? '' : `, parking ${z.parking} %`}, balcon ou terrasse ${z.outdoor} %.`);
     if (input.nightlyPrice !== null && input.nightlyPrice > 0 && input.bedrooms === 1) {
       const gap = Math.round((input.nightlyPrice / zone.night.median - 1) * 100);
       lines.push(`- Le prix donné par le propriétaire (${input.nightlyPrice} MAD, sans doute hors frais voyageur) est à ${pct(gap)} du prix médian du secteur, qui inclut les frais. Comparez avec prudence et parlez d'une fourchette.`);
