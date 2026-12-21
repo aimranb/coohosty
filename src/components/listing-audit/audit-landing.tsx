@@ -55,8 +55,8 @@ function Example() {
       <h2>{t('demoTitle')}</h2>
       <p className={ui.caption}>{t('caption')}</p>
       <dl className={ui.stats}>
-        <dt>{t('market')}</dt><dd dir="ltr">680 – 900 MAD</dd>
-        <dt>{t('gross')}</dt><dd dir="ltr">8 200 – 11 000 MAD</dd>
+        <dt>{t('market')}</dt><dd dir="ltr">690 – 870 MAD</dd>
+        <dt>{t('gross')}</dt><dd dir="ltr">8 100 – 10 900 MAD</dd>
       </dl>
       <div className={ui.confidence} data-level="indicative"><strong>{t('indicative')}</strong></div>
       <p className={ui.caption}>{t('evidence')}</p>

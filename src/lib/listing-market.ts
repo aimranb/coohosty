@@ -39,7 +39,7 @@ export function comparisonText(c: Comparison) {
   return [
     `${c.name} · ${c.count} annonces, ${c.period}, frais voyageurs inclus.`,
     `Fourchette centrale ${c.adjusted ? 'ajustée selon la taille (AirROI)' : 'observée'} de ${c.low} à ${c.high} MAD. Médianes du groupe : ${c.photos} photos et ${c.amenities} équipements.`,
-    `À Casablanca, AirROI indique ${c.sizeRate} % d’occupation pour la catégorie ${size} (${c.sizeCount} annonces, nov. 2025 à oct. 2026).`,
+    `À Casablanca, AirROI indique ${c.sizeRate} % d’occupation pour la catégorie ${size} (${c.sizeCount} annonces, nov. 2025 à oct. 2026).`,
     !c.local || c.bedrooms >= 2 ? 'Repère indicatif, échantillon local de même taille insuffisant.' : 'Petit échantillon, comparez les prix à frais et dates équivalents.',
   ].join(' ');
 }

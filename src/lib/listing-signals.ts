@@ -1,0 +1,66 @@
+// Critères qui se lisent dans le texte de l'annonce, sans jugement : même texte, même niveau, et une observation vérifiable.
+import type { Level } from './audit-tools';
+
+const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’'_]/g, ' ');
+export type Signal = { level: Level; observation: string; measured?: number };
+
+// Quartiers et repères que les voyageurs cherchent. « Casablanca » seul ne situe pas le logement.
+const PLACES = /\b(maarif|cfc|finance city|casa ?port|casa ?voyageurs|ain ?diab|corniche|oasis|belvedere|gauthier|racine|bourgogne|palmier|anfa|princesses|marina|medina|mosquee?|mosque|hassan ii|morocco mall|twin center|centre[- ]ville|city cent(?:er|re)|downtown|val fleuri|cil|californie|sidi maarouf|bouskoura|dar bouazza|hay hassani|roches noires|ain sebaa|mers sultan|2 mars|habous|zerktouni|ligue arabe|arab league|triangle d or|tram(?:way)?|tgv|gare|station|aeroport|airport|plage|beach)\b/;
+const ASSETS = /\b(terrasses?|terraces?|balcon|balcony|rooftop|patio|jardin|garden|vue|views?|parking|garage|piscine|pool|clim(?:atisation|atise)?|air ?con(?:ditioning)?|ac|fibre|fiber|wi-?fi|gym|salle de sport|fitness|jacuzzi|cinema|netflix|bureau|workspace|self check-?in|arrivee autonome|24h?\/?24|ascenseur|cheminee|fireplace|ensoleille|sunny)\b/;
+
+const quote = (value: string) => `« ${value.trim()} »`;
+/** Titre : un atout concret et un repère connu. Pour les villes hors Casablanca, les repères ne sont pas connus : null. */
+export function titleSignal(title: string, city: string): Signal | null {
+  if (city !== 'Casablanca' || title.trim().length < 3) return null;
+  const text = fold(title);
+  const place = text.match(PLACES)?.[0], asset = text.match(ASSETS)?.[0];
+  if (place && asset) return { level: 'ok', observation: `Le titre cite un repère (${quote(place)}) et un atout (${quote(asset)}).` };
+  if (place) return { level: 'mid', observation: `Le titre cite un repère (${quote(place)}) mais aucun atout concret.` };
+  if (asset) return { level: 'mid', observation: `Le titre cite un atout (${quote(asset)}) mais aucun quartier ni repère.` };
+  return { level: 'ko', observation: 'Le titre ne cite ni atout concret, ni quartier, ni repère.' };
+}
+
+/** Description : longueur et faits utiles pour choisir (surface, distance, voyageur visé). */
+export function descriptionSignal(description: string): Signal {
+  const text = fold(description).replace(/\s+/g, ' ').trim();
+  const facts = [
+    { name: 'la surface', found: /\d+ ?(m2|m²|sqm|sq m|metres? carres?|square met)/.test(text) },
+    { name: 'une distance', found: /\d+ ?-?(min\b|mn\b|minutes?|metres?|meters?|m\b|km\b)/.test(text.replace(/\d+ ?(m2|m²|sqm|sq m|metres? carres?|square met\w*)/g, '')) },
+    { name: 'le voyageur visé', found: /\b(couples?|famil(?:le|les|y|ies)|affaires|business|teletravail|remote work|digital nomads?|solo)\b/.test(text) },
+  ];
+  const found = facts.filter(item => item.found), missing = facts.filter(item => !item.found);
+  const measured = Math.min(1, text.length / 400) * 0.4 + found.length / 3 * 0.6;
+  if (text.length < 120) return { level: 'ko', measured, observation: text ? `Description très courte (${text.length} caractères).` : 'Aucune description.' };
+  const level: Level = text.length >= 400 && found.length >= 2 ? 'ok' : 'mid';
+  const list = missing.map(item => item.name).join(', ');
+  return { level, measured, observation: `${text.length} caractères.${missing.length ? ` Il manque ${list}.` : ' Surface, distance et voyageur visé sont indiqués.'}` };
+}
+
+/** Délai de réponse affiché par Airbnb, en français ou en anglais. */
+export function responseSignal(time: string, rate = ''): Signal | null {
+  const text = fold(time);
+  if (!text.trim()) return null;
+  const level: Level | null = /dans l heure|moins d une heure|within an hour/.test(text) ? 'ok' : /quelques heures|few hours/.test(text) ? 'mid' : /jour|journee|day/.test(text) ? 'ko' : null;
+  return level && { level, observation: [time, rate].filter(Boolean).join(' · ') + '.' };
+}
+
+/** Arrivée autonome lue dans les équipements, les règles et les points forts. */
+export function arrivalSignal(present: string[], missing: string[]): Signal | null {
+  const auto = present.find(item => /arrivee autonome|self check-?in|boite a cles?|serrure (?:a|connect|numer)|digicode|smart ?lock|lockbox|keypad|gardien 24/.test(fold(item)));
+  if (auto) return { level: 'ok', observation: `Indiqué dans l’annonce : ${auto}.` };
+  if (missing.some(item => /^arrivee autonome$|^self check-?in$/.test(fold(item).trim()))) return { level: 'ko', observation: 'Arrivée autonome indiquée indisponible.' };
+  return null;
+}
+
+/**
+ * Lecture du remplissage déclaré par le propriétaire (nuits réservées sur 30 jours).
+ * Seuils : quartiles des annonces de Casablanca selon AirROI (médiane 34 %, meilleur quart à partir de 57 %).
+ */
+export type DemandSignal = { nights: number; occupancy: number; kind: 'low' | 'average' | 'high'; advice: string };
+export function demandSignal(nights: number | null | undefined): DemandSignal | null {
+  if (nights === null || nights === undefined) return null;
+  const occupancy = Math.min(100, Math.round(nights / 30 * 100));
+  if (occupancy >= 57) return { nights, occupancy, kind: 'high', advice: 'Votre calendrier se remplit mieux que la plupart des annonces : testez une hausse de 5 à 12 % sur les prochaines dates libres et gardez-la si les réservations continuent.' };
+  if (occupancy < 34) return { nights, occupancy, kind: 'low', advice: 'Votre calendrier se remplit moins que l’annonce médiane : corrigez d’abord l’annonce. Ne montez pas le prix avant de voir les réservations revenir.' };
+  return { nights, occupancy, kind: 'average', advice: 'Votre remplissage est dans la moyenne : gardez votre prix pendant les corrections, puis ajustez-le par petits paliers.' };
+}

@@ -18,6 +18,8 @@ export const casablancaMarket = {
       3: { listings: 227, annualRevenue: 127000, adr: 1402, occupancy: 36 },
       4: { listings: 17, annualRevenue: 112000, adr: 1673, occupancy: 33 },
     } satisfies Record<0 | 1 | 2 | 3 | 4, SizeFigures>,
+    // Répartition des annonces de Casablanca (page relevée le 21 décembre 2026) : occupation médiane, meilleur quart, meilleurs 10 %.
+    occupancySpread: { median: 34, topQuarter: 57, topTenth: 76 },
   },
   airbtics: {
     name: 'Airbtics', period: 'sept. 2025 – sept. 2026', url: 'https://airbtics.com/top-airbnb-listings-in-casablanca-morocco/',

@@ -67,14 +67,16 @@ const zoneAliases: Record<StudyZoneId, string[]> = {
   gauthier: ['gauthier', 'waterloo'],
   bourgogne: ['bourgogne', 'mosquee hassan', 'mosquée hassan'],
   cfc: ['cfc', 'casa finance city', 'casablanca finance city', 'anfa park', 'princesses', 'les princesses'],
-  'ain-diab': ['ain diab', 'aïn diab', 'corniche', 'anfa', 'anfa place', 'anfa (quartier)'],
+  'ain-diab': ['ain diab', 'aïn diab', 'corniche', 'anfa place'],
   oasis: ['oasis', 'beausejour', 'beauséjour'],
   'casa-port': ['casa port', 'casaport', 'medina', 'médina', 'ancienne medina', 'ancienne médina'],
   palmier: ['palmier', 'ligue arabe', 'parc de la ligue arabe'],
   centre: ['centre ville', 'centre-ville', 'sidi belyout', 'mohammed v', 'mers sultan'],
 };
 const areaIdToZone: Record<string, StudyZoneId> = {
-  maarif: 'maarif', racine: 'racine', gauthier: 'gauthier', bourgogne: 'bourgogne', 'anfa-quartier': 'ain-diab', anfa: 'ain-diab',
+  // Le quartier Anfa n'est pas couvert par le relevé : le front de mer (Aïn Diab, 1 098 MAD) le surestimait nettement
+  // (Airbtics : environ 650 MAD par nuit à Anfa). Il prend les repères de la ville, en « estimation indicative ».
+  maarif: 'maarif', racine: 'racine', gauthier: 'gauthier', bourgogne: 'bourgogne', anfa: 'ain-diab',
   'sidi-belyout': 'centre', 'mers-sultan': 'centre',
 };
 const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-']/g, ' ').replace(/\s+/g, ' ').trim();

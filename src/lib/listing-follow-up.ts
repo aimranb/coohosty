@@ -22,7 +22,7 @@ export function commonScores(before: ListingAudit, after: ListingAudit) {
   const common = before.criteria.filter(a => a.level !== 'unknown' && after.criteria.some(b => b.id === a.id && b.level !== 'unknown'));
   function score(audit: ListingAudit) {
     const entries = audit.criteria.filter(c => common.some(a => a.id === c.id));
-    return scoreListing(Object.fromEntries(entries.map(c => [c.id, c.level as Level]))).score;
+    return scoreListing(Object.fromEntries(entries.map(c => [c.id, c.level as Level])), Object.fromEntries(entries.map(c => [c.id, c.measured]))).score;
   }
   return { count: common.length, before: score(before), after: score(after) };
 }
