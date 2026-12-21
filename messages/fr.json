@@ -942,7 +942,7 @@
     "bank": "Banque",
     "rib": "RIB",
     "transferReference": "Motif du virement",
-    "marketReference": "{name} · {count} annonces, surtout studios et une chambre. Repère selon la taille de {low} à {high} MAD par nuit, frais inclus, pour deux nuits en janvier 2027.",
+    "marketReference": "{name} · {count} annonces, {sample, select, sector {appartements d’une chambre relevés en décembre 2026, prix moyen week-end et semaine} other {surtout studios et une chambre}}. Repère selon la taille de {low} à {high} MAD par nuit, frais inclus, pour deux nuits en janvier 2027.",
     "ribMissing": "Écrivez-nous sur WhatsApp : nous vous envoyons le RIB tout de suite.",
     "payWhatsapp": "J’ai fait le virement",
     "whatsappMessage": "Bonjour COOHOSTY, j’ai fait le virement de {amount} MAD pour la commande {order}. Voici la preuve.",
