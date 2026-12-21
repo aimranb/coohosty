@@ -254,6 +254,7 @@ describe('Casablanca study', () => {
     expect(brief).toMatch(/Secteur Palmier[^\n]*parking 95 %/);
     expect(casablancaStudyBrief({ areaId: 'maarif', bedrooms: 1, nightlyPrice: null })).toMatch(/Secteur Maârif[^\n]*parking 70 %/);
     expect(studyBasePrice({ areaId: '', areaOther: 'Palmier', bedrooms: 1 })).toEqual({ price: 600, zone: 'Palmier' });
+    expect(studyBasePrice({ areaId: '', areaOther: 'Casa Port', bedrooms: 1 }).price).toBe(1010);
   });
   it('gives Claude the area benchmarks, the price position and the ranking signals', () => {
     const brief = casablancaStudyBrief({ areaId: 'maarif', bedrooms: 1, nightlyPrice: 520 });
