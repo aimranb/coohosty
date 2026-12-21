@@ -1,4 +1,4 @@
-import { casablancaStudy, studyZoneFor, sizeRatio } from '@/config/casablanca-study';
+import { casablancaStudy, studyZoneFor, sizeRatio, type StudyZone } from '@/config/casablanca-study';
 import { casablancaMarket } from '@/config/casablanca-market';
 import { cityBaselines, type EstimatorCity, type Scenarios } from './estimator';
 
@@ -8,14 +8,15 @@ const round10 = (n: number) => Math.round(n / 10) * 10;
 export function comparableRange(profile: Profile) {
   if (profile.type === 'villa' || profile.type === 'riad' || profile.bedrooms > 4) return null;
   const zone = studyZoneFor(profile.areaId, profile.areaOther);
-  const sample = zone ? casablancaStudy.zones[zone] : null;
+  const sample: StudyZone | null = zone ? casablancaStudy.zones[zone] : null;
   const nights = sample?.night ?? casablancaStudy.city.night;
   const size = profile.bedrooms as keyof typeof sizeRatio;
   const sizeData = casablancaMarket.airroi.byBedrooms[size];
   const ratio = sizeRatio[size];
   return {
     name: sample?.name ?? 'Casablanca', count: sample?.n ?? casablancaStudy.listings,
-    period: casablancaStudy.dates, local: Boolean(sample), bedrooms: size,
+    // Secteurs du relevé du 21 décembre 2026 : appartements d'une chambre ; sinon, ancien relevé (studios et 1 chambre).
+    period: sample ? (sample.period ?? casablancaStudy.zonesPeriod) : `surtout studios et une chambre, ${casablancaStudy.dates}`, local: Boolean(sample), bedrooms: size,
     low: round10(nights.low * ratio), base: round10(nights.median * ratio), high: round10(nights.high * ratio),
     photos: sample?.photos ?? casablancaStudy.city.photos.median,
     amenities: sample?.amenities ?? casablancaStudy.city.amenities.median,
@@ -36,7 +37,7 @@ export function marketConfidence(c?: Pick<Comparison, 'local' | 'bedrooms' | 'co
 export function comparisonText(c: Comparison) {
   const size = c.bedrooms === 0 ? 'studio' : c.bedrooms + (c.bedrooms === 1 ? ' chambre' : ' chambres');
   return [
-    `${c.name} · ${c.count} annonces, surtout studios et une chambre, ${c.period}, frais voyageurs inclus.`,
+    `${c.name} · ${c.count} annonces, ${c.period}, frais voyageurs inclus.`,
     `Fourchette centrale ${c.adjusted ? 'ajustée selon la taille (AirROI)' : 'observée'} de ${c.low} à ${c.high} MAD. Médianes du groupe : ${c.photos} photos et ${c.amenities} équipements.`,
     `À Casablanca, AirROI indique ${c.sizeRate} % d’occupation pour la catégorie ${size} (${c.sizeCount} annonces, nov. 2025 à oct. 2026).`,
     !c.local || c.bedrooms >= 2 ? 'Repère indicatif, échantillon local de même taille insuffisant.' : 'Petit échantillon, comparez les prix à frais et dates équivalents.',

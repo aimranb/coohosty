@@ -1,6 +1,7 @@
 import { comparisonText, marketConfidence } from '@/lib/listing-market';
 import type { ReactNode } from 'react';
 import { launchPrice, needsLaunchPrice, priceSteps, totalMadGain, type ListingAudit } from '@/lib/listing-audit';
+import { priceLabsSettings } from '@/lib/pricelabs';
 import { CopyButton } from './copy-button';
 import styles from './report.module.css';
 
@@ -127,6 +128,11 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
         </>}
       </div>
       {market.pricing && <div className="table-scroll"><table className={styles.table}><thead><tr><th>Mois</th><th>Prix conseillé par nuit</th><th>Saison</th></tr></thead><tbody>{market.pricing.months.map(month => <tr key={month.month}><td>{month.month}</td><td>{money(month.price)}</td><td>{month.low ? 'Basse' : 'Normale ou haute'}</td></tr>)}</tbody></table></div>}
+      {market.pricing && <>
+        <div className={styles.head} style={{ marginTop: 12 }}><div><small>PRICELABS</small><h3>Réglages PriceLabs recommandés</h3></div></div>
+        <div className="table-scroll"><table className={styles.table}><thead><tr><th>Réglage</th><th>Valeur conseillée</th><th>Pourquoi</th></tr></thead><tbody>{priceLabsSettings({ pricing: market.pricing, city: market.city, launch: needsLaunchPrice(listing.reviews) ? launch : null }).map(row => <tr key={row.setting}><td>{row.setting}</td><td><strong>{row.value}</strong></td><td>{row.why}</td></tr>)}</tbody></table></div>
+        <p className={styles.note}>Point de départ à revoir après 30 jours selon vos réservations. Sans PriceLabs, appliquez les mêmes prix de base, prix minimum et remises dans la tarification d’Airbnb. COOHOSTY n’a aucun lien commercial avec PriceLabs.</p>
+      </>}
     </section>
 
     {market.scenarios && <section className={`${styles.wrap} ${styles.light}`}>
