@@ -942,7 +942,7 @@
     "bank": "Bank",
     "rib": "Bank details (RIB)",
     "transferReference": "Transfer reference",
-    "marketReference": "{name} · {count} listings, mostly studios and one-bedroom homes. Size-based range of {low} to {high} MAD per night, including fees, for two nights in January 2027.",
+    "marketReference": "{name} · {count} listings, {sample, select, sector {one-bedroom apartments surveyed in December 2026, average of weekend and weekday prices} other {mostly studios and one-bedroom homes}}. Size-based range of {low} to {high} MAD per night, including fees, for two nights in January 2027.",
     "ribMissing": "Message us on WhatsApp: we will send you the bank details right away.",
     "payWhatsapp": "I have made the transfer",
     "whatsappMessage": "Hello COOHOSTY, I have transferred {amount} MAD for order {order}. Here is the proof.",
