@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import {
   ArrowRight, ChartNoAxesCombined, Check, ChevronDown, Circle, CircleCheck,
@@ -94,6 +94,7 @@ export function Offer() {
 
 export function LandingDetails({ start }: { start: () => void }) {
   const t = useTranslations('listingAudit.landing');
+  const locale = useLocale();
   return <>
     <ul className={ui.benefits}>
       {[ClipboardCheck, MapPin, Camera, RotateCcw].map((Icon, i) => <li key={i}><Icon size={22}/>{t(['benefits','benchmark','gallery','follow'][i])}</li>)}
@@ -101,6 +102,13 @@ export function LandingDetails({ start }: { start: () => void }) {
     <section className={ui.how}>
       <h2>{t('process')}</h2>
       <ol>{[1, 2, 3].map(n => <li key={n}><span>0{n}</span><h3>{t('step' + n)}</h3><p>{t('step' + n + 'Body')}</p></li>)}</ol>
+      {/* Guide vidéo filmé sur le site : seulement en français pour l'instant. */}
+      {locale === 'fr' && <figure className={ui.video}>
+        <video controls playsInline preload="none" poster="/videos/guide-coohosty-score-fr-v1.jpg" aria-label={t('videoLabel')}>
+          <source src="/videos/guide-coohosty-score-fr-v1.mp4" type="video/mp4"/>
+        </video>
+        <figcaption>{t('videoCaption')}</figcaption>
+      </figure>}
     </section>
     <Example/>
     <Offer/>
