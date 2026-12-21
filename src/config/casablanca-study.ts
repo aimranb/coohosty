@@ -6,9 +6,10 @@
  * Prix : prix total affiché au voyageur, frais compris, divisé par 2 nuits, converti à 10,9 MAD pour 1 €.
  * Secteur : attribué d'après la position GPS de l'annonce. Petits échantillons (7 à 14 annonces par secteur) :
  * ce sont des repères, pas des statistiques exactes. À refaire tous les 3 mois.
- * Repères par secteur (sauf Casa Port) : relevé du 21 décembre 2026, 180 appartements entiers d'une chambre,
- * 20 par secteur : recherches limitées à la carte de chaque secteur, chaque annonce ouverte une par une, secteur attribué au centre le plus proche. Prix : moyenne de 2 nuits du 15 au 17 janvier 2027
- * (week-end) et de 2 nuits du 19 au 21 janvier 2027 (semaine), frais compris, 10,9 MAD pour 1 €.
+ * Repères par secteur : relevé du 21 décembre 2026, appartements entiers d'une chambre, 20 par secteur
+ * (Casa Port : 23 annonces avec avis, sur une recherche élargie à la Marina et à l'ancienne médina),
+ * recherches limitées à la carte de chaque secteur, chaque annonce ouverte une par une, secteur attribué
+ * au centre le plus proche. Prix : moyenne de 2 nuits du 15 au 17 janvier 2027 (week-end) et de 2 nuits du 19 au 21 janvier 2027 (semaine), frais compris, 10,9 MAD pour 1 €.
  * Les deux périodes donnent presque le même prix (écart médian 0 %, 155 annonces trouvées aux deux dates).
  * Les repères de toute la ville (city, ranking) restent ceux du relevé du 19 décembre 2026, studios compris.
  */
@@ -48,9 +49,9 @@ export const casablancaStudy = {
     cfc: { name: 'Casa Finance City (CFC, Anfa Park, Princesses)', n: 20, night: { median: 860, low: 718, high: 1026 }, rating: 4.91, reviews: 41, photos: 30, amenities: 45, selfCheckIn: 85, guestFavorite: 65, superhost: 75, parking: 100, outdoor: 60 },
     'ain-diab': { name: 'Aïn Diab, Corniche, Anfa Place', n: 20, night: { median: 1098, low: 958, high: 1301 }, rating: 4.83, reviews: 30, photos: 20, amenities: 36, selfCheckIn: 60, guestFavorite: 25, superhost: 25, parking: 100, outdoor: 55 },
     oasis: { name: 'Oasis', n: 20, night: { median: 600, low: 536, high: 684 }, rating: 4.95, reviews: 36, photos: 24, amenities: 39, selfCheckIn: 80, guestFavorite: 55, superhost: 75, parking: 100, outdoor: 25 },
-    // Casa Port garde le relevé du 19 décembre : le nouveau n'a trouvé que 18 annonces d'une chambre, souvent neuves et sans avis
-    // (prix médian 1 164 MAD), un repère trop haut pour conseiller un débutant. À refaire.
-    'casa-port': { name: 'Casa Port, ancienne médina', n: 11, period: 'relevé du 19 décembre 2026, studios et 1 chambre', night: { median: 540, low: 510, high: 620 }, rating: 4.85, reviews: 171, photos: 29, amenities: 42, selfCheckIn: 64, guestFavorite: 64, superhost: 55, parking: 91, outdoor: 18 },
+    // Casa Port : recherche élargie (Casa Port, Marina, ancienne médina), 30 annonces d'une chambre dont 23 avec des avis.
+    // Repère calculé sur ces 23 annonces qui louent déjà (les 30 donnent 1 041 MAD).
+    'casa-port': { name: 'Casa Port, ancienne médina', n: 23, period: 'relevé du 21 décembre 2026, zone élargie, 1 chambre avec avis, prix moyen week-end et semaine', night: { median: 1014, low: 793, high: 1090 }, rating: 4.88, reviews: 39, photos: 20, amenities: 45, selfCheckIn: 87, guestFavorite: 22, superhost: 43, parking: 87, outdoor: 57 },
     palmier: { name: 'Palmier', n: 20, night: { median: 598, low: 523, high: 619 }, rating: 5, reviews: 16, photos: 22, amenities: 30, selfCheckIn: 65, guestFavorite: 60, superhost: 60, parking: 95, outdoor: 25 },
     centre: { name: 'Centre-ville (Sidi Belyout, Mohammed V)', n: 20, night: { median: 589, low: 513, high: 743 }, rating: 4.88, reviews: 102, photos: 26, amenities: 43, selfCheckIn: 55, guestFavorite: 55, superhost: 45, parking: 80, outdoor: 40 },
   } satisfies Record<string, StudyZone>,
