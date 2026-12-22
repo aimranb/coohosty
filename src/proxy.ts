@@ -3,6 +3,7 @@ import { preferredLocale } from '@/lib/preferred-locale';
 import { isLocale, site } from '@/config/site';
 import { blogSlugs, frenchOnlyBlogSlugs } from '@/config/blog';
 import { cohostingCities, isCityMarket } from '@/config/cohosting-cities';
+import { performanceOfferPath } from '@/lib/performance-offer';
 export function proxy(request: NextRequest) {
   if (request.nextUrl.pathname === '/') {
     const locale = preferredLocale(request.headers.get('accept-language'), request.cookies.get('coohosty-locale')?.value);
@@ -23,7 +24,7 @@ export function proxy(request: NextRequest) {
   headers.set('x-cohosty-market', market);
   if (isLocale(segment) && parts[1] !== 'blog') {
     const valid = parts.length === 1
-      || (parts.length === 2 && ['legal', 'privacy', 'estimate', 'audit-annonce'].includes(parts[1]))
+      || (parts.length === 2 && ['legal', 'privacy', 'estimate', 'audit-annonce', performanceOfferPath.slice(1)].includes(parts[1]))
       || (parts.length === 3 && parts[1] === 'audit-annonce' && /^[a-z0-9]{10,40}$/.test(parts[2]))
       || (parts.length === 3 && parts[1] === 'services' && (site.planInfo.some(plan => plan.id.toLowerCase() === parts[2]) || cohostingCities.some(city => `/${parts.slice(1).join('/')}` === city.path)));
     if (!valid) return NextResponse.rewrite(new URL('/_not-found', request.url), { status: 404, request: { headers }, headers: { 'X-Robots-Tag': 'noindex' } });

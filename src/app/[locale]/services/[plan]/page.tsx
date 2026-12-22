@@ -7,6 +7,7 @@ import { isLocale, site } from '@/config/site';
 import comparison from '@/config/service-comparison.json';
 import { MarrakechServiceLink } from '@/components/sections/marrakech-service-link';
 import { serviceStructuredData } from '@/lib/structured-data';
+import { PerformanceOfferLink } from '@/components/performance-offer/offer-link';
 import { ServiceAreaNote } from '@/components/ui/service-area-note';
 
 type PageProps = { params: Promise<{ locale: string; plan: string }> };
@@ -51,6 +52,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
     <header className="service-detail-heading">
       <span className="eyebrow">COOHOSTY · {plan.id}</span>
       <h1>{plan.id}</h1><OfferTerms plan={plan.id}/>
+      {plan.id === 'OPTIMIZE' && <PerformanceOfferLink locale={locale}/>}
       <div className="service-detail-actions"><Link href={formUrl} className="button service-detail-form">{labels.form}<ArrowUpRight size={18}/></Link></div>
     </header>
     <ServiceAreaNote locale={locale}/>

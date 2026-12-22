@@ -8,6 +8,7 @@ import { PlanButton } from '@/components/forms/plan-button';
 import { Reveal } from '@/components/ui/reveal';
 import { MarrakechServiceLink } from '@/components/sections/marrakech-service-link';
 import { marrakechServiceContent } from '@/content/marrakech-service';
+import { PerformanceOfferLink } from '@/components/performance-offer/offer-link';
 import { ServiceAreaNote } from '@/components/ui/service-area-note';
 
 export async function Plans({ locale, market }: { locale: Locale; market?: 'marrakech' }) {
@@ -21,7 +22,7 @@ export async function Plans({ locale, market }: { locale: Locale; market?: 'marr
       <div className="plan-label"><span className="package-number">{t('label')} {plan.number}</span></div><h3>{plan.id}</h3>
       {market === 'marrakech' && plan.id === 'COHOST' && <p className="packages-intro"><strong>{marrakechServiceContent[locale].commission}</strong></p>}
       <PlanButton plan={plan.id} className="button package-cta">{t(`${plan.id}.cta`)}<ArrowUpRight size={15}/></PlanButton>
-      <OfferTerms plan={plan.id} compact/><ul className="plan-highlights">{plan.highlights.map(feature => <li key={feature}><Check size={14} aria-hidden="true"/><span>{t(`features.${feature}`)}</span></li>)}</ul>
+      <OfferTerms plan={plan.id} compact/>{market !== 'marrakech' && plan.id === 'OPTIMIZE' && <PerformanceOfferLink locale={locale}/>}<ul className="plan-highlights">{plan.highlights.map(feature => <li key={feature}><Check size={14} aria-hidden="true"/><span>{t(`features.${feature}`)}</span></li>)}</ul>
       <Link href={`/${locale}/services/${plan.id.toLowerCase()}`} className="button plan-more-link">{seeMore}<ArrowUpRight size={16}/></Link><a className="plan-whatsapp" href={site.whatsapp} target="_blank" rel="noopener noreferrer"><WhatsAppIcon width={17} height={17}/>{t('whatsapp')}</a>
     </article></Reveal></div>)}</div></div>
     {market !== 'marrakech' && <MarrakechServiceLink locale={locale}/>}
