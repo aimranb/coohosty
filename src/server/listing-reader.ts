@@ -73,6 +73,9 @@ const str = (value: unknown) => (typeof value === 'string' ? value : '');
 const at = (value: unknown, ...path: string[]) => path.reduce<unknown>((current, key) => obj(current)?.[key], value);
 const ugc = (value: unknown) => str(at(value, 'localizedString')) || str(at(value, 'source'));
 
+// Texte écrit par l'hôte. Airbnb traduit le titre et la description pour chaque visiteur : on note l'original, pas la traduction.
+const written = (value: unknown) => str(at(value, 'source')) || str(at(value, 'localizedString'));
+
 const CATEGORY_LABELS: Record<string, string> = { CLEANLINESS: 'Propreté', ACCURACY: 'Exactitude', CHECKIN: 'Arrivée', COMMUNICATION: 'Communication', LOCATION: 'Emplacement', VALUE: 'Qualité-prix' };
 const ROOM_LABELS: Record<string, string> = { Living_room: 'séjour', Bedroom: 'chambre', Kitchen: 'cuisine', Full_bathroom: 'salle de bain', Half_bathroom: 'toilettes', Dining_room: 'salle à manger', 'Balcony/Deck/Porch': 'balcon ou terrasse', Patio: 'patio', Exterior: 'extérieur', Pool: 'piscine', Laundry_room: 'buanderie', Garden: 'jardin', Gym: 'salle de sport', Workspace: 'espace de travail' };
 
@@ -106,7 +109,7 @@ export function parseListingPage(html: string): ListingSnapshot | null {
   const node = findListingNode(data);
   const pdp = obj(node?.pdpPresentation);
   if (!node || !pdp) return null;
-  const title = ugc(at(pdp, 'title', 'content'));
+  const title = written(at(pdp, 'title', 'content'));
   if (!title) return null;
 
   const edges = arr(at(pdp, 'heroMedia', 'edges'));
@@ -136,7 +139,7 @@ export function parseListingPage(html: string): ListingSnapshot | null {
 
   return {
     title,
-    description: plainText(ugc(at(pdp, 'descriptions', 'longDescriptionHtml'))).slice(0, 6000),
+    description: plainText(written(at(pdp, 'descriptions', 'longDescriptionHtml'))).slice(0, 6000),
     overview: arr(at(pdp, 'overview', 'items')).map(str).filter(Boolean),
     highlights: arr(pdp.highlights).map(item => ugc(at(item, 'headline', 'ugcContent')) || str(at(item, 'headline', 'localizedContent'))).filter(Boolean),
     photos: images.length,

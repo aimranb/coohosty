@@ -44,6 +44,12 @@ it('uses measured evidence, leaves missing settings unknown and never guesses th
   expect(larger(2000)).toMatchObject({level:'mid'});
   expect(larger(2000)?.observation).toContain('Repère indicatif');
 });
+it('accepts a launch price for a new listing, but not a price far below the area', () => {
+  const at = (nightlyPrice: number, reviews: number) => observedGrades({...data,nightlyPrice,reviews},null,[]).get('price')?.level;
+  expect(at(450,0)).toBe('ok');
+  expect(at(450,30)).toBe('mid');
+  expect(at(300,0)).toBe('ko');
+});
 it('treats a new listing without reviews as a start, not a failure', () => {
   const fresh = observedGrades(data, {...snapshot, reviews: 0, rating: null, newListing: true}, gallery).get('reviews');
   expect(fresh).toMatchObject({level: 'mid', observation: 'Nouvelle annonce, encore sans avis.'});

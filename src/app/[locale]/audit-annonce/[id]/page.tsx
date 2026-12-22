@@ -3,7 +3,7 @@ import { getNow, getMessages, getTranslations, setRequestLocale } from 'next-int
 import { notFound } from 'next/navigation';
 import { isLocale, site } from '@/config/site';
 import { db } from '@/lib/db';
-import { isPaid, orderNumber, splitComments, LISTING_AUDIT_PRICE, LISTING_AUDIT_SOURCE } from '@/lib/listing-audit';
+import { currentRevenue, isPaid, orderNumber, splitComments, LISTING_AUDIT_PRICE, LISTING_AUDIT_SOURCE } from '@/lib/listing-audit';
 import { validKey } from '@/server/listing-audit-service';
 import { paymentDetails } from '@/server/payment';
 import { ListingAuditReport } from '@/components/listing-audit/report';
@@ -11,6 +11,12 @@ import { commonScores, originalProperty, followUpDate } from '@/lib/listing-foll
 import { OrderCard, ListingAuditForm } from '@/components/listing-audit/listing-audit-form';
 import { PrintButton } from '@/components/listing-audit/print-button';
 import styles from '@/components/listing-audit/listing-audit.module.css';
+
+// La base peut mettre un instant à se réveiller : une seule nouvelle tentative évite une page d'erreur au client.
+async function findRequest(id: string) {
+  const read = () => db.auditRequest.findUnique({ where: { id }, select: { source: true, comments: true, activities: { select: { action: true, createdAt: true } } } });
+  try { return await read(); } catch { await new Promise(resolve => setTimeout(resolve, 900)); return read(); }
+}
 
 export const dynamic = 'force-dynamic';
 export const metadata = { robots: { index: false, follow: false } };
@@ -21,7 +27,7 @@ export default async function ListingAuditResult({ params, searchParams }: { par
   setRequestLocale(locale);
   const t = await getTranslations('listingAudit');
   const { k } = await searchParams;
-  const request = id.length <= 40 && validKey(id, k) ? await db.auditRequest.findUnique({ where: { id }, select: { source: true, comments: true, activities: { select: { action: true, createdAt: true } } } }) : null;
+  const request = id.length <= 40 && validKey(id, k) ? await findRequest(id) : null;
   if (!request || request.source !== LISTING_AUDIT_SOURCE) return <main id="main-content" className={styles.page}><section className={styles.card}><h1 style={{ fontSize: 28 }}>{t('title')}</h1><p className={styles.help}>{t('notFoundText')}</p><a className="button" href={`/${locale}/audit-annonce`}>{t('newAudit')}</a></section></main>;
   const number = orderNumber(id);
   const { audit } = splitComments(request.comments);
@@ -33,6 +39,7 @@ export default async function ListingAuditResult({ params, searchParams }: { par
     const date = (value: Date | string) => new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Casablanca' });
     const second = audit.followUp;
     const common = second && commonScores(audit, second);
+    const earnedBefore = currentRevenue(audit.listing), earnedAfter = second ? currentRevenue(second.listing) : null;
     const initial = {
       ...audit.settings, ...originalProperty(audit), nightlyPrice: String(audit.listing.nightlyPrice ?? ''),
     };
@@ -42,6 +49,7 @@ export default async function ListingAuditResult({ params, searchParams }: { par
         {second && common ? <>
           <p>{t('compare', { first: date(audit.createdAt), last: date(second.createdAt), before: audit.score ?? '—', after: second.score ?? '—' })}</p>
           {common.count > 0 && <p>{t('common', { count: common.count, before: common.before!, after: common.after! })}</p>}
+          {earnedBefore !== null && earnedAfter !== null && <p>{t('actual', { before: earnedBefore.toLocaleString('fr-FR'), after: earnedAfter.toLocaleString('fr-FR') })}</p>}
           <details className={`${styles.more} ${styles.noPrint}`}><summary>{t('originalAudit')}</summary>
             <ListingAuditReport audit={audit} order={number}/>
           </details>

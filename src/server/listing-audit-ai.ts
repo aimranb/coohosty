@@ -5,6 +5,7 @@ import { criterionIds, launchPrice, marketContext, needsLaunchPrice, ownerSettin
 import { casablancaBenchmarkBrief } from '@/config/casablanca-benchmark';
 import { casablancaMarketBrief } from '@/config/casablanca-market';
 import { casablancaStudyBrief } from '@/config/casablanca-study';
+import { demandSignal } from '@/lib/listing-signals';
 import { seasonsBrief } from '@/config/casablanca-seasons';
 import { snapshotBrief, type ListingSnapshot } from '@/server/listing-reader';
 
@@ -28,7 +29,7 @@ const outputSchema = {
     photoPlan: list('Plan photo : ordre et contenu des photos à faire ou refaire, 5 à 8 éléments.'),
     amenitiesToAdd: list('Équipements à cocher ou à ajouter, seulement s’ils sont plausibles ou absents des captures.'),
     pricingAdvice: str('Conseil de prix en 2 à 4 phrases, appuyé sur les chiffres du marché fournis.'),
-    visibilityActions: list('Actions pour remonter dans les résultats de recherche, 4 à 6 éléments, sans promesse de classement.'),
+    visibilityActions: list('Actions pour remonter dans les résultats de recherche qui ne figurent pas déjà dans les corrections des critères, 3 à 4 éléments, sans promesse de classement.'),
     seasonalPlan: list('Calendrier de saison pour cette annonce, 4 à 6 éléments : été, hiver, Ramadan, été des MRE, et pour Casablanca les événements et salons utiles à son quartier. Chaque élément commence par la période et ses dates, puis donne les mots-clés à mettre dans le titre et la première phrase de la description, et le réglage de prix ou de séjour minimum.'),
   },
   required: ['summary', 'strengths', 'criteria', 'titles', 'descriptionFr', 'descriptionEn', 'photoPlan', 'amenitiesToAdd', 'pricingAdvice', 'visibilityActions', 'seasonalPlan'],
@@ -54,6 +55,7 @@ Règles :
 - Ne conseillez jamais une hausse de plus de 12 % d'un coup. Si le prix actuel est bas, proposez les paliers donnés, à monter toutes les 2 semaines seulement si le calendrier continue de se remplir. Un prix bas avec un calendrier plein est un signe qu'on peut monter ; un calendrier vide demande d'abord de corriger l'annonce, pas de monter le prix.
 - Ne parlez de prix de lancement que si les données l'indiquent (annonce avec peu d'avis).
 - Quand un critère est « unknown », dites dans la correction quelle capture envoyer (par exemple : la galerie complète, le calendrier des 2 prochains mois, les conditions d'annulation).
+- Allez droit au but : chaque correction dit quoi changer, où, et avec quel texte ou quel chiffre. Ne répétez pas la même correction dans plusieurs parties : visibilityActions ne reprend que des actions absentes des critères.
 - Écrivez en français simple, en vouvoyant le propriétaire, sans jargon. Les phrases sont courtes et concrètes.
 - Si les captures ne montrent pas une annonce de location, dites-le dans le bilan et mettez les critères en « unknown ».
 - Quand des données lues sur la page publique sont fournies, elles sont exactes : servez-vous-en pour le nombre de photos, les équipements, la note, les notes par catégorie et les avis. Les captures servent alors seulement à compléter (prix, calendrier, réservation instantanée, annulation).
@@ -86,6 +88,7 @@ export function marketBrief(data: ListingAuditData) {
 export function userPrompt(data: ListingAuditData, snapshot: ListingSnapshot | null = null, photosSent = 0, numbers?: number[]) {
   const platform = platformOf(data.listingUrl)?.name ?? 'inconnue';
   const compared = marketContext(data).comparison;
+  const demand = demandSignal(data.bookedNights);
   return [`Plateforme : ${platform}. Lien : ${data.listingUrl}`,
     `Type : ${typeLabels[data.type]}, ${data.bedrooms} chambre(s).`,
     `Titre actuel : ${data.title || snapshot?.title || '(non fourni)'}`,
@@ -94,8 +97,9 @@ export function userPrompt(data: ListingAuditData, snapshot: ListingSnapshot | n
     data.images.length ? `${data.images.length} capture(s) d'écran du propriétaire jointe(s) ci-dessus${photosSent ? `, après les ${photosSent} photos de l'annonce` : ''}.` : 'Aucune capture d’écran envoyée par le propriétaire.', '',
     ...(snapshot ? [snapshotBrief(snapshot, photosSent, numbers), ''] : []),
     ...(ownerSettings(data).length ? ['Réglages indiqués par le propriétaire (exacts, à utiliser pour les critères instant, cancellation et calendar) :', ...ownerSettings(data).map(line => `- ${line}`), ''] : []),
+    ...(demand ? [`Remplissage indiqué par le propriétaire : ${demand.nights} nuits réservées sur les 30 derniers jours (${demand.occupancy} %). ${demand.advice} Votre conseil de prix doit suivre ce constat.`, ''] : []),
     'Données de marché COOHOSTY :', marketBrief(data), '',
-    ...(compared ? [casablancaMarketBrief(data.bedrooms), '', casablancaStudyBrief(data), '', casablancaBenchmarkBrief(data.bedrooms), '']
+    ...(compared ? [casablancaMarketBrief(data.bedrooms), '', casablancaStudyBrief(data), '', casablancaBenchmarkBrief(), '']
       : data.city === 'Casablanca' ? ['Données insuffisantes pour ce type de logement ou cette taille. Ne donnez pas de prix chiffré.'] : []),
     seasonsBrief(data.city), '',
     'Critères à noter (un élément par critère, dans cet ordre) :', criteriaGuide(), '',

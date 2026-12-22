@@ -20,7 +20,7 @@ type Order = { id: string; key: string; number: string; amount: number };
 type Result = { order: Order; preview: AuditPreview | null; manual?: boolean };
 type Image = { mediaType: 'image/jpeg'; data: string; url: string };
 
-const fields = { listingUrl: '', title: '', description: '', city: 'Casablanca', cityOther: '', areaId: '', areaOther: '', type: 'apartment', bedrooms: '2', nightlyPrice: '', instantBook: '', cancellation: '', minNights: '', calendarMonths: '', rating: '', reviews: '', fullName: '', phone: '', email: '' };
+const fields = { listingUrl: '', title: '', description: '', city: 'Casablanca', cityOther: '', areaId: '', areaOther: '', type: 'apartment', bedrooms: '2', nightlyPrice: '', bookedNights: '', instantBook: '', cancellation: '', minNights: '', calendarMonths: '', rating: '', reviews: '', fullName: '', phone: '', email: '' };
 type Fields = typeof fields;
 
 // Réduit chaque capture (1400 px, JPEG) pour rester sous la limite d'envoi et réduire le coût de l'analyse.
@@ -245,11 +245,14 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
         <div className={styles.field}><label htmlFor="la-type">{t('fields.type')}</label><select id="la-type" value={values.type} onChange={set('type')}>{listingTypes.map(type => <option key={type} value={type}>{t(`types.${type}`)}</option>)}</select></div>
         <div className={styles.field}><label htmlFor="la-bedrooms">{t('fields.bedrooms')}</label><select id="la-bedrooms" value={values.bedrooms} onChange={set('bedrooms')}><option value="0">{t('fields.studio')}</option>{[1, 2, 3, 4, 5, 6].map(count => <option key={count} value={count}>{count}</option>)}</select></div>
       </fieldset>
-      <details className={styles.more} open={followUp || errors.nightlyPrice ? true : undefined}>
+      <div className={styles.grid} style={{ marginTop: 16 }}>
+        <div className={styles.field}><label htmlFor="la-price">{t('fields.nightlyPrice')} <span className={styles.optional}>{t('fields.optional')}</span></label><input id="la-price" type="number" inputMode="numeric" min={1} value={values.nightlyPrice} onChange={set('nightlyPrice')} {...aria('nightlyPrice')}/>{fieldError('nightlyPrice')}</div>
+        <div className={styles.field}><label htmlFor="la-nights">{t('fields.bookedNights')} <span className={styles.optional}>{t('fields.optional')}</span></label><input id="la-nights" type="number" inputMode="numeric" min={0} max={30} step={1} value={values.bookedNights} onChange={set('bookedNights')} {...aria('bookedNights')}/>{fieldError('bookedNights')}</div>
+      </div>
+      <details className={styles.more} open={followUp ? true : undefined}>
         <summary>{label('settings')} {t('fields.optional')}</summary>
       <p className={styles.help} style={{ marginTop: 12 }}>{t('settingsHelp')}</p>
       <div className={styles.grid}>
-        <div className={styles.field}><label htmlFor="la-price">{t('fields.nightlyPrice')}</label><input id="la-price" type="number" inputMode="numeric" min={1} value={values.nightlyPrice} onChange={set('nightlyPrice')} {...aria('nightlyPrice')}/>{fieldError('nightlyPrice')}</div>
         <div className={styles.field}><label htmlFor="la-instant">{t('fields.instantBook')}</label><select id="la-instant" value={values.instantBook} onChange={set('instantBook')}><option value="">{t('fields.notSure')}</option><option value="yes">{t('fields.instantYes')}</option><option value="no">{t('fields.instantNo')}</option></select></div>
         <div className={styles.field}><label htmlFor="la-cancellation">{t('fields.cancellation')}</label><select id="la-cancellation" value={values.cancellation} onChange={set('cancellation')}><option value="">{t('fields.notSure')}</option>{(['flexible', 'moderate', 'strict'] as const).map(value => <option key={value} value={value}>{t(`fields.cancellation_${value}`)}</option>)}</select></div>
         <div className={styles.field}><label htmlFor="la-min-nights">{t('fields.minNights')}</label><select id="la-min-nights" value={values.minNights} onChange={set('minNights')}><option value="">{t('fields.notSure')}</option>{(['1', '2', '3'] as const).map(value => <option key={value} value={value}>{t(`fields.minNights_${value}`)}</option>)}</select></div>
@@ -293,23 +296,37 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
   return <div>
     <section className={styles.card}>
       {preview ? <>
-        <p className="eyebrow"><span className="dot"/>{t('previewTitle').toUpperCase()}</p>
-        <div className={styles.scoreRow} style={{ marginTop: 16 }}>
-          <div className={styles.score}><div><strong>{preview.score ?? '—'}</strong><span>{t('outOf')}</span></div></div>
-          <div style={{ flex: 1, minWidth: 220 }}><p className={styles.verdict}>{preview.verdict}</p><p>{t('fixesFound', { count: preview.fixesCount })}</p>{preview.revenue && <p style={{ marginTop: 4 }}>{preview.revenue.low === preview.revenue.high ? t('singleRevenue', { value: number(preview.revenue.low) }) : t('revenue', { low: number(preview.revenue.low), high: number(preview.revenue.high) })}</p>}</div>
+        <div className={styles.result}>
+          <div className={styles.gauge} dir="ltr" style={{ '--score': preview.score ?? 0 } as React.CSSProperties}><div><strong>{preview.score ?? '—'}</strong><span>{t('outOf')}</span></div></div>
+          <div>
+            <p className={styles.resultLabel}>{t('previewTitle')}</p>
+            <h2 className={styles.resultVerdict}>{preview.level ? t(`verdicts.${preview.level}`) : preview.verdict}</h2>
+            <p>{t('fixesFound', { count: preview.fixesCount })} · {t('coverage', preview.coverage)}{preview.photosChecked ? <> · {t('photosChecked', { count: preview.photosChecked })}</> : null}</p>
+          </div>
         </div>
-        <p className={styles.help}>{t('coverage', preview.coverage)}{preview.photosChecked !== undefined && <> · {t('photosChecked', { count: preview.photosChecked })}</>}</p>
-        {preview.rates && preview.base && <p className={styles.hint}>{preview.rates.low === preview.rates.high
-          ? t('singleRate', { price: preview.base, rate: preview.rates.low })
-          : t('assumptions', { price: preview.base, low: preview.rates.low, high: preview.rates.high })}</p>}
-        {preview.revenue && <div className={ui.confidence} data-level={preview.confidence}>
-          <strong>{t('landing.' + preview.confidence)}</strong>
-          <span>{t('landing.' + preview.confidence + 'Help')}</span>
+        <dl className={styles.stakes}>
+          {preview.reach !== null && preview.score !== null && preview.reach > preview.score && <div><dt>{t('reach')}</dt><dd><span dir="ltr">{preview.score} <ArrowRight size={18} aria-hidden="true"/> <b>{preview.reach}</b></span></dd></div>}
+          {preview.gain && preview.gain.high > 0 && <div><dt>{t('gainLabel')}</dt><dd><b>{t('gainValue', { low: number(preview.gain.low), high: number(preview.gain.high) })}</b></dd></div>}
+        </dl>
+        {preview.gain && preview.gain.high > 0 && <p className={styles.hint}>{t('gainNote')}</p>}
+        {preview.topFix && <div className={styles.free}><strong>{t('topFix')} · {t(`criteria.${preview.fixIds[0]}`)}</strong><p>{preview.topFix.fix}</p></div>}
+        {preview.fixIds.length > 1 && <div className={styles.lockedList}><strong>{t('lockedTitle')}</strong>
+          <ul>{preview.fixIds.slice(1).map((id, index) => <li key={id}><Lock size={15} aria-hidden="true"/><span>{t(`criteria.${id}`)}</span><b dir="ltr">+{preview.fixGains[index + 1].toLocaleString('fr-FR', { maximumFractionDigits: 1 })} pts</b></li>)}</ul>
+          <p className={styles.hint}>{t('includes')}</p>
+          <a className={ui.primary} href="#audit-order">{t('orderTitle')} · {t('amountValue', { amount: order.amount })}<ArrowRight size={18}/></a>
         </div>}
-        {preview.comparison && <p className={styles.hint}>{t('marketReference', preview.comparison)}</p>}
-        {preview.unknownLabels?.length > 0 && <p className={styles.hint} style={{ marginTop: 12 }}>{t('unknownHint', { items: preview.unknownLabels.join(', ') })}</p>}
-        {preview.topFix && <div className={styles.locked}><strong style={{ fontSize: 13 }}>{t('topFix')} · {preview.topFix.label}</strong><p style={{ fontSize: 13, marginTop: 6 }}>{preview.topFix.fix}</p></div>}
-        <div className={styles.locked}><strong style={{ fontSize: 13, display: 'flex', gap: 8, alignItems: 'center' }}><Lock size={14}/>{t('lockedTitle')}</strong>{preview.fixLabels.length > 1 && <ol start={2}>{preview.fixLabels.slice(1).map(label => <li key={label}>{label} — <span className={styles.blur} aria-hidden="true">xxxxxxxx xxxxxx xxxxxxx</span></li>)}</ol>}<p className={styles.hint} style={{ marginTop: 10 }}>{t('includes')}</p></div>
+        {preview.revenue && <details className={styles.more}><summary>{t('landing.q2')}</summary>
+          <p className={styles.hint}>{preview.revenue.low === preview.revenue.high ? t('singleRevenue', { value: number(preview.revenue.low) }) : t('revenue', { low: number(preview.revenue.low), high: number(preview.revenue.high) })}</p>
+          {preview.rates && preview.base && <p className={styles.hint}>{preview.rates.low === preview.rates.high
+            ? t('singleRate', { price: preview.base, rate: preview.rates.low })
+            : t('assumptions', { price: preview.base, low: preview.rates.low, high: preview.rates.high })}</p>}
+          {preview.comparison && <p className={styles.hint}>{t('marketReference', preview.comparison)}</p>}
+          <div className={ui.confidence} data-level={preview.confidence}>
+            <strong>{t('landing.' + preview.confidence)}</strong>
+            <span>{t('landing.' + preview.confidence + 'Help')}</span>
+          </div>
+        </details>}
+        {preview.unknownLabels.length > 0 && <p className={styles.hint} style={{ marginTop: 14 }}>{t('unknownHint', { items: preview.unknownIds.map(id => t(`criteria.${id}`)).join(', ') })}</p>}
       </> : <><h2>{t('manualTitle')}</h2><p className={styles.help} style={{ marginBottom: 0 }}>{t('manualText')}</p></>}
     </section>
     {preview && <Offer/>}
@@ -319,7 +336,7 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
 
 export function OrderCard({ order, payment, whatsapp, link }: { order: Order | Omit<Order, 'key' | 'id'>; payment: PaymentDetails; whatsapp: string; link?: string }) {
   const t = useTranslations('listingAudit');
-  return <section className={`${styles.card} ${styles.order}`}>
+  return <section id="audit-order" className={`${styles.card} ${styles.order}`}>
     <h2>{t('orderTitle')}</h2><p className={styles.help}>{t('deducted')}</p>
     <div className={styles.orderLine}><span>{t('orderNumber')}</span><strong>{order.number}</strong></div>
     <div className={styles.orderLine}><span>{t('amount')}</span><strong>{t('amountValue', { amount: order.amount })}</strong></div>
@@ -329,7 +346,7 @@ export function OrderCard({ order, payment, whatsapp, link }: { order: Order | O
       <div className={styles.orderLine}><span>{t('rib')}</span><strong><bdi>{payment.rib}</bdi></strong></div>
       <div className={styles.orderLine}><span>{t('transferReference')}</span><strong>{order.number}</strong></div>
     </> : <p className={styles.help} style={{ marginTop: 10 }}>{t('ribMissing')}</p>}
-    <div className={styles.buttons}>{payment && <CopyDetails text={t('copyText', { beneficiary: payment.beneficiary, rib: payment.rib, order: order.number, amount: order.amount })} label={t('copyRib')} done={t('copied')}/>}<a className="button" href={whatsapp} target="_blank" rel="noopener noreferrer"><WhatsAppIcon width={16} height={16}/>{t('payWhatsapp')}</a>{link && <a className="button button-outline" href={link}>{t('auditLink')}<ArrowRight size={15}/></a>}</div>
+    <div className={styles.buttons}>{payment && <CopyDetails text={t('copyText', { beneficiary: payment.beneficiary, rib: payment.rib, order: order.number, amount: order.amount })} label={t('copyRib')} done={t('copied')}/>}<a className="button" href={payment ? whatsapp : `${site.whatsapp}?text=${encodeURIComponent(t('askRibMessage', { amount: order.amount, order: order.number }))}`} target="_blank" rel="noopener noreferrer"><WhatsAppIcon width={16} height={16}/>{payment ? t('payWhatsapp') : t('askRib')}</a>{link && <a className="button button-outline" href={link}>{t('auditLink')}<ArrowRight size={15}/></a>}</div>
     {link && <p className={styles.hint} style={{ marginTop: 12 }}>{t('auditLinkText')}</p>}
   </section>;
 }

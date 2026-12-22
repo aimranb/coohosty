@@ -168,10 +168,10 @@ describe('listing audit pricing and Casablanca area', () => {
 
   it('adds the Casablanca winning-listing benchmarks to the prompt (Coohosty Score)', () => {
     const casa = userPrompt({ ...data, city: 'Casablanca', bedrooms: 1 });
-    expect(casa).toContain('Repères des annonces gagnantes de Casablanca');
-    expect(casa).toContain('médiane 610 MAD');
-    expect(userPrompt({ ...data, city: 'Casablanca', bedrooms: 2 })).not.toContain('médiane 610 MAD');
-    expect(userPrompt({ ...data, city: 'other', cityOther: 'Rabat' })).not.toContain('Repères des annonces gagnantes');
+    expect(casa).toContain('11 sur 15 citent un atout concret');
+    // Une seule série de prix dans la consigne : le relevé par secteur.
+    expect(casa).not.toContain('médiane 610 MAD');
+    expect(userPrompt({ ...data, city: 'other', cityOther: 'Rabat' })).not.toContain('11 sur 15');
   });
   it('lists the criteria that were not visible in the preview', () => {
     expect(auditPreview(buildAudit(data, output, 'test')).unknownLabels).toHaveLength(1);
@@ -284,9 +284,11 @@ describe('advised price and MAD gain from the Casablanca study', () => {
     expect(marketContext({ city: 'Casablanca', cityOther: '', areaId: 'maarif', bedrooms: 1 }).pricing?.base).toBe(640);
   });
   it('caps the combined illustrative gains at 30 percent of typical income', () => {
-    const fixes = withMadGains([{ gain: 8 }, { gain: 2 }], { low: 3000, mid: 4500, high: 6000, source: 'market', method: '' });
+    const fixes = withMadGains([{ gain: 32 }, { gain: 8 }], { low: 3000, mid: 4500, high: 6000, source: 'market', method: '' });
     expect(fixes.map(item => item.mad)).toEqual([{ low: 540, high: 1080 }, { low: 130, high: 270 }]);
     expect(totalMadGain(fixes)).toEqual({ low: 670, high: 1350 });
+    // Une annonce presque parfaite n'a presque plus rien à gagner : 3 points perdus sur 40, pas tout l'écart.
+    expect(totalMadGain(withMadGains([{ gain: 3 }], { low: 3000, mid: 4500, high: 6000, source: 'market', method: '' }))!.high).toBe(100);
     expect(withMadGains([{ gain: 8 }], null)[0].mad).toBeUndefined();
     expect(totalMadGain([{}])).toBeNull();
   });

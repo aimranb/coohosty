@@ -26,9 +26,9 @@ const wrap = (node: React.ReactNode) => renderToStaticMarkup(<NextIntlClientProv
 describe('listing audit pages', () => {
   it('renders the full report with fixes, texts, prices and income', () => {
     const html = renderToStaticMarkup(<ListingAuditReport audit={audit} order="AUD-ABC123"/>);
-    for (const text of ['Commande AUD-ABC123', 'Mettre le quartier dans le titre.', 'Titre FR', 'Texte FR', 'Prix de base', 'Revenus possibles', 'Juillet', 'déduits de votre première commission', 'Potentiel indicatif : +', 'Potentiel total indicatif', 'Été · 9 / 50', 'Hiver · 11 / 50', 'Selon la saison', 'Ramadan 2027 : cuisine équipée']) expect(html).toContain(text);
+    for (const text of ['Commande AUD-ABC123', 'Mettre le quartier dans le titre.', 'Titre FR', 'Texte FR', 'Prix de base', 'Revenus possibles', 'Juillet', 'déduits de votre première commission', 'jusqu’à +', 'Potentiel estimé', 'Été', 'Hiver', 'Meilleur quart', 'Aujourd’hui', 'wa.me/', 'Selon la saison', 'Ramadan 2027 : cuisine équipée']) expect(html).toContain(text);
     const old = { ...audit, fixes: audit.fixes.map(item => ({ id: item.id, label: item.label, fix: item.fix, gain: item.gain })) };
-    expect(renderToStaticMarkup(<ListingAuditReport audit={old} order="AUD-OLD"/>)).not.toContain('Potentiel indicatif');
+    expect(renderToStaticMarkup(<ListingAuditReport audit={old} order="AUD-OLD"/>)).not.toContain('Potentiel estimé');
   });
   it.each([['fr', fr], ['en', en], ['ar', ar]] as const)('starts with just the link and an interactive example in %s', (locale, messages) => {
     const html = renderToStaticMarkup(
@@ -81,7 +81,7 @@ describe('listing audit pages', () => {
       titles: [], descriptionFr: '', descriptionEn: '', photoPlan: [], amenitiesToAdd: [], pricingAdvice: 'Prix.', visibilityActions: [],
     }, 'test');
     const html = renderToStaticMarkup(<ListingAuditReport audit={reviewed} order="AUD-X"/>);
-    expect(html).toContain('Montée conseillée par paliers');
+    expect(html).toContain('Palier 1');
     expect(html).not.toContain('Prix de lancement');
     expect(renderToStaticMarkup(<ListingAuditReport audit={audit} order="AUD-X"/>)).toContain('Prix de lancement');
   });
@@ -91,6 +91,6 @@ describe('listing audit pages', () => {
       titles: [{ lang: 'fr', text: 'Titre FR' }], descriptionFr: 'Lit [à confirmer] confortable.', descriptionEn: 'Bed [to confirm].', photoPlan: ['Séjour', 'Cuisine'], amenitiesToAdd: [], pricingAdvice: 'Prix.', visibilityActions: [],
     }, 'test');
     const html = renderToStaticMarkup(<ListingAuditReport audit={withMarks} order="AUD-X" actions={<button type="button">PDF</button>}/>);
-    for (const text of ['Copier', 'Copier la description', '<mark>[à confirmer]</mark>', 'Description actuelle : 3/6', 'COUVERTURE', '>PDF<']) expect(html).toContain(text);
+    for (const text of ['Copier', 'Copier la description', '<mark>[à confirmer]</mark>', '3<small>/6</small>', 'Couverture', '>PDF<']) expect(html).toContain(text);
   });
 });

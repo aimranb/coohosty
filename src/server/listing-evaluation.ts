@@ -2,7 +2,8 @@ import type { Progress } from '@/lib/listing-progress';
 import 'server-only';
 import { db } from '@/lib/db';
 import { listingCriteria } from '@/lib/audit-tools';
-import { buildAudit, marketContext, ownerLevels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
+import { arrivalSignal, descriptionSignal, responseSignal, titleSignal, type Signal } from '@/lib/listing-signals';
+import { buildAudit, marketContext, needsLaunchPrice, ownerLevels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
 import { airbnbRoomUrl, listingPhotos, type ListingSnapshot } from './listing-reader';
 import { auditModel, generateAudit } from './listing-audit-ai';
 import { digest } from './security';
@@ -12,10 +13,11 @@ type Grades = Record<string, Grade['level']>;
 type Gallery = Awaited<ReturnType<typeof listingPhotos>>;
 
 export function observedGrades(data: ListingAuditData, snapshot: ListingSnapshot | null, gallery: Gallery) {
-  const facts = new Map<string, Pick<Grade, 'level' | 'observation'> & { fix?: string }>();
-  function set(id: string, level: Grade['level'], observation: string, fix?: string) {
-    facts.set(id, fix ? { level, observation, fix } : { level, observation });
+  const facts = new Map<string, Pick<Grade, 'level' | 'observation'> & { fix?: string; measured?: number }>();
+  function set(id: string, level: Grade['level'], observation: string, extra: { fix?: string; measured?: number } = {}) {
+    facts.set(id, { level, observation, ...extra });
   }
+  const signal = (id: string, value: Signal | null) => { if (value) facts.set(id, value); };
   if (!data.images.length) {
     for (const id of ['instant', 'calendar', 'cancellation', 'price']) set(id, 'unknown', 'Réglage non renseigné.');
     if (!gallery.some(p => p.number === 1)) set('cover', 'unknown', 'Photo de couverture non reçue.');
@@ -27,8 +29,11 @@ export function observedGrades(data: ListingAuditData, snapshot: ListingSnapshot
     const inside = price >= c.low && price <= c.high;
     // Une largeur interquartile au-delà de la fourchette indique un grand écart.
     const distance = Math.max(c.low - price, price - c.high);
-    set('price', inside ? 'ok' : distance > c.high - c.low ? 'ko' : 'mid',
-      `${price} MAD indiqués. Fourchette de ${c.low} à ${c.high} MAD à ${c.name}, frais inclus. Vérifiez les dates et les frais.`);
+    // Une annonce neuve un peu sous la fourchette a déjà un bon prix de lancement : ce n'est pas un défaut.
+    const launching = needsLaunchPrice(data.reviews ?? snapshot?.reviews ?? null) && price < c.low && price >= c.base * 0.75;
+    if (launching) set('price', 'ok', `${price} MAD, un peu sous la fourchette de ${c.low} à ${c.high} MAD à ${c.name} : bon prix de lancement jusqu’aux 5 premiers avis.`);
+    else set('price', inside ? 'ok' : distance > c.high - c.low ? 'ko' : 'mid',
+      `${price} MAD indiqués. Fourchette de ${c.low} à ${c.high} MAD à ${c.name}, frais inclus. Vérifiez les dates et les frais.`, { measured: 0.9 - 0.6 * distance / (c.high - c.low) });
   } else if (data.nightlyPrice !== null && c && data.city === 'Casablanca') {
     // Repère indicatif (taille ajustée ou secteur hors étude) : jamais « ko », un écart reste « à vérifier ».
     const price = data.nightlyPrice;
@@ -48,20 +53,24 @@ export function observedGrades(data: ListingAuditData, snapshot: ListingSnapshot
     const level = fresh ? 'mid' : warning || !reviews || (rating ?? 0) < 4.5 ? 'ko' :
       reviews < 10 || (rating ?? 0) < 4.8 || (weakest && weakest.value < 4.7) ? 'mid' : 'ok';
     set('reviews', level, fresh ? 'Nouvelle annonce, encore sans avis.' : [`${reviews} avis`, rating && `${rating}/5`, weakest && `${weakest.label} ${weakest.value}/5`, warning && 'Alerte de classement'].filter(Boolean).join(' · '),
-      fresh ? 'Obtenez vite les 3 à 5 premiers avis : ménage irréprochable, arrivée simple, message après le départ pour demander un avis. La mise en avant des nouvelles annonces ne dure pas.' : undefined);
+      { fix: fresh ? 'Obtenez vite les 3 à 5 premiers avis : ménage irréprochable, arrivée simple, message après le départ pour demander un avis. La mise en avant des nouvelles annonces ne dure pas.' : undefined, measured: fresh ? 0.5 : warning || !reviews ? 0 : Math.min(1, Math.max(0, ((rating ?? 0) - 4.4) / 0.5)) * (0.6 + 0.4 * Math.min(1, reviews / 10)) });
   }
   if (snapshot) {
     const n = snapshot.photos;
-    if (n && (n < 25 || !gallery.length)) set('photos', n < 15 ? 'ko' : n < 25 ? 'mid' : 'unknown', `${n} photos publiées, ${gallery.length} vues analysées. La couverture est évaluée séparément.`);
+    if (n && (n < 25 || !gallery.length)) set('photos', n < 15 ? 'ko' : n < 25 ? 'mid' : 'unknown', `${n} photos publiées, ${gallery.length} vues analysées. La couverture est évaluée séparément.`, { measured: n / 25 * 0.9 });
     const amenities = new Set(snapshot.amenities);
     if (amenities.size) {
       const smoke = snapshot.missing.some(a => /fumée|smoke alarm/i.test(a));
       set('amenities', amenities.size < 25 ? 'ko' : amenities.size < 35 || smoke ? 'mid' : 'ok',
-        `${amenities.size} équipements cochés.${smoke ? ' Détecteur de fumée indiqué absent.' : ''}`);
+        `${amenities.size} équipements cochés.${smoke ? ' Détecteur de fumée indiqué absent.' : ''}`, { measured: Math.min(1, amenities.size / 35) - (smoke ? 0.15 : 0) });
     }
-    if (snapshot.amenities.some(a => /^(arrivée autonome|self check-in)$/i.test(a))) set('selfcheckin', 'ok', 'Arrivée autonome indiquée.');
-    else if (snapshot.missing.some(a => /^arrivée autonome$/i.test(a))) set('selfcheckin', 'ko', 'Arrivée autonome indiquée indisponible.');
+    signal('selfcheckin', arrivalSignal([...snapshot.amenities, ...snapshot.rules, ...snapshot.highlights], snapshot.missing));
+    signal('response', responseSignal(snapshot.responseTime, snapshot.responseRate));
   }
+  // Titre et description : lus par le site, toujours notés de la même façon. Claude garde le jugement des images.
+  signal('title', titleSignal(data.title || snapshot?.title || '', data.city));
+  const description = data.description || snapshot?.description || '';
+  if (description || snapshot) signal('description', descriptionSignal(description));
   return facts;
 }
 
@@ -69,7 +78,7 @@ export function observedGrades(data: ListingAuditData, snapshot: ListingSnapshot
 // Les coordonnées, les photos et le texte généré ne sont jamais mis en cache.
 export function evidenceKey(data: ListingAuditData, snapshot: ListingSnapshot | null, gallery: Gallery) {
   return digest(JSON.stringify([
-    'score-2', airbnbRoomUrl(data.listingUrl) ?? data.listingUrl, data.city, data.cityOther, data.areaId,
+    'score-3', airbnbRoomUrl(data.listingUrl) ?? data.listingUrl, data.city, data.cityOther, data.areaId,
     data.areaOther, data.city === 'Casablanca' ? null : data.nightlyPrice, data.type, data.bedrooms, data.title, data.description, data.rating, data.reviews,
     snapshot && { ...snapshot, photoUrls: snapshot.photoUrls.map(url => url.split('?')[0]) },
     gallery.map(p => [p.number, digest(p.data)]), data.images.map(image => digest(image.data)),
@@ -110,7 +119,7 @@ export async function stableOutput(data: ListingAuditData, snapshot: ListingSnap
       : '';
     const fallback = level === 'unknown' ? 'Non visible' : item.levels[level];
     return {
-      id: item.id, level,
+      id: item.id, level, ...(fact?.measured === undefined ? {} : { measured: Math.min(1, Math.max(0, fact.measured)) }),
       observation: fact?.observation || (same && model?.observation) || fallback,
       fix: level === 'ok' || level === 'unknown' ? '' : priceFix || fact?.fix || (same && model?.fix) || item.fix,
     };
