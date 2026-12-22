@@ -5,7 +5,7 @@ import { followUpDate } from '@/lib/listing-follow-up';
 import { splitComments, AUDIT_MARKER } from '@/lib/listing-audit';
 import { digest, privateDigest, secureEqual } from './security';
 import { SubmissionConflict } from './audit-service';
-import { LISTING_AUDIT_SOURCE, requestComments, type ListingAudit, type ListingAuditData } from '@/lib/listing-audit';
+import { completeAudit, contactSchema, isPaid, LISTING_AUDIT_SOURCE, NO_CONTACT, requestComments, type ListingAudit, type ListingAuditData, type ListingContact, type QuickAnswers } from '@/lib/listing-audit';
 import en from '../../messages/en.json';
 
 /** Clé secrète du lien envoyé au propriétaire pour voir son audit. */
@@ -20,12 +20,14 @@ export async function storeListingAudit(data: ListingAuditData) {
   const payloadHash = digest(JSON.stringify({ ...stable, images: images.map(image => digest(image.data)) }));
   const existing = await db.auditRequest.findUnique({ where: { submissionKey: data.submissionKey } });
   if (existing) { if (existing.payloadHash !== payloadHash) throw new SubmissionConflict(); return { request: existing, created: false }; }
+  // Sans coordonnées, la demande ne garde que l'annonce : l'e-mail part quand le visiteur laisse son numéro.
+  const contact = contactSchema.safeParse(data);
   try {
     const request = await db.auditRequest.create({ data: {
       submissionKey: data.submissionKey, payloadHash, source: LISTING_AUDIT_SOURCE,
-      fullName: data.fullName, email: data.email, phone: data.phone, country: 'Morocco', plan: 'AUDIT', locale: data.locale,
-      authorization: 'unknown', objective: 'listing-audit', availability: 'unspecified', comments: requestComments(data, labels()), consent: data.consent,
-      emails: { create: [{ kind: 'internal' }] },
+      fullName: contact.success ? contact.data.fullName : NO_CONTACT, email: data.email, phone: contact.success ? contact.data.phone : '', country: 'Morocco', plan: 'AUDIT', locale: data.locale,
+      authorization: 'unknown', objective: 'listing-audit', availability: 'unspecified', comments: requestComments(data, labels()), consent: contact.success,
+      ...(contact.success ? { emails: { create: [{ kind: 'internal' }] } } : {}),
     } });
     return { request, created: true };
   } catch (error) {
@@ -40,6 +42,35 @@ export async function storeListingAudit(data: ListingAuditData) {
 
 export async function saveAudit(id: string, data: ListingAuditData, audit: ListingAudit) {
   await db.auditRequest.update({ where: { id }, data: { comments: requestComments(data, labels(), audit) } });
+}
+
+/** Demande retrouvée avec la clé secrète du propriétaire, ou null. */
+async function ownRequest(id: string, key: string) {
+  if (id.length > 40 || !validKey(id, key)) return null;
+  const record = await db.auditRequest.findUnique({ where: { id }, select: { source: true, comments: true, phone: true, activities: { select: { action: true } } } });
+  return record?.source === LISTING_AUDIT_SOURCE ? record : null;
+}
+
+/** Enregistre le numéro WhatsApp laissé après la note. Une seule fois : un lien partagé ne permet pas de remplacer le numéro. */
+export async function saveContact(id: string, key: string, contact: ListingContact) {
+  const record = await ownRequest(id, key);
+  if (!record) return null;
+  const { audit } = splitComments(record.comments);
+  if (record.phone) return { audit, created: false };
+  const updated = await db.auditRequest.updateMany({ where: { id, phone: '' }, data: { fullName: contact.fullName, phone: contact.phone, consent: true, consentAt: new Date() } });
+  if (updated.count) await db.emailOutbox.create({ data: { requestId: id, kind: 'internal' } });
+  return { audit, created: updated.count === 1 };
+}
+
+/** Complète la note avec les réponses rapides. Le rapport payé ne change plus : le suivi à 30 jours sert à ça. */
+export async function saveQuickAnswers(id: string, key: string, answers: QuickAnswers) {
+  const record = await ownRequest(id, key);
+  if (!record?.comments || isPaid(record.activities)) return null;
+  const { audit, text } = splitComments(record.comments);
+  if (!audit) return null;
+  const completed = completeAudit(audit, answers);
+  const updated = await db.auditRequest.updateMany({ where: { id, comments: record.comments }, data: { comments: text + AUDIT_MARKER + JSON.stringify(completed) } });
+  return updated.count === 1 ? { audit: completed, unlocked: Boolean(record.phone) } : null;
 }
 
 export async function eligibleAudit(id: string, key: string) {

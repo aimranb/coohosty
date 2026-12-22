@@ -78,7 +78,7 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
   const gap = current !== null && market.scenarios ? market.scenarios.mid - current : null;
   const year = casablanca && market.pricing && market.months ? market.pricing.months.map((month, index) => ({ month: month.month, price: month.price, revenue: market.months![index].revenue })) : null;
   const yearMax = year ? Math.max(...year.map(month => month.revenue)) : 1;
-  const whatsapp = `${site.whatsapp}?text=${encodeURIComponent(`Bonjour COOHOSTY, j’ai reçu mon audit ${order} (${audit.score ?? '—'}/100). Je voudrais parler de la gestion de mon logement.`)}`;
+  const whatsapp = `${site.whatsapp}?text=${encodeURIComponent(`Bonjour COOHOSTY, j’ai reçu mon audit ${order} (${audit.score ?? '—'}/100). Je veux que vous appliquiez les corrections : comment vous ajouter comme co-hôte ?`)}`;
 
   const nav = [
     ['plan', 'Plan d’action'], ['note', 'Note'], ...(best ? [['titre', 'Titre']] : []), ['texte', 'Description'], ['photos', 'Photos'],
@@ -209,9 +209,9 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
 
     <section className={styles.wrap}>
       <div className={styles.next}>
-        <div><h3>On s’en occupe pour vous ?</h3>
-          <p>COOHOSTY applique ces corrections et gère votre logement. Les 490 MAD de cet audit sont déduits de votre première commission.</p></div>
-        <a href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true"/>Parler à COOHOSTY sur WhatsApp</a>
+        <div><h3>Nous appliquons ces corrections pour vous</h3>
+          <p>C’est compris dans vos 490 MAD : titre, description, ordre des photos, équipements, prix et réglages. Ajoutez COOHOSTY comme co-hôte, sans donner votre mot de passe. Si vous nous confiez ensuite la gestion, les 490 MAD sont déduits de votre première commission.</p></div>
+        <a href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true"/>Lancer les corrections sur WhatsApp</a>
       </div>
       <p className={styles.note}>Rapport confidentiel, préparé à partir de votre annonce et des données AirROI, Airbtics et du relevé COOHOSTY.</p>
     </section>

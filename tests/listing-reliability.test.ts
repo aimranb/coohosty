@@ -2,11 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { expect, it, describe } from 'vitest';
 import { db } from '@/lib/db';
 import { listingCriteria } from '@/lib/audit-tools';
-import { buildAudit, listingAuditSchema, marketContext, splitComments, requestComments, type ModelOutput } from '@/lib/listing-audit';
+import { buildAudit, listingAuditSchema, marketContext, quickAnswersSchema, splitComments, requestComments, type ModelOutput } from '@/lib/listing-audit';
 import { commonScores, followUpDate, originalProperty } from '@/lib/listing-follow-up';
 import { gallerySample, parseListingPage } from '@/server/listing-reader';
 import { evidenceKey, observedGrades, stableOutput } from '@/server/listing-evaluation';
-import { accessKey, eligibleAudit, saveFollowUp } from '@/server/listing-audit-service';
+import { accessKey, eligibleAudit, saveAudit, saveContact, saveFollowUp, saveQuickAnswers, storeListingAudit } from '@/server/listing-audit-service';
 
 const data = listingAuditSchema.parse({
   listingUrl: 'https://www.airbnb.fr/rooms/12345678', city: 'Casablanca', areaId: 'gauthier', type: 'apartment',
@@ -121,5 +121,34 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== '1')('real PostgreSQL follow-
       await db.auditRequest.delete({where:{id}});
       await db.user.delete({where:{id:user.id}});
     }
+  });
+  it('scores without contact details, then saves the number once and completes the score',async()=>{
+    const visitor = listingAuditSchema.parse({...data,fullName:'',phone:'',consent:false,submissionKey:randomUUID(),origin:'facebook / score / video-1'});
+    const {request,created} = await storeListingAudit(visitor);
+    const {id} = request, key = accessKey(id);
+    try {
+      expect(created).toBe(true);
+      expect(request).toMatchObject({fullName:'Sans contact',phone:'',consent:false});
+      expect(await db.emailOutbox.count({where:{requestId:id}})).toBe(0);
+      const hidden = {...output,criteria:output.criteria.map(c=>c.id==='instant'?{...c,level:'unknown' as const}:c)};
+      await saveAudit(id,visitor,buildAudit(visitor,hidden,'test'));
+      const answers = quickAnswersSchema.parse({instantBook:'no'});
+      expect(await saveQuickAnswers(id,'x'.repeat(32),answers)).toBeNull();
+      expect(await saveQuickAnswers(id,key,answers)).toMatchObject({unlocked:false,audit:{score:92}});
+      const contact = {fullName:'Samir',phone:'+212 600 000 000',consent:true};
+      expect(await saveContact(id,'x'.repeat(32),contact)).toBeNull();
+      expect(await saveContact(id,key,contact)).toMatchObject({created:true,audit:{score:92}});
+      expect(await saveContact(id,key,{...contact,phone:'+212 611 111 111'})).toMatchObject({created:false});
+      expect(await db.auditRequest.findUniqueOrThrow({where:{id}})).toMatchObject({fullName:'Samir',phone:'+212 600 000 000',consent:true});
+      expect(await db.emailOutbox.count({where:{requestId:id}})).toBe(1);
+      const user = await db.user.create({data:{email:randomUUID()+'@example.invalid',passwordHash:'not-a-login'}});
+      try {
+        await db.activityLog.create({data:{requestId:id,userId:user.id,action:paid.action}});
+        expect(await saveQuickAnswers(id,key,answers)).toBeNull();
+      } finally {
+        await db.activityLog.deleteMany({where:{requestId:id}});
+        await db.user.delete({where:{id:user.id}});
+      }
+    } finally {await db.auditRequest.delete({where:{id}});}
   });
 });

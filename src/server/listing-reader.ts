@@ -66,6 +66,57 @@ export function airbnbRoomUrl(url: string) {
   } catch { return null; }
 }
 
+const AIRBNB_HOST = /(^|\.)(airbnb\.[a-z.]{2,8}|abnb\.me)$/;
+const roomIn = (text: string) => text.match(/\/rooms\/(?:plus\/)?(\d{3,25})(?!\d)/)?.[1] ?? text.match(/%2Frooms%2F(?:plus%2F)?(\d{3,25})(?!\d)/i)?.[1];
+/**
+ * Retrouve l'annonce derrière un lien court partagé depuis l'application (abnb.me/…, airbnb.fr/l/…, /slink/…, /h/…).
+ * Chaque redirection est vérifiée : seules les adresses d'Airbnb sont suivies. Null si l'annonce n'est pas retrouvée.
+ */
+export async function resolveRoomUrl(url: string): Promise<string | null> {
+  const direct = airbnbRoomUrl(url);
+  if (direct) return direct;
+  const found = (id?: string) => id ? `https://www.airbnb.fr/rooms/${id}` : null;
+  try {
+    let next = new URL(url);
+    for (let hop = 0; hop < 6; hop++) {
+      next.protocol = 'https:';
+      if (!AIRBNB_HOST.test(next.hostname.toLowerCase()) || next.port) return null;
+      const response = await fetch(next, { headers: HEADERS, redirect: 'manual', signal: AbortSignal.timeout(8_000), cache: 'no-store' });
+      const location = response.headers.get('location');
+      if (location) {
+        await response.body?.cancel();
+        const id = roomIn(location);
+        if (id) return found(id);
+        next = new URL(location, next);
+        continue;
+      }
+      if (!response.ok) return null;
+      // Page intermédiaire : l'adresse officielle de l'annonce est dans l'en-tête de la page.
+      const html = (await readCapped(response, MAX_HTML))?.toString('utf8') ?? '';
+      const tags = html.match(/<(?:link|meta)\b[^>]*>/gi)?.filter(tag => /canonical|og:url|al:(?:ios|android|web):url|refresh/i.test(tag)) ?? [];
+      return found(tags.map(roomIn).find(Boolean) ?? html.match(/airbnb:\/\/rooms\/(\d{3,25})/)?.[1]);
+    }
+  } catch { /* lien expiré ou Airbnb injoignable */ }
+  return null;
+}
+
+/** Photo de couverture en taille moyenne, seulement si elle vient du serveur d'images d'Airbnb. */
+export function coverUrl(url: string | undefined) {
+  try {
+    const parsed = new URL(url ?? '');
+    return parsed.protocol === 'https:' && /(^|\.)muscache\.com$/.test(parsed.hostname) ? `${parsed.origin}${parsed.pathname}?im_w=720` : null;
+  } catch { return null; }
+}
+
+/** Ce que le propriétaire n'a plus à saisir : chambres et type lus dans le résumé et le titre de l'annonce. */
+export function listingBasics(snapshot: Pick<ListingSnapshot, 'overview' | 'title'>) {
+  const rooms = snapshot.overview.map(item => item.match(/(\d+)\s*(?:chambres?|bedrooms?)\b/i)?.[1]).find(Boolean);
+  const studio = !rooms && snapshot.overview.some(item => /studio/i.test(item));
+  const text = snapshot.title.toLowerCase();
+  const type = studio ? 'studio' as const : /\bvilla\b/.test(text) ? 'villa' as const : /\briad\b/.test(text) ? 'riad' as const : 'apartment' as const;
+  return { type, bedrooms: studio ? 0 : rooms ? Math.min(6, Number(rooms)) : null };
+}
+
 type Json = Record<string, unknown>;
 const obj = (value: unknown): Json | null => (value && typeof value === 'object' && !Array.isArray(value) ? value as Json : null);
 const arr = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);

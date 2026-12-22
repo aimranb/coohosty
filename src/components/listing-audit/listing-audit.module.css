@@ -182,3 +182,62 @@
 .lockedList .hint, .result ~ .hint, .result ~ details .hint { font-size: 13px; color: #66615a; margin-top: 10px; }
 .lockedList a { margin-top: 18px; }
 @media (max-width: 560px) { .result { flex-direction: column; align-items: flex-start; gap: 18px; } }
+
+/* Annonce reconnue après le collage du lien */
+.found { display: flex; align-items: center; gap: 16px; padding: 14px; margin-bottom: 18px; border: 1px solid #f0d9c2; border-radius: 16px; background: #fff6ec; }
+.found img { flex: none; width: 112px; height: 80px; object-fit: cover; border-radius: 10px; background: #f0e6da; }
+.found strong { display: block; font-size: 16px; line-height: 1.4; font-weight: 600; color: #171717; overflow-wrap: anywhere; }
+.found p { font-size: 14px; color: #56514b; margin-top: 4px; }
+.more summary u { margin-inline-start: 6px; color: #a94700; text-underline-offset: 3px; }
+.found svg { display: inline; vertical-align: -1px; color: #bd5000; }
+
+/* Preuves : la photo du propriétaire, puis son annonce face à celles du quartier */
+.evidence { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; margin-top: 26px; }
+.evidence figure { margin: 0; min-width: 0; }
+.evidence img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; background: #f0e6da; }
+.evidence figcaption { margin-top: 12px; }
+.evidence figcaption strong { font-size: 15px; font-weight: 600; color: #171717; }
+.evidence figcaption strong[data-level=ko] { color: #9b2c20; }
+.evidence figcaption strong[data-level=mid] { color: #a94e0b; }
+.evidence figcaption strong[data-level=ok] { color: #1d6b3f; }
+.evidence figcaption p { font-size: 14px; line-height: 1.6; color: #3f3a35; margin-top: 4px; }
+.versus h3 { font-size: 16px; line-height: 1.4; font-weight: 600; margin: 0 0 14px; }
+.versus dl { margin: 0; display: grid; gap: 18px; }
+.versus dt { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.versus dd { display: grid; grid-template-columns: 84px 1fr 30px; align-items: center; gap: 10px; margin: 0; padding: 4px 0; font-size: 14px; color: #56514b; }
+.versus dd > i { display: block; height: 12px; border-radius: 6px; background: #f3ebe0; overflow: hidden; }
+.versus dd > i > i { display: block; height: 100%; border-radius: 6px; background: #b9b0a5; }
+.versus dd[data-own] { color: #171717; font-weight: 600; }
+.versus dd[data-own] > i > i { background: #ff852b; }
+.versus dd b { text-align: end; font-variant-numeric: tabular-nums; }
+.versus dd[data-low] b { color: #9b2c20; }
+.versus .hint { font-size: 13px; color: #66615a; }
+
+/* Numéro WhatsApp demandé après la note */
+.gate { margin-top: 28px; padding: 24px; border: 2px solid #ff852b; border-radius: 16px; background: #fffaf4; }
+.gate h3 { font-size: 20px; line-height: 1.3; font-weight: 700; margin: 0; }
+.gate > p { font-size: 15px; line-height: 1.6; color: #3f3a35; margin: 6px 0 18px; }
+.gate .field input { background: white; }
+.gate .consent { margin-top: 16px; font-size: 13px; color: #3f3a35; }
+.gate .error, .flowError { font-size: 13px; }
+
+/* Questions rapides */
+.quick fieldset { border: 0; padding: 0; margin: 18px 0 0; min-width: 0; }
+.quick legend { font-size: 15px; font-weight: 600; padding: 0; margin-bottom: 10px; }
+.quick .help { font-size: 14px; margin-bottom: 0; }
+.quick fieldset > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick fieldset label { position: relative; cursor: pointer; }
+.quick fieldset input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.quick fieldset label span { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; min-width: 74px; padding: 10px 18px; border: 1px solid #cfc7bd; border-radius: 12px; font-size: 15px; background: white; }
+.quick fieldset input:checked + span { border-color: #ff852b; background: #fff0e0; font-weight: 600; }
+.quick fieldset input:focus-visible + span { outline: 3px solid #171717; outline-offset: 2px; }
+.quick button:disabled { opacity: .5; cursor: default; }
+
+/* Ce que COOHOSTY fait pour 490 MAD */
+.service { font-size: 16px; line-height: 1.6; color: #171717; margin: 4px 0 12px; }
+.serviceList { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.serviceList li { display: flex; gap: 10px; font-size: 15px; line-height: 1.5; color: #3f3a35; }
+.serviceList svg { flex: none; margin-top: 3px; color: #a94700; }
+.order .help { font-size: 13px; }
+.alert a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; text-decoration: underline; }
+@media (max-width: 560px) { .gate { padding: 18px; } .found img { width: 88px; height: 68px; } .quick fieldset label { flex: 1 1 auto; } .quick fieldset label span { width: 100%; min-width: 0; padding-inline: 8px; font-size: 14px; } }

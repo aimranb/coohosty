@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 import { AuditProgress } from '@/components/listing-audit/audit-landing';
 import { ListingAuditReport } from '@/components/listing-audit/report';
-import { AuditOrder, ListingAuditForm } from '@/components/listing-audit/listing-audit-form';
+import { ListingAuditForm } from '@/components/listing-audit/listing-audit-form';
+import { AuditOrder } from '@/components/listing-audit/listing-result';
 import { auditPreview, buildAudit, listingAuditSchema } from '@/lib/listing-audit';
 import { listingCriteria } from '@/lib/audit-tools';
 import fr from '../messages/fr.json';
@@ -38,11 +39,11 @@ describe('listing audit pages', () => {
     );
     const copy = messages.listingAudit.landing;
     for (const text of [copy.start, copy.title, copy.faq, copy.credit, copy.follow, '0 MAD', '490 MAD', 'id="la-url"', 'id="audit-example"', 'id="audit-offer"']) expect(html).toContain(text);
-    // Le guide vidéo n'existe qu'en français pour l'instant.
-    expect(html.includes('/videos/guide-coohosty-score-fr-v1.mp4')).toBe(locale === 'fr');
-    if (locale === 'fr') expect(html).toContain(copy.videoCaption);
+    // Le guide vidéo montre l'ancien parcours (numéro avant la note) : masqué jusqu'au prochain tournage.
+    expect(html).not.toContain('/videos/guide-coohosty-score');
+    expect(html).toContain(copy.applied);
     for (const field of ['la-phone', 'la-name', 'la-area', 'la-images']) expect(html).not.toContain('id="' + field + '"');
-    expect(html.match(/<tbody>[\s\S]*?<\/tbody>/)?.[0].match(/<tr>/g)).toHaveLength(8);
+    expect(html.match(/<tbody>[\s\S]*?<\/tbody>/)?.[0].match(/<tr>/g)).toHaveLength(9);
   });
 
   it('shows simultaneous analyses without completing the report early', () => {
@@ -53,8 +54,21 @@ describe('listing audit pages', () => {
   });
   it('shows the score, hides the detail and gives the bank details', () => {
     const html = wrap(<AuditOrder locale="fr" result={{ order: { id: 'abc', key: 'k', number: 'AUD-ABC123', amount: 490 }, preview: auditPreview(audit) }} payment={{ beneficiary: 'Aimrane', bank: 'Banque', rib: '000 111 222' }}/>);
-    for (const text of ['1 correction trouvée', 'Mettre le quartier dans le titre.', 'AUD-ABC123', '490 MAD', '000 111 222', '/fr/audit-annonce/abc?k=k']) expect(html).toContain(text);
+    for (const text of ['1 correction trouvée', fr.listingAudit.flow.service, 'Mettre le quartier dans le titre.', 'AUD-ABC123', '490 MAD', '000 111 222', '/fr/audit-annonce/abc?k=k']) expect(html).toContain(text);
     expect(html).not.toContain('Texte FR');
+  });
+  it.each([['fr', fr], ['en', en], ['ar', ar]] as const)('shows the score first and asks for WhatsApp before the first fix in %s', (locale, messages) => {
+    const open = { ...audit, facts: { cover: 'https://a0.muscache.com/im/x.jpg?im_w=720', photos: 9, amenities: 20, newListing: false },
+      criteria: audit.criteria.map(item => item.id === 'cover' ? { ...item, level: 'ko' as const, observation: 'Photo sombre.' } : ['instant', 'price'].includes(item.id) ? { ...item, level: 'unknown' as const } : item) };
+    const preview = auditPreview(open, false);
+    expect(preview.topFix).toEqual({ label: 'Titre', fix: null });
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale={locale} timeZone="Africa/Casablanca" messages={{ listingAudit: messages.listingAudit }} onError={error => { throw error; }}>
+        <AuditOrder locale={locale} result={{ order: { id: 'abc', key: 'k', number: 'AUD-ABC123', amount: 490 }, preview, unlocked: false }} payment={{ beneficiary: 'Aimrane', bank: '', rib: '000 111 222' }}/>
+      </NextIntlClientProvider>);
+    const copy = messages.listingAudit.flow;
+    for (const text of ['id="la-phone"', 'Photo sombre.', 'a0.muscache.com', copy.gateTitle, copy.cover_ko, copy.askTitle, copy.ask_instantBook, 'id="la-quick-price"', '<b>9</b>', '<b>26</b>']) expect(html).toContain(text);
+    for (const hidden of ['Mettre le quartier dans le titre.', '000 111 222', copy.ask_cancellation, 'listingAudit.']) expect(html).not.toContain(hidden);
   });
   it.each([
     ['fr', fr, 'Motif du virement'],

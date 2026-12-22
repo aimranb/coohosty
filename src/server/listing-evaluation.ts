@@ -3,8 +3,8 @@ import 'server-only';
 import { db } from '@/lib/db';
 import { listingCriteria } from '@/lib/audit-tools';
 import { arrivalSignal, descriptionSignal, responseSignal, titleSignal, type Signal } from '@/lib/listing-signals';
-import { buildAudit, marketContext, needsLaunchPrice, ownerLevels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
-import { airbnbRoomUrl, listingPhotos, type ListingSnapshot } from './listing-reader';
+import { buildAudit, marketContext, ownerLevels, priceFixText, priceGrade, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
+import { airbnbRoomUrl, coverUrl, listingPhotos, type ListingSnapshot } from './listing-reader';
 import { auditModel, generateAudit } from './listing-audit-ai';
 import { digest } from './security';
 
@@ -23,22 +23,9 @@ export function observedGrades(data: ListingAuditData, snapshot: ListingSnapshot
     if (!gallery.some(p => p.number === 1)) set('cover', 'unknown', 'Photo de couverture non reçue.');
   }
   for (const [id, value] of Object.entries(ownerLevels(data))) if (value) facts.set(id, value);
-  const c = marketContext(data).comparison;
-  if (data.nightlyPrice !== null && c?.local && data.bedrooms <= 1) {
-    const price = data.nightlyPrice;
-    const inside = price >= c.low && price <= c.high;
-    // Une largeur interquartile au-delà de la fourchette indique un grand écart.
-    const distance = Math.max(c.low - price, price - c.high);
-    // Une annonce neuve un peu sous la fourchette a déjà un bon prix de lancement : ce n'est pas un défaut.
-    const launching = needsLaunchPrice(data.reviews ?? snapshot?.reviews ?? null) && price < c.low && price >= c.base * 0.75;
-    if (launching) set('price', 'ok', `${price} MAD, un peu sous la fourchette de ${c.low} à ${c.high} MAD à ${c.name} : bon prix de lancement jusqu’aux 5 premiers avis.`);
-    else set('price', inside ? 'ok' : distance > c.high - c.low ? 'ko' : 'mid',
-      `${price} MAD indiqués. Fourchette de ${c.low} à ${c.high} MAD à ${c.name}, frais inclus. Vérifiez les dates et les frais.`, { measured: 0.9 - 0.6 * distance / (c.high - c.low) });
-  } else if (data.nightlyPrice !== null && c && data.city === 'Casablanca') {
-    // Repère indicatif (taille ajustée ou secteur hors étude) : jamais « ko », un écart reste « à vérifier ».
-    const price = data.nightlyPrice;
-    set('price', price >= c.low && price <= c.high ? 'ok' : 'mid',
-      `${price} MAD indiqués. Repère indicatif de ${c.low} à ${c.high} MAD (${c.name}, ajusté selon la taille), frais inclus. Vérifiez les dates et les frais.`);
+  const price = priceGrade({ ...data, reviews: data.reviews ?? snapshot?.reviews ?? null }, marketContext(data).comparison);
+  if (price) {
+    facts.set('price', price);
   } else if (data.nightlyPrice && data.city !== 'other' && data.city !== 'Casablanca') {
     facts.delete('price'); // Comparaison qualitative hors de l’étude locale.
   }
@@ -112,11 +99,7 @@ export async function stableOutput(data: ListingAuditData, snapshot: ListingSnap
     const model = raw.get(item.id);
     const level = fact?.level ?? previous[item.id] ?? levels[item.id] ?? 'unknown';
     const same = model?.level === level;
-    const priceFix = item.id === 'price' && limit && data.nightlyPrice && level !== 'ok'
-      ? (data.nightlyPrice > limit.high
-        ? `Vérifiez les frais et les dates puis testez un prix entre ${limit.low} et ${limit.high} MAD, autour de ${limit.base} MAD. Suivez les réservations avant un nouvel ajustement.`
-        : `Vérifiez les frais et la demande. Si le calendrier se remplit, rapprochez-vous de ${limit.low} MAD par paliers de 12 % maximum.`)
-      : '';
+    const priceFix = item.id === 'price' && limit && data.nightlyPrice && level !== 'ok' ? priceFixText(data.nightlyPrice, limit) : '';
     const fallback = level === 'unknown' ? 'Non visible' : item.levels[level];
     return {
       id: item.id, level, ...(fact?.measured === undefined ? {} : { measured: Math.min(1, Math.max(0, fact.measured)) }),
@@ -136,6 +119,10 @@ export async function evaluateListing(data: ListingAuditData, snapshot: ListingS
   notify?.('report');
   const graded = await stableOutput(data, snapshot, gallery, output);
   const audit = buildAudit(data, graded, auditModel());
-  if (snapshot) audit.photosChecked = gallery.length;
+  if (snapshot) {
+    audit.photosChecked = gallery.length;
+    const cover = snapshot.photoNumbers?.[0] === 1 ? coverUrl(snapshot.photoUrls[0]) : null;
+    audit.facts = { cover, photos: snapshot.photos, amenities: new Set(snapshot.amenities).size, newListing: snapshot.newListing };
+  }
   return audit;
 }
