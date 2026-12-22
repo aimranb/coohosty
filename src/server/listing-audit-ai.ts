@@ -108,23 +108,37 @@ export function userPrompt(data: ListingAuditData, snapshot: ListingSnapshot | n
 
 export class AuditGenerationError extends Error {}
 
+// La réflexion du modèle compte dans max_tokens : avec 16 000, un audit long était coupé avant la fin et la note était perdue.
+const MAX_TOKENS = 32000;
+// Le site s'arrête à 300 s : on garde une minute pour lire l'annonce avant et enregistrer la note après.
+const TIME_LIMIT = 230_000;
+const RETRY_LIMIT = 60_000;
+const temporary = (status: number) => status === 429 || status >= 500;
+
 /** Demande l'audit à Claude et vérifie la réponse. */
 export async function generateAudit(data: ListingAuditData, listing: { snapshot: ListingSnapshot; photos: { mediaType: string; data: string; number?: number }[] } | null = null): Promise<ModelOutput> {
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
   if (!apiKey) throw new AuditGenerationError('missing key');
   const started = Date.now();
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST', signal: AbortSignal.timeout(240_000),
+  const signal = AbortSignal.timeout(TIME_LIMIT);
+  const send = () => fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', signal,
     headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': process.env.ANTHROPIC_VERSION?.trim() || '2026-10-21' },
     body: JSON.stringify({
-      model: auditModel(), max_tokens: 16000, system: SYSTEM,
+      model: auditModel(), max_tokens: MAX_TOKENS, system: SYSTEM,
       messages: [{ role: 'user', content: [
         ...[...(listing?.photos ?? []), ...data.images].map(image => ({ type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } })),
         { type: 'text', text: userPrompt(data, listing?.snapshot ?? null, listing?.photos.length ?? 0, listing?.photos.map((image, i) => image.number ?? i + 1)) },
       ] }],
-      output_config: { format: { type: 'json_schema', schema: outputSchema } },
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: outputSchema } },
     }),
   });
+  let response = await send();
+  // Service surchargé : une seule nouvelle tentative, si le premier refus est arrivé vite.
+  if (temporary(response.status) && Date.now() - started < RETRY_LIMIT) {
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    response = await send();
+  }
   if (!response.ok) throw new AuditGenerationError(`api ${response.status}`);
   const body = await response.json() as {
     model?: string; stop_reason?: string; content?: { type: string; text?: string }[];
@@ -132,7 +146,7 @@ export async function generateAudit(data: ListingAuditData, listing: { snapshot:
   };
   // Garder uniquement les compteurs de facturation, jamais les données du propriétaire.
   if (body.usage) console.info('listing-audit.usage', {
-    model: body.model ?? auditModel(), durationMs: Date.now() - started,
+    model: body.model ?? auditModel(), durationMs: Date.now() - started, stopReason: body.stop_reason ?? null,
     galleryPhotos: listing?.photos.length ?? 0, screenshots: data.images.length,
     inputTokens: body.usage.input_tokens, outputTokens: body.usage.output_tokens,
     cacheWriteTokens: body.usage.cache_creation_input_tokens ?? 0, cacheReadTokens: body.usage.cache_read_input_tokens ?? 0,

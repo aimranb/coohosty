@@ -163,6 +163,8 @@ export type ListingAudit = {
   version: 1;
   settings?: Pick<ListingAuditData, 'city' | 'cityOther' | 'areaId' | 'areaOther' | 'type' | 'instantBook' | 'cancellation' | 'minNights' | 'calendarMonths'>;
   photosChecked?: number;
+  // Note calculée sans Claude : les textes manquent, l'audit doit être terminé à la main.
+  provisional?: true;
   followUp?: ListingAudit;
   createdAt: string; model: string;
   listing: { url: string; platform: string; title: string; city: string; areaName: string | null; type: string; bedrooms: number; nightlyPrice: number | null; rating: number | null; reviews: number | null; images: number; bookedNights?: number | null };
@@ -292,6 +294,7 @@ export function auditPreview(audit: ListingAudit) {
     confidence: marketConfidence(audit.market.comparison),
     comparison: audit.market.comparison ? { name: audit.market.comparison.name, count: audit.market.comparison.count, low: audit.market.comparison.low, high: audit.market.comparison.high, sample: audit.market.comparison.local ? 'sector' : 'city' } : null,
     rates: audit.market.rates, base: audit.market.pricing?.base, photosChecked: audit.photosChecked,
+    provisional: audit.provisional === true,
     score: audit.score, verdict: audit.verdict, fixesCount: audit.fixes.length,
     fixLabels: audit.fixes.map(item => item.label), unknownLabels: audit.criteria.filter(item => item.level === 'unknown').map(item => item.label), topFix: audit.fixes[0] ? { label: audit.fixes[0].label, fix: audit.fixes[0].fix } : null,
     revenue: audit.market.scenarios ? { low: Math.round(audit.market.scenarios.low / 100) * 100, high: Math.round(audit.market.scenarios.high / 100) * 100 } : null,
@@ -329,4 +332,6 @@ export function splitComments(comments: string | null): { text: string; audit: L
   try { return { text: comments.slice(0, index), audit: JSON.parse(comments.slice(index + AUDIT_MARKER.length)) as ListingAudit }; }
   catch { return { text: comments.slice(0, index), audit: null }; }
 }
+/** Vrai si le propriétaire peut lire l'audit complet : une note provisoire n'a pas encore ses textes. */
+export const isComplete = (audit: ListingAudit | null): audit is ListingAudit & { provisional?: undefined } => audit !== null && !audit.provisional;
 export const isPaid = (activities: { action: string }[]) => activities.some(activity => activity.action.startsWith(PAYMENT_PREFIX));

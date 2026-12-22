@@ -91,7 +91,7 @@ export async function stableOutput(data: ListingAuditData, snapshot: ListingSnap
   const levels: Grades = {};
   for (const { id } of listingCriteria) {
     const item = raw.get(id);
-    if (!item && !facts.has(id)) throw new Error('Incomplete audit');
+    // Un critère oublié par le modèle devient « non visible » : l'audit complet n'est pas perdu pour autant.
     if (item && !facts.has(id)) levels[id] = item.level;
   }
   const fingerprint = evidenceKey(data, snapshot, gallery);
@@ -138,4 +138,30 @@ export async function evaluateListing(data: ListingAuditData, snapshot: ListingS
   const audit = buildAudit(data, graded, auditModel());
   if (snapshot) audit.photosChecked = gallery.length;
   return audit;
+}
+
+/** En dessous, la note provisoire reposerait sur trop peu d'éléments : la demande reste traitée à la main. */
+export const MIN_PROVISIONAL_CRITERIA = 5;
+
+/**
+ * Note provisoire quand Claude ne répond pas : seulement les critères que le site lit lui-même, sans appel payant.
+ * Les textes (titres, description, plan photo) restent vides : l'équipe termine l'audit à la main.
+ */
+export function provisionalAudit(data: ListingAuditData, snapshot: ListingSnapshot | null) {
+  const facts = observedGrades(data, snapshot, []);
+  const criteria = listingCriteria.map(item => {
+    const fact = facts.get(item.id);
+    const level = fact?.level ?? 'unknown';
+    return {
+      id: item.id, level, ...(fact?.measured === undefined ? {} : { measured: Math.min(1, Math.max(0, fact.measured)) }),
+      observation: fact?.observation || 'À vérifier par notre équipe.',
+      fix: level === 'ok' || level === 'unknown' ? '' : fact?.fix || item.fix,
+    };
+  });
+  if (criteria.filter(item => item.level !== 'unknown').length < MIN_PROVISIONAL_CRITERIA) return null;
+  const audit = buildAudit(data, {
+    summary: '', strengths: [], criteria, titles: [], descriptionFr: '', descriptionEn: '', photoPlan: [], amenitiesToAdd: [],
+    pricingAdvice: '', visibilityActions: [], seasonalPlan: [],
+  }, 'site');
+  return audit.score === null ? null : { ...audit, provisional: true as const };
 }

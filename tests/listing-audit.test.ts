@@ -117,7 +117,7 @@ describe('listing audit prompt', () => {
       })));
       await generateAudit(data);
       expect(info).toHaveBeenCalledWith('listing-audit.usage', {
-        model: 'test-model', durationMs: expect.any(Number), galleryPhotos: 0, screenshots: 2,
+        model: 'test-model', durationMs: expect.any(Number), stopReason: null, galleryPhotos: 0, screenshots: 2,
         inputTokens: 810, outputTokens: 143, cacheReadTokens: 30, cacheWriteTokens: 0,
       });
     } finally { info.mockRestore(); }
