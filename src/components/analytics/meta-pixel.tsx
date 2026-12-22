@@ -10,7 +10,7 @@ type Fbq = (command: 'init' | 'track', event: string, params?: Record<string, un
 declare global { interface Window { fbq?: Fbq } }
 
 /** Sends a standard Meta event (Lead, Contact…) when the pixel is loaded. */
-export function trackMetaEvent(event: 'Lead' | 'Contact', params?: Record<string, unknown>) {
+export function trackMetaEvent(event: 'Lead' | 'Contact' | 'ViewContent', params?: Record<string, unknown>) {
   if (typeof window !== 'undefined' && typeof window.fbq === 'function') window.fbq('track', event, params);
 }
 
