@@ -964,6 +964,7 @@
     "provisionalTitle": "Votre note provisoire",
     "provisionalText": "Note calculée avec les informations visibles de votre annonce. Notre équipe vérifie les photos et termine votre audit à la main sous 24 heures.",
     "waitingManual": "Notre équipe termine votre audit à la main. Nous vous l’envoyons sur WhatsApp sous 24 heures après confirmation de votre virement.",
+    "reviewLimit": "Note plafonnée à {limit} : les avis signalent des problèmes dans le logement. Corrigez-les d’abord, la note remontera avec les nouveaux avis.",
     "orderTitle": "Faire corriger mon annonce",
     "orderNumber": "Commande",
     "amount": "Montant",

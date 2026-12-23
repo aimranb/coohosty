@@ -202,6 +202,8 @@ export type ListingAudit = {
   facts?: { cover: string | null; photos: number; amenities: number; newListing: boolean };
   // Note calculée sans Claude : les textes manquent, l'audit doit être terminé à la main.
   provisional?: true;
+  // Avis graves (moins de 4,5 ou alerte « 10 % les moins appréciés ») : la note est plafonnée tant qu'ils ne sont pas corrigés.
+  reviewLimit?: true;
   followUp?: ListingAudit;
   createdAt: string; model: string;
   listing: { url: string; platform: string; title: string; city: string; areaName: string | null; type: string; bedrooms: number; nightlyPrice: number | null; rating: number | null; reviews: number | null; images: number; bookedNights?: number | null };
@@ -249,13 +251,22 @@ export function ownerLevels(data: OwnerAnswers) {
   return levels;
 }
 
+/** Note maximale quand les avis signalent un vrai problème : de bons réglages ne compensent pas un logement qui déçoit. */
+export const REVIEW_LIMIT = 59;
+/** En dessous de 3 avis, une seule mauvaise note peut tout faire baisser : pas de plafond. */
+const MIN_REVIEWS_FOR_LIMIT = 3;
+export const hasReviewLimit = (level: string | undefined, reviews: number | null) => level === 'ko' && (reviews ?? 0) >= MIN_REVIEWS_FOR_LIMIT;
+export const limitScore = (score: number | null, limited: boolean) => score !== null && limited ? Math.min(score, REVIEW_LIMIT) : score;
+
 /** Note, verdict et corrections classées, à partir du niveau de chaque critère. */
 function scoreCriteria(criteria: { id: string; level: string; fix: string; measured?: number }[], reviews: number | null, market: MarketContext) {
   const byId = new Map(criteria.map(item => [item.id, item]));
   const rated = criteria.filter(item => item.level !== 'unknown');
   const scored = scoreListing(Object.fromEntries(rated.map(item => [item.id, item.level as Level])), Object.fromEntries(rated.map(item => [item.id, item.measured])));
+  const reviewLimit = hasReviewLimit(byId.get('reviews')?.level, reviews);
+  const score = limitScore(scored.score, reviewLimit);
   return {
-    score: scored.score, verdict: scored.verdict,
+    score, verdict: score === scored.score ? scored.verdict : 'Annonce à retravailler', ...(reviewLimit ? { reviewLimit: true as const } : {}),
     fixes: withMadGains(orderFixes(scored.fixes.map(item => ({ ...item, fix: byId.get(item.id)?.fix.trim() || item.fix })), reviews),
       market.scenarios && market.top ? { ...market.scenarios, high: market.top.revenue } : null),
   };
@@ -365,11 +376,11 @@ export const fixTiming: Record<string, 'today' | 'week' | 'month'> = {
   photos: 'week', selfcheckin: 'week', response: 'month', reviews: 'month',
 };
 /** Note obtenue si toutes les corrections d'une étape (et des précédentes) sont faites. */
-export function projectedScore(audit: Pick<ListingAudit, 'criteria' | 'score'>, done: string[]) {
+export function projectedScore(audit: Pick<ListingAudit, 'criteria' | 'score' | 'reviewLimit'>, done: string[]) {
   const rated = audit.criteria.filter(item => item.level !== 'unknown');
   if (audit.score === null || !rated.length) return null;
   const answers = Object.fromEntries(rated.map(item => [item.id, done.includes(item.id) ? 'ok' as const : item.level as Level]));
-  return scoreListing(answers, Object.fromEntries(rated.map(item => [item.id, item.measured]))).score;
+  return limitScore(scoreListing(answers, Object.fromEntries(rated.map(item => [item.id, item.measured]))).score, audit.reviewLimit === true && !done.includes('reviews'));
 }
 
 /** Titres utilisables : 50 caractères au plus (limite d'Airbnb). Un titre trop long perd ses derniers mots-clés, jamais un mot coupé. */
@@ -399,7 +410,7 @@ export function auditPreview(audit: ListingAudit, unlocked = true) {
     confidence: marketConfidence(audit.market.comparison),
     comparison: audit.market.comparison ? { name: audit.market.comparison.name, count: audit.market.comparison.count, low: audit.market.comparison.low, high: audit.market.comparison.high, sample: audit.market.comparison.local ? 'sector' : 'city' } : null,
     rates: audit.market.rates, base: audit.market.pricing?.base, photosChecked: audit.photosChecked,
-    provisional: audit.provisional === true,
+    provisional: audit.provisional === true, reviewLimit: audit.reviewLimit === true,
     score: audit.score, verdict: audit.verdict, fixesCount: audit.fixes.length,
     fixLabels: audit.fixes.map(item => item.label), unknownLabels: audit.criteria.filter(item => item.level === 'unknown').map(item => item.label), topFix: audit.fixes[0] ? { label: audit.fixes[0].label, fix: unlocked ? audit.fixes[0].fix : null } : null,
     revenue: audit.market.scenarios ? { low: Math.round(audit.market.scenarios.low / 100) * 100, high: Math.round(audit.market.scenarios.high / 100) * 100 } : null,

@@ -964,6 +964,7 @@
     "provisionalTitle": "Your provisional score",
     "provisionalText": "This score uses the information visible on your listing. Our team checks the photos and finishes your audit by hand within 24 hours.",
     "waitingManual": "Our team is finishing your audit by hand. We will send it to you on WhatsApp within 24 hours of confirming your transfer.",
+    "reviewLimit": "Score capped at {limit}: reviews report problems in the home. Fix these first, and the score will rise with new reviews.",
     "orderTitle": "Have my listing fixed",
     "orderNumber": "Order",
     "amount": "Amount",

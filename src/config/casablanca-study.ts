@@ -55,7 +55,10 @@ export const casablancaStudy = {
     palmier: { name: 'Palmier', n: 20, night: { median: 598, low: 523, high: 619 }, rating: 5, reviews: 16, photos: 22, amenities: 30, selfCheckIn: 65, guestFavorite: 60, superhost: 60, parking: 95, outdoor: 25 },
     centre: { name: 'Centre-ville (Sidi Belyout, Mohammed V)', n: 20, night: { median: 589, low: 513, high: 743 }, rating: 4.88, reviews: 102, photos: 26, amenities: 43, selfCheckIn: 55, guestFavorite: 55, superhost: 45, parking: 80, outdoor: 40 },
   } satisfies Record<string, StudyZone>,
-  twoBedrooms: { n: 7, nightMedian: 650, photosMedian: 46 },
+  // 2 chambres au Maârif : relevé du 23 décembre 2026, logements entiers, 2 nuits du 19 au 21 janvier 2027, 4 voyageurs,
+  // prix total affiché frais compris. 13 annonces de la 1re page et 13 de la 4e page, quartiers voisins cités dans le titre exclus.
+  // Remplace un premier lot de 7 annonces (650 MAD), trop petit : il contredisait la fourchette calculée.
+  twoBedrooms: { n: 26, zone: 'Maârif', night: { median: 900, low: 750, high: 1080 }, page1Median: 760, page4Median: 1030, period: 'relevé du 23 décembre 2026' },
 } as const;
 
 export type StudyZoneId = keyof typeof casablancaStudy.zones;
@@ -119,7 +122,7 @@ export function casablancaStudyBrief(input: { areaId: string; areaOther?: string
   } else {
     lines.push('- Le quartier de l\'annonce n\'est pas dans les 10 secteurs de l\'étude : servez-vous des repères de toute la ville ci-dessus.');
   }
-  if (input.bedrooms >= 2) lines.push(`- Pour ${input.bedrooms} chambres, l'étude n'a que ${s.twoBedrooms.n} annonces de 2 chambres (prix médian ${s.twoBedrooms.nightMedian} MAD, ${s.twoBedrooms.photosMedian} photos) : les repères par secteur ci-dessus valent surtout pour les studios et 1 chambre.`);
+  if (input.bedrooms >= 2) lines.push(`- Pour ${input.bedrooms} chambres, l'étude a ${s.twoBedrooms.n} annonces de 2 chambres, toutes au ${s.twoBedrooms.zone} (${s.twoBedrooms.period}, frais compris) : prix médian ${s.twoBedrooms.night.median} MAD, moitié centrale ${s.twoBedrooms.night.low} à ${s.twoBedrooms.night.high} MAD, médiane de ${s.twoBedrooms.page1Median} MAD en 1re page et de ${s.twoBedrooms.page4Median} MAD en 4e page. Ailleurs, les repères par secteur ci-dessus valent surtout pour les studios et 1 chambre.`);
   return lines.join('\n');
 }
 

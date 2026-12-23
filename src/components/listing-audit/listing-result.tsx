@@ -5,7 +5,7 @@ import { ArrowRight, Check, LoaderCircle, Lock } from 'lucide-react';
 import { trackMetaEvent } from '@/components/analytics/meta-pixel';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { site, type Locale } from '@/config/site';
-import { contactSchema, type AuditPreview } from '@/lib/listing-audit';
+import { contactSchema, REVIEW_LIMIT, type AuditPreview } from '@/lib/listing-audit';
 import { Offer } from './audit-landing';
 import ui from './audit-landing.module.css';
 import styles from './listing-audit.module.css';
@@ -42,6 +42,7 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
           </div>
         </div>
         {preview.provisional && <p className={styles.help} role="status">{t('provisionalText')}</p>}
+        {preview.reviewLimit && <p className={styles.help}>{t('reviewLimit', { limit: REVIEW_LIMIT })}</p>}
         <dl className={styles.stakes}>
           {preview.reach !== null && preview.score !== null && preview.reach > preview.score && <div><dt>{t('reach')}</dt><dd><span dir="ltr">{preview.score} <ArrowRight size={18} aria-hidden="true"/> <b>{preview.reach}</b></span></dd></div>}
           {preview.gain && preview.gain.high > 0 && <div><dt>{t('gainLabel')}</dt><dd><b>{t('gainValue', { low: number(preview.gain.low), high: number(preview.gain.high) })}</b></dd></div>}

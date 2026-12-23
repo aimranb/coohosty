@@ -3,7 +3,7 @@ import { ArrowRight, Check, MessageCircle, Plus } from 'lucide-react';
 import { site } from '@/config/site';
 import { levelPoints } from '@/lib/audit-tools';
 import { comparisonText, marketConfidence } from '@/lib/listing-market';
-import { currentRevenue, fixTiming, launchPrice, needsLaunchPrice, priceSteps, projectedScore, totalMadGain, type ListingAudit } from '@/lib/listing-audit';
+import { currentRevenue, fixTiming, launchPrice, needsLaunchPrice, priceSteps, projectedScore, REVIEW_LIMIT, totalMadGain, type ListingAudit } from '@/lib/listing-audit';
 import { demandSignal } from '@/lib/listing-signals';
 import { priceLabsSettings } from '@/lib/pricelabs';
 import { CopyButton } from './copy-button';
@@ -98,6 +98,7 @@ export function ListingAuditReport({ audit, order, actions }: { audit: ListingAu
           <h2>{listing.title}</h2>
           <p className={styles.heroMeta}>{listing.type} · {size} · {place} · {listing.platform}</p>
           <p className={styles.summary}>{ai.summary}</p>
+          {audit.reviewLimit && <p className={styles.summary}>Note plafonnée à {REVIEW_LIMIT} : les avis signalent des problèmes dans le logement. Corrigez-les d’abord, la note remontera avec les nouveaux avis.</p>}
         </div>
       </div>
       <dl className={styles.kpis}>
