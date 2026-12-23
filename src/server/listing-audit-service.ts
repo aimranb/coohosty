@@ -25,7 +25,7 @@ export async function storeListingAudit(data: ListingAuditData) {
   try {
     const request = await db.auditRequest.create({ data: {
       submissionKey: data.submissionKey, payloadHash, source: LISTING_AUDIT_SOURCE,
-      fullName: contact.success ? contact.data.fullName : NO_CONTACT, email: data.email, phone: contact.success ? contact.data.phone : '', country: 'Morocco', plan: 'AUDIT', locale: data.locale,
+      fullName: contact.success ? contact.data.fullName : NO_CONTACT, email: contact.success ? data.email : '', phone: contact.success ? contact.data.phone : '', country: 'Morocco', plan: 'AUDIT', locale: data.locale,
       authorization: 'unknown', objective: 'listing-audit', availability: 'unspecified', comments: requestComments(data, labels()), consent: contact.success,
       ...(contact.success ? { emails: { create: [{ kind: 'internal' }] } } : {}),
     } });

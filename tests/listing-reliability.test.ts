@@ -123,12 +123,13 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== '1')('real PostgreSQL follow-
     }
   });
   it('scores without contact details, then saves the number once and completes the score',async()=>{
-    const visitor = listingAuditSchema.parse({...data,nightlyPrice:undefined,fullName:'',phone:'',consent:false,submissionKey:randomUUID(),origin:'facebook / score / video-1'});
+    const visitor = listingAuditSchema.parse({...data,nightlyPrice:undefined,fullName:'',phone:'',email:'visiteur@example.invalid',consent:false,submissionKey:randomUUID(),origin:'facebook / score / video-1'});
     const {request,created} = await storeListingAudit(visitor);
     const {id} = request, key = accessKey(id);
     try {
       expect(created).toBe(true);
-      expect(request).toMatchObject({fullName:'Sans contact',phone:'',consent:false});
+      expect(request).toMatchObject({fullName:'Sans contact',phone:'',email:'',consent:false});
+      await expect(db.auditRequest.update({where:{id},data:{phone:'+212 600 000 000'}})).rejects.toThrow();
       expect(await db.emailOutbox.count({where:{requestId:id}})).toBe(0);
       const hidden = {...output,criteria:output.criteria.map(c=>c.id==='instant'?{...c,level:'unknown' as const}:c)};
       await saveAudit(id,visitor,buildAudit(visitor,hidden,'test'));
