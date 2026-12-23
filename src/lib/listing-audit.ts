@@ -165,6 +165,8 @@ export type ListingAudit = {
   photosChecked?: number;
   // Note calculée sans Claude : les textes manquent, l'audit doit être terminé à la main.
   provisional?: true;
+  // Avis graves (moins de 4,5 ou alerte « 10 % les moins appréciés ») : la note est plafonnée tant qu'ils ne sont pas corrigés.
+  reviewLimit?: true;
   followUp?: ListingAudit;
   createdAt: string; model: string;
   listing: { url: string; platform: string; title: string; city: string; areaName: string | null; type: string; bedrooms: number; nightlyPrice: number | null; rating: number | null; reviews: number | null; images: number; bookedNights?: number | null };
@@ -208,6 +210,13 @@ export function ownerLevels(data: Pick<ListingAuditData, 'instantBook' | 'cancel
   return levels;
 }
 
+/** Note maximale quand les avis signalent un vrai problème : de bons réglages ne compensent pas un logement qui déçoit. */
+export const REVIEW_LIMIT = 59;
+/** En dessous de 3 avis, une seule mauvaise note peut tout faire baisser : pas de plafond. */
+const MIN_REVIEWS_FOR_LIMIT = 3;
+export const hasReviewLimit = (level: string | undefined, reviews: number | null) => level === 'ko' && (reviews ?? 0) >= MIN_REVIEWS_FOR_LIMIT;
+export const limitScore = (score: number | null, limited: boolean) => score !== null && limited ? Math.min(score, REVIEW_LIMIT) : score;
+
 export function buildAudit(data: ListingAuditData, output: ModelOutput, model: string, now = new Date()): ListingAudit {
   const market = marketContext(data);
   const fixFor = (id: string) => listingCriteria.find(item => item.id === id)?.fix ?? '';
@@ -221,14 +230,17 @@ export function buildAudit(data: ListingAuditData, output: ModelOutput, model: s
   for (const [id, given] of Object.entries(owner)) if (given && !byId.has(id)) byId.set(id, { id, level: given.level, observation: given.observation, fix: given.level === 'ok' ? '' : fixFor(id) });
   const measured = Object.fromEntries([...byId].map(([id, item]) => [id, item.measured]));
   const answers = Object.fromEntries([...byId].filter(([, item]) => item.level !== 'unknown').map(([id, item]) => [id, item.level as Level]));
-  const scored = scoreListing(answers, measured);
+  const raw = scoreListing(answers, measured);
+  const reviewLimit = hasReviewLimit(answers.reviews, data.reviews);
+  const score = limitScore(raw.score, reviewLimit);
+  const scored = { ...raw, score, verdict: score === raw.score ? raw.verdict : 'Annonce à retravailler' };
   const { city, cityOther, areaId, areaOther, type, instantBook, cancellation, minNights, calendarMonths } = data;
   const { criteria: _criteria, ...ai } = { ...output, titles: output.titles.map(item => ({ ...item, text: fitTitle(item.text) })).filter((item, index, all) => item.text && all.findIndex(other => other.text === item.text) === index) };
   void _criteria;
   return {
     version: 1, settings: { city, cityOther, areaId, areaOther, type, instantBook, cancellation, minNights, calendarMonths }, createdAt: now.toISOString(), model,
     listing: { url: data.listingUrl, platform: platformOf(data.listingUrl)?.name ?? '', title: data.title, city: market.city, areaName: market.areaName, type: typeLabels[data.type], bedrooms: data.bedrooms, nightlyPrice: data.nightlyPrice, rating: data.rating, reviews: data.reviews, images: data.images.length, bookedNights: data.bookedNights },
-    score: scored.score, verdict: scored.verdict,
+    score: scored.score, verdict: scored.verdict, ...(reviewLimit ? { reviewLimit: true as const } : {}),
     fixes: withMadGains(orderFixes(scored.fixes.map(item => ({ ...item, fix: byId.get(item.id)?.fix.trim() || item.fix })), data.reviews),
       market.scenarios && market.top ? { ...market.scenarios, high: market.top.revenue } : null),
     criteria: listingCriteria.map(item => ({ id: item.id, label: item.label, points: item.points, level: byId.get(item.id)?.level ?? 'unknown', observation: byId.get(item.id)?.observation ?? '', fix: byId.get(item.id)?.fix ?? '', ...(byId.get(item.id)?.measured === undefined ? {} : { measured: byId.get(item.id)!.measured }) })),
@@ -269,11 +281,11 @@ export const fixTiming: Record<string, 'today' | 'week' | 'month'> = {
   photos: 'week', selfcheckin: 'week', response: 'month', reviews: 'month',
 };
 /** Note obtenue si toutes les corrections d'une étape (et des précédentes) sont faites. */
-export function projectedScore(audit: Pick<ListingAudit, 'criteria' | 'score'>, done: string[]) {
+export function projectedScore(audit: Pick<ListingAudit, 'criteria' | 'score' | 'reviewLimit'>, done: string[]) {
   const rated = audit.criteria.filter(item => item.level !== 'unknown');
   if (audit.score === null || !rated.length) return null;
   const answers = Object.fromEntries(rated.map(item => [item.id, done.includes(item.id) ? 'ok' as const : item.level as Level]));
-  return scoreListing(answers, Object.fromEntries(rated.map(item => [item.id, item.measured]))).score;
+  return limitScore(scoreListing(answers, Object.fromEntries(rated.map(item => [item.id, item.measured]))).score, audit.reviewLimit === true && !done.includes('reviews'));
 }
 
 /** Titres utilisables : 50 caractères au plus (limite d'Airbnb). Un titre trop long perd ses derniers mots-clés, jamais un mot coupé. */
@@ -294,7 +306,7 @@ export function auditPreview(audit: ListingAudit) {
     confidence: marketConfidence(audit.market.comparison),
     comparison: audit.market.comparison ? { name: audit.market.comparison.name, count: audit.market.comparison.count, low: audit.market.comparison.low, high: audit.market.comparison.high, sample: audit.market.comparison.local ? 'sector' : 'city' } : null,
     rates: audit.market.rates, base: audit.market.pricing?.base, photosChecked: audit.photosChecked,
-    provisional: audit.provisional === true,
+    provisional: audit.provisional === true, reviewLimit: audit.reviewLimit === true,
     score: audit.score, verdict: audit.verdict, fixesCount: audit.fixes.length,
     fixLabels: audit.fixes.map(item => item.label), unknownLabels: audit.criteria.filter(item => item.level === 'unknown').map(item => item.label), topFix: audit.fixes[0] ? { label: audit.fixes[0].label, fix: audit.fixes[0].fix } : null,
     revenue: audit.market.scenarios ? { low: Math.round(audit.market.scenarios.low / 100) * 100, high: Math.round(audit.market.scenarios.high / 100) * 100 } : null,

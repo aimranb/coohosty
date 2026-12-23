@@ -9,7 +9,7 @@ import { site, type Locale } from '@/config/site';
 import { estimatorCities } from '@/lib/estimator';
 import { areaFromName, searchAreas } from '@/config/casablanca-areas';
 import { studyZoneFor } from '@/config/casablanca-study';
-import { followUpSchema, listingAuditSchema, listingTypes, readableLink, MAX_IMAGES, MAX_IMAGE_CHARS, type AuditPreview } from '@/lib/listing-audit';
+import { followUpSchema, listingAuditSchema, listingTypes, readableLink, MAX_IMAGES, MAX_IMAGE_CHARS, REVIEW_LIMIT, type AuditPreview } from '@/lib/listing-audit';
 import { auditResponse, progressFormat, type AuditStage } from '@/lib/listing-progress';
 import { AuditProgress, LandingDetails, LandingHero, Offer } from './audit-landing';
 import ui from './audit-landing.module.css';
@@ -305,6 +305,7 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
           </div>
         </div>
         {preview.provisional && <p className={styles.help} role="status">{t('provisionalText')}</p>}
+        {preview.reviewLimit && <p className={styles.help}>{t('reviewLimit', { limit: REVIEW_LIMIT })}</p>}
         <dl className={styles.stakes}>
           {preview.reach !== null && preview.score !== null && preview.reach > preview.score && <div><dt>{t('reach')}</dt><dd><span dir="ltr">{preview.score} <ArrowRight size={18} aria-hidden="true"/> <b>{preview.reach}</b></span></dd></div>}
           {preview.gain && preview.gain.high > 0 && <div><dt>{t('gainLabel')}</dt><dd><b>{t('gainValue', { low: number(preview.gain.low), high: number(preview.gain.high) })}</b></dd></div>}
