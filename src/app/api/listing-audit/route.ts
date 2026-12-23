@@ -9,15 +9,28 @@ import { deliverEmails } from '@/server/emails';
 import { SubmissionConflict } from '@/server/audit-service';
 import { eligibleAudit, saveFollowUp, accessKey, saveAudit, storeListingAudit } from '@/server/listing-audit-service';
 import { aiEnabled } from '@/server/listing-audit-ai';
-import { evaluateListing } from '@/server/listing-evaluation';
+import { evaluateListing, provisionalAudit } from '@/server/listing-evaluation';
 import { readListing, type ListingSnapshot } from '@/server/listing-reader';
-import { auditPreview, listingAuditSchema, orderNumber, readableLink, splitComments, LISTING_AUDIT_PRICE } from '@/lib/listing-audit';
+import { auditPreview, listingAuditSchema, orderNumber, readableLink, splitComments, LISTING_AUDIT_PRICE, type ListingAuditData } from '@/lib/listing-audit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 // Les captures sont envoyées compressées par le navigateur : la limite de Vercel est de 4,5 Mo par requête.
 const BODY_LIMIT = 4_300_000;
+
+/** Calcule et enregistre la note provisoire. Un échec ici ne doit jamais faire perdre la demande. */
+async function savedProvisional(id: string, data: ListingAuditData, snapshot: ListingSnapshot | null) {
+  try {
+    const audit = provisionalAudit(data, snapshot);
+    if (!audit) return null;
+    await saveAudit(id, data, audit);
+    return auditPreview(audit);
+  } catch (error) {
+    console.error('Provisional score unavailable', error instanceof Error ? error.name : 'Error');
+    return null;
+  }
+}
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
@@ -55,18 +68,18 @@ export async function POST(request: Request) {
     const { request: saved, created } = await storeListingAudit(data);
     const order = { id: saved.id, key: accessKey(saved.id), number: orderNumber(saved.id), amount: LISTING_AUDIT_PRICE };
     const previous = splitComments(saved.comments).audit;
-    if (previous) return NextResponse.json({ ok: true, order, preview: auditPreview(previous) }, { status: 200 });
+    if (previous && !previous.provisional) return NextResponse.json({ ok: true, order, preview: auditPreview(previous) }, { status: 200 });
     if (created) { try { await deliverEmails(saved.id); } catch { console.error('Listing audit notification remains in the email outbox'); } }
-    if (!aiEnabled()) return NextResponse.json({ ok: true, order, preview: null, manual: true }, { status: 201 });
+    if (!aiEnabled()) return NextResponse.json({ ok: true, order, preview: await savedProvisional(saved.id, data, snapshot), manual: true }, { status: 201 });
     return await withProgress(request, async notify => {
       try {
         const audit = await evaluateListing(data, snapshot, notify);
         await saveAudit(saved.id, data, audit);
         return NextResponse.json({ ok: true, order, preview: auditPreview(audit) }, { status: 201 });
       } catch (error) {
-        // La demande reste enregistrée : l'audit sera fait à la main depuis l'admin.
+        // La demande reste enregistrée : l'audit sera terminé à la main, avec une note provisoire si le site a pu lire l'annonce.
         console.error('Listing audit generation failed', error instanceof Error ? error.message : 'Error');
-        return NextResponse.json({ ok: true, order, preview: null, manual: true }, { status: 201 });
+        return NextResponse.json({ ok: true, order, preview: await savedProvisional(saved.id, data, snapshot), manual: true }, { status: 201 });
       }
     });
   } catch (error) {

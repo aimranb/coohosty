@@ -51,7 +51,7 @@ export async function eligibleAudit(id: string, key: string) {
   if (!record || record.source !== LISTING_AUDIT_SOURCE || !record.comments) return null;
   const due = followUpDate(record.activities);
   const { audit, text } = splitComments(record.comments);
-  if (!due || due.getTime() > Date.now() || !audit || audit.followUp) return null;
+  if (!due || due.getTime() > Date.now() || !audit || audit.provisional || audit.followUp) return null;
   return { id, comments: record.comments, text, audit, fullName: record.fullName, phone: record.phone };
 }
 

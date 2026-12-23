@@ -299,11 +299,12 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
         <div className={styles.result}>
           <div className={styles.gauge} dir="ltr" style={{ '--score': preview.score ?? 0 } as React.CSSProperties}><div><strong>{preview.score ?? '—'}</strong><span>{t('outOf')}</span></div></div>
           <div>
-            <p className={styles.resultLabel}>{t('previewTitle')}</p>
+            <p className={styles.resultLabel}>{preview.provisional ? t('provisionalTitle') : t('previewTitle')}</p>
             <h2 className={styles.resultVerdict}>{preview.level ? t(`verdicts.${preview.level}`) : preview.verdict}</h2>
             <p>{t('fixesFound', { count: preview.fixesCount })} · {t('coverage', preview.coverage)}{preview.photosChecked ? <> · {t('photosChecked', { count: preview.photosChecked })}</> : null}</p>
           </div>
         </div>
+        {preview.provisional && <p className={styles.help} role="status">{t('provisionalText')}</p>}
         <dl className={styles.stakes}>
           {preview.reach !== null && preview.score !== null && preview.reach > preview.score && <div><dt>{t('reach')}</dt><dd><span dir="ltr">{preview.score} <ArrowRight size={18} aria-hidden="true"/> <b>{preview.reach}</b></span></dd></div>}
           {preview.gain && preview.gain.high > 0 && <div><dt>{t('gainLabel')}</dt><dd><b>{t('gainValue', { low: number(preview.gain.low), high: number(preview.gain.high) })}</b></dd></div>}

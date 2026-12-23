@@ -3,7 +3,7 @@ import { getNow, getMessages, getTranslations, setRequestLocale } from 'next-int
 import { notFound } from 'next/navigation';
 import { isLocale, site } from '@/config/site';
 import { db } from '@/lib/db';
-import { currentRevenue, isPaid, orderNumber, splitComments, LISTING_AUDIT_PRICE, LISTING_AUDIT_SOURCE } from '@/lib/listing-audit';
+import { currentRevenue, isComplete, isPaid, orderNumber, splitComments, LISTING_AUDIT_PRICE, LISTING_AUDIT_SOURCE } from '@/lib/listing-audit';
 import { validKey } from '@/server/listing-audit-service';
 import { paymentDetails } from '@/server/payment';
 import { ListingAuditReport } from '@/components/listing-audit/report';
@@ -33,7 +33,7 @@ export default async function ListingAuditResult({ params, searchParams }: { par
   const { audit } = splitComments(request.comments);
   const paid = isPaid(request.activities);
   const messages = await getMessages();
-  if (paid && audit && typeof k === 'string') {
+  if (paid && isComplete(audit) && typeof k === 'string') {
     const now = await getNow();
     const due = followUpDate(request.activities)!;
     const date = (value: Date | string) => new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Casablanca' });
@@ -66,7 +66,7 @@ export default async function ListingAuditResult({ params, searchParams }: { par
   }
   const whatsapp = `${site.whatsapp}?text=${encodeURIComponent(t('whatsappMessage', { amount: LISTING_AUDIT_PRICE, order: number }))}`;
   return <main id="main-content" className={styles.page}>
-    <section className={styles.card}><h1 style={{ fontSize: 28 }}>{paid ? t('manualTitle') : t('waitingTitle')}</h1><p className={styles.help} style={{ marginBottom: 0 }}>{paid ? t('preparingText') : t('waitingText')}</p></section>
+    <section className={styles.card}><h1 style={{ fontSize: 28 }}>{paid ? t('manualTitle') : t('waitingTitle')}</h1><p className={styles.help} style={{ marginBottom: 0 }}>{paid ? t('preparingText') : isComplete(audit) ? t('waitingText') : t('waitingManual')}</p></section>
     {!paid && <NextIntlClientProvider locale={locale} messages={{ listingAudit: messages.listingAudit }}><OrderCard order={{ number, amount: LISTING_AUDIT_PRICE }} payment={paymentDetails()} whatsapp={whatsapp}/></NextIntlClientProvider>}
   </main>;
 }
