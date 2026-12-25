@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { originFrom } from '@/lib/ad-origin';
 import { listingCriteria } from '@/lib/audit-tools';
-import { auditPreview, buildAudit, cleanListingUrl, completeAudit, contactSchema, listingAuditSchema, quickAnswersSchema, readableLink, shareLink, type ModelOutput } from '@/lib/listing-audit';
+import { auditPreview, buildAudit, cleanListingUrl, completeAudit, contactSchema, listingAuditSchema, quickAnswersSchema, readableLink, requestComments, requestOrigin, shareLink, type ModelOutput } from '@/lib/listing-audit';
 import { checkedListings, rankCorrelation, scoreCheck } from '@/lib/score-check';
 import { coverUrl, listingBasics, resolveRoomUrl } from '@/server/listing-reader';
+import en from '../messages/en.json';
 
 const base = {
   listingUrl: 'https://www.airbnb.fr/rooms/123456', title: 'Bel appartement', city: 'Casablanca', areaId: 'maarif', type: 'apartment', bedrooms: '1',
@@ -96,6 +98,18 @@ describe('score first, details after', () => {
     const full = completeAudit(read, answers({ selfCheckin: 'no', instantBook: 'yes' }));
     expect(full.criteria.find(item => item.id === 'selfcheckin')?.level).toBe('ok');
     expect(full.score).toBe(100);
+  });
+});
+
+describe('knowing which ad works', () => {
+  it('keeps a clean origin with the request', () => {
+    expect(originFrom('?utm_source=facebook&utm_campaign=score&utm_content=video-1')).toBe('facebook / score / video-1');
+    expect(originFrom('?fbclid=abc')).toBe('facebook ou instagram');
+    expect(originFrom('?utm_source=<b>x</b>\n')).toBe('bxb');
+    expect(originFrom('')).toBe('');
+    const data = listingAuditSchema.parse({ ...base, origin: 'facebook / score / video-1' });
+    expect(requestOrigin(requestComments(data, en.estimate.fields))).toBe('facebook / score / video-1');
+    expect(requestOrigin(requestComments(listingAuditSchema.parse(base), en.estimate.fields))).toBe('');
   });
 });
 

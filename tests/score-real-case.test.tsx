@@ -1,7 +1,8 @@
-// Cas réel du 25 décembre 2026 : un 2 chambres de Mers Sultan à 400 MAD. Le rapport contenait sept erreurs ; aucune ne doit revenir.
+// Cas réel du 25 décembre 2026 : un 2 chambres de Mers Sultan à 400 MAD. Le rapport contenait huit erreurs ; aucune ne doit revenir.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ListingAuditReport } from '@/components/listing-audit/report';
+import { TikTokPixel, trackTikTok } from '@/components/analytics/tiktok-pixel';
 import { listingCriteria } from '@/lib/audit-tools';
 import { auditTexts, auditTranslator } from '@/lib/audit-i18n';
 import { auditPreview, buildAudit, completeAudit, fixStage, listingAuditSchema, quickAnswersSchema, startPricing, withMadGains, type ModelOutput } from '@/lib/listing-audit';
@@ -104,7 +105,16 @@ it('6. beds announced in the text but not on Airbnb are reported', async () => {
   expect(snapshotBrief(snapshot, 0)).toContain('Couchages déclarés sur Airbnb : Chambre 1 : 2 lits doubles');
 });
 
-describe('7. the report speaks the owner’s language', () => {
+it('7. TikTok is loaded only with a valid pixel number, and receives the events', () => {
+  expect(renderToStaticMarkup(<TikTokPixel id=""/>)).toBe('');
+  expect(renderToStaticMarkup(<TikTokPixel id="abc');alert(1)//"/>)).toBe('');
+  const track = vi.fn();
+  vi.stubGlobal('window', { ttq: { track } });
+  trackTikTok('Lead', { content_name: 'listing-audit' });
+  expect(track).toHaveBeenCalledWith('Lead', { content_name: 'listing-audit' });
+});
+
+describe('8. the report speaks the owner’s language', () => {
   it('translates every sentence of the listing, and keeps French when the service fails', async () => {
     vi.stubEnv('ANTHROPIC_API_KEY', 'test');
     const audit = await build();

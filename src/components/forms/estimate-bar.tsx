@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { trackMetaEvent } from '@/components/analytics/meta-pixel';
+import { trackAdEvent } from '@/components/analytics/meta-pixel';
 import { useForm, type FieldError } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -30,7 +30,7 @@ export function EstimateBar({ locale, completion = false, initialProperty, fixed
   // A completed estimate request is a Lead for Meta ads.
   useEffect(() => {
     if (!result) return;
-    trackMetaEvent('Lead', { content_name: 'estimate' });
+    trackAdEvent('Lead', { content_name: 'estimate' });
     // Bring the confirmation into view (on mobile it was hidden under the sticky header).
     document.getElementById('estimate')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, [result]);

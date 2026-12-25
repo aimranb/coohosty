@@ -81,6 +81,8 @@ const auditFields = z.object({
   // Nuits réservées sur les 30 derniers jours : permet de comparer le revenu réel au marché.
   bookedNights: optionalNumber(30).refine(n => n === null || Number.isInteger(n), 'invalid'),
   images: z.array(z.object({ mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']), data: z.string().min(100).max(MAX_IMAGE_CHARS).regex(/^[A-Za-z0-9+/=]+$/) })).max(MAX_IMAGES, 'images').default([]),
+  // Publicité d'où vient le visiteur (utm_source / utm_campaign / utm_content), pour savoir quelle vidéo amène des clients.
+  origin: text(200).default(''),
   // La note s'affiche avant les coordonnées : elles arrivent ensuite, par contactSchema.
   fullName: text(120).default(''), phone: z.string().trim().max(24).default(''),
   email: z.union([z.literal(''), z.email('email').max(254)]).default('').transform(value => value.trim().toLowerCase()),
@@ -483,9 +485,13 @@ export function requestComments(data: ListingAuditData, labels: { type: string; 
     ...(data.rating !== null ? [`Note: ${data.rating}`] : []), ...(data.reviews !== null ? [`Avis: ${data.reviews}`] : []),
     ...(data.bookedNights !== null ? [`Nuits réservées sur 30 jours: ${data.bookedNights}`] : []),
     ...ownerSettings(data), `Captures: ${data.images.length}`, `Commande audit: ${LISTING_AUDIT_PRICE} MAD par virement`,
+    ...(data.origin ? [`${ORIGIN_LABEL}: ${data.origin}`] : []),
   ];
   return lines.join('\n') + (audit ? AUDIT_MARKER + JSON.stringify(audit) : '');
 }
+const ORIGIN_LABEL = 'Origine publicité';
+/** Publicité d'où vient la demande, ou une chaîne vide pour une visite directe. */
+export const requestOrigin = (comments: string | null) => comments?.match(new RegExp(`^${ORIGIN_LABEL}: (.+)$`, 'm'))?.[1].trim() ?? '';
 export function splitComments(comments: string | null): { text: string; audit: ListingAudit | null } {
   if (!comments) return { text: '', audit: null };
   const index = comments.indexOf(AUDIT_MARKER);

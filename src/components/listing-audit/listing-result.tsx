@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowRight, Check, LoaderCircle, Lock } from 'lucide-react';
-import { trackMetaEvent } from '@/components/analytics/meta-pixel';
+import { trackAdEvent } from '@/components/analytics/meta-pixel';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { site, type Locale } from '@/config/site';
 import { contactSchema, REVIEW_LIMIT, type AuditPreview } from '@/lib/listing-audit';
@@ -129,7 +129,7 @@ function ContactGate({ order, fix, onDone }: { order: Order; fix: string | null;
       const response = await send('contact', { id: order.id, key: order.key, ...contact.data });
       if (response.status === 422 && response.body.fields) setErrors(response.body.fields);
       else if (response.status !== 200) setFailed(true);
-      else { trackMetaEvent('Lead', { content_name: 'listing-audit' }); onDone(response.body.preview ?? null); return; }
+      else { trackAdEvent('Lead', { content_name: 'listing-audit' }); onDone(response.body.preview ?? null); return; }
     } catch { setFailed(true); }
     setBusy(false);
   }
