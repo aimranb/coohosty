@@ -123,7 +123,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== '1')('real PostgreSQL follow-
     }
   });
   it('scores without contact details, then saves the number once and completes the score',async()=>{
-    const visitor = listingAuditSchema.parse({...data,nightlyPrice:undefined,fullName:'',phone:'',email:'visiteur@example.invalid',consent:false,submissionKey:randomUUID(),origin:'facebook / score / video-1'});
+    const visitor = listingAuditSchema.parse({...data,nightlyPrice:undefined,fullName:'',phone:'',email:'visiteur@example.invalid',consent:false,submissionKey:randomUUID()});
     const {request,created} = await storeListingAudit(visitor);
     const {id} = request, key = accessKey(id);
     try {

@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { requireAdmin } from '@/server/auth';
 import { dailyAuditLimit } from '@/server/rate-limit';
 import { paymentDetails } from '@/server/payment';
-import { isComplete, isPaid, LISTING_AUDIT_SOURCE, requestOrigin, splitComments } from '@/lib/listing-audit';
+import { isComplete, isPaid, LISTING_AUDIT_SOURCE, splitComments } from '@/lib/listing-audit';
 import { checkedListings, MIN_LISTINGS, scoreCheck } from '@/lib/score-check';
 
 const DAYS = 30;
@@ -14,7 +14,7 @@ const verdicts = {
 };
 const one = (value: number) => value.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 
-/** Suivi du Coohosty Score : combien de tests, quelle publicité amène des clients, et si la note correspond à la réalité. */
+/** Suivi du Coohosty Score : combien de tests, de numéros et de paiements, et si la note correspond à la réalité. */
 export default async function ScorePage() {
   await requireAdmin();
   const now = new Date();
@@ -25,24 +25,12 @@ export default async function ScorePage() {
   });
   const recent = requests.filter(request => request.createdAt >= since);
   const limit = dailyAuditLimit(), used = requests.filter(request => request.createdAt >= today).length;
-  const origins = new Map<string, { tests: number; contacts: number; paid: number }>();
-  for (const request of recent) {
-    const name = requestOrigin(request.comments) || 'Direct ou inconnu';
-    const row = origins.get(name) ?? { tests: 0, contacts: 0, paid: 0 };
-    row.tests++; if (request.phone) row.contacts++; if (isPaid(request.activities)) row.paid++;
-    origins.set(name, row);
-  }
+  const contacts = recent.filter(request => request.phone).length, paid = recent.filter(request => isPaid(request.activities)).length;
   const listings = checkedListings(requests.flatMap(request => { const { audit } = splitComments(request.comments); return isComplete(audit) ? [audit] : []; }));
   const check = scoreCheck(listings);
-  const total = (key: 'contacts' | 'paid') => [...origins.values()].reduce((sum, row) => sum + row[key], 0);
   return <><div className="admin-heading"><div><h1>Coohosty Score</h1><p>{DAYS} derniers jours</p></div></div>
-    <div className="stats-grid">{[{ label: 'Notes données', value: recent.length }, { label: 'Numéros laissés', value: total('contacts') }, { label: 'Audits payés', value: total('paid') }, { label: 'Notes aujourd’hui', value: `${used} / ${limit}` }].map(stat => <div className="stat-card" key={stat.label}><span>{stat.label}</span><strong>{stat.value}</strong></div>)}</div>
+    <div className="stats-grid">{[{ label: 'Notes données', value: recent.length }, { label: 'Numéros laissés', value: contacts }, { label: 'Audits payés', value: paid }, { label: 'Notes aujourd’hui', value: `${used} / ${limit}` }].map(stat => <div className="stat-card" key={stat.label}><span>{stat.label}</span><strong>{stat.value}</strong></div>)}</div>
     {!paymentDetails() && <section className="admin-panel"><h2>Votre RIB manque</h2><p style={{ fontSize: 14 }}>Les clients doivent vous le demander sur WhatsApp. Dans Vercel, ouvrez Settings, puis Environment Variables, ajoutez PAYMENT_RIB, PAYMENT_BENEFICIARY et PAYMENT_BANK, puis relancez le déploiement.</p></section>}
-    <section className="admin-panel"><h2>Quelle publicité amène des clients ?</h2>
-      {origins.size ? <div className="table-scroll"><table><thead><tr>{['Origine', 'Notes', 'Numéros laissés', 'Payés'].map(title => <th key={title} scope="col">{title}</th>)}</tr></thead>
-        <tbody>{[...origins].sort((a, b) => b[1].contacts - a[1].contacts || b[1].tests - a[1].tests).map(([name, row]) => <tr key={name}><td>{name}</td><td>{row.tests}</td><td>{row.contacts}</td><td>{row.paid}</td></tr>)}</tbody></table></div> : <p className="empty-state">Aucun test pour le moment.</p>}
-      <p style={{ fontSize: 14, marginTop: 14 }}>Lien à mettre dans chaque publicité, avec un nom différent par vidéo :<br/><code style={{ overflowWrap: 'anywhere' }}>https://www.coohosty.com/fr/audit-annonce?utm_source=facebook&amp;utm_campaign=score&amp;utm_content=video-1</code></p>
-    </section>
     <section className="admin-panel"><h2>La note correspond-elle à la réalité ?</h2>
       {check.verdict === 'wait'
         ? <p style={{ fontSize: 14 }}>{listings.length} annonce{listings.length > 1 ? 's' : ''} sur {MIN_LISTINGS}. Testez des annonces dont vous connaissez les réservations et remplissez « Nuits réservées sur les 30 derniers jours ». À partir de {MIN_LISTINGS} annonces, cette page dit si la note suit la réalité.</p>

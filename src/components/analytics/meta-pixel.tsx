@@ -2,7 +2,6 @@
 import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { trackTikTok } from './tiktok-pixel';
 
 /** Meta (Facebook) Pixel ID. Can be replaced with the NEXT_PUBLIC_META_PIXEL_ID environment variable. */
 export const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || '4465006397095565';
@@ -10,10 +9,9 @@ export const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || '446
 type Fbq = (command: 'init' | 'track', event: string, params?: Record<string, unknown>) => void;
 declare global { interface Window { fbq?: Fbq } }
 
-/** Sends a standard event (Lead, Contact…) to Meta and TikTok, for each pixel that is loaded. */
-export function trackAdEvent(event: 'Lead' | 'Contact' | 'ViewContent', params?: Record<string, unknown>) {
+/** Sends a standard Meta event (Lead, Contact…) when the pixel is loaded. */
+export function trackMetaEvent(event: 'Lead' | 'Contact', params?: Record<string, unknown>) {
   if (typeof window !== 'undefined' && typeof window.fbq === 'function') window.fbq('track', event, params);
-  trackTikTok(event, params);
 }
 
 export function MetaPixel() {
@@ -28,7 +26,7 @@ export function MetaPixel() {
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       const link = (event.target as Element | null)?.closest?.('a[href*="wa.me"], a[href*="whatsapp.com"]');
-      if (link) trackAdEvent('Contact', { method: 'whatsapp' });
+      if (link) trackMetaEvent('Contact', { method: 'whatsapp' });
     };
     document.addEventListener('click', onClick, { capture: true });
     return () => document.removeEventListener('click', onClick, { capture: true });

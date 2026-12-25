@@ -2,11 +2,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowLeft, ArrowRight, Link2, ImagePlus, LoaderCircle, Star, X } from 'lucide-react';
-import { trackAdEvent } from '@/components/analytics/meta-pixel';
 import { Turnstile } from '@/components/forms/turnstile';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { site, type Locale } from '@/config/site';
-import { savedOrigin } from '@/lib/ad-origin';
 import { estimatorCities } from '@/lib/estimator';
 import { areaFromName, searchAreas } from '@/config/casablanca-areas';
 import { studyZoneFor } from '@/config/casablanca-study';
@@ -69,7 +67,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
   const token = useRef('');
   const honeypot = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (result) { trackAdEvent('ViewContent', { content_name: 'listing-score' }); resultRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [result]);
+  useEffect(() => { if (result) { resultRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [result]);
   const onToken = useCallback((value: string) => { token.current = value; }, []);
 
   // Efface le message d'un champ dès qu'il est corrigé, sans redéplacer le focus.
@@ -163,7 +161,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
     }
     submissionKey.current ||= crypto.randomUUID();
     setError('');
-    const payload = { ...values, ...(followUp ? { followUp: { id: followUp.id, key: followUp.key } } : {}), images: images.map(({ mediaType, data }) => ({ mediaType, data })), consent, locale, origin: followUp ? '' : savedOrigin(), submissionKey: submissionKey.current, honeypot: honeypot.current?.value ?? '', turnstileToken: token.current || undefined };
+    const payload = { ...values, ...(followUp ? { followUp: { id: followUp.id, key: followUp.key } } : {}), images: images.map(({ mediaType, data }) => ({ mediaType, data })), consent, locale, submissionKey: submissionKey.current, honeypot: honeypot.current?.value ?? '', turnstileToken: token.current || undefined };
     const parsed = (followUp ? followUpSchema : listingAuditSchema).safeParse(payload);
     const issues: Record<string, string> = parsed.success ? {} : Object.fromEntries(
       parsed.error.issues.map(issue => [String(issue.path[0]), issue.message])

@@ -538,9 +538,9 @@
     "retentionTitle": "Retention and rights",
     "retention": "The default retention policy is {retentionDays} days after the last update, unless a service relationship or legal obligation requires longer retention. Contact us to request access, correction or deletion, or to withdraw consent. The operator must review applicable Moroccan data protection requirements and CNDP formalities before launch.",
     "storageTitle": "Browser storage",
-    "storage": "With your choice to use the form, a draft is stored locally on this device to preserve progress. It is cleared after successful submission or when you select clear saved progress. Avoid using shared devices. Admin cookies are essential for secure authentication; no analytics or advertising cookies are installed.",
-    "advertisingTitle": "Advertising measurement (Meta, TikTok)",
-    "advertising": "We use the Meta pixel (Facebook and Instagram) to measure how well our ads perform: page views, estimate requests and clicks to WhatsApp. Meta may set cookies and process this data under its own privacy policy. You can manage your ad preferences in your Facebook or Instagram account settings, or block third-party cookies in your browser. An ad link may carry the name of the ad: we keep it with your request to know which ad works. If you test your listing without leaving your details, we only keep the listing link and its analysis. The TikTok pixel may measure the same actions for our TikTok ads, under TikTok’s own privacy policy."
+    "storage": "With your choice to use the form, a draft is stored locally on this device to preserve progress. It is cleared after successful submission or when you select clear saved progress. Avoid using shared devices. Admin cookies are essential for secure authentication; no analytics or advertising cookies are installed. If you test your listing without leaving your details, we only keep the listing link and its analysis.",
+    "advertisingTitle": "Advertising measurement (Meta)",
+    "advertising": "We use the Meta pixel (Facebook and Instagram) to measure how well our ads perform: page views, estimate requests and clicks to WhatsApp. Meta may set cookies and process this data under its own privacy policy. You can manage your ad preferences in your Facebook or Instagram account settings, or block third-party cookies in your browser."
   },
   "errors": {
     "title": "Something went wrong.",
