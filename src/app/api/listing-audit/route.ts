@@ -9,6 +9,7 @@ import { deliverEmails } from '@/server/emails';
 import { SubmissionConflict } from '@/server/audit-service';
 import { eligibleAudit, saveFollowUp, accessKey, saveAudit, storeListingAudit } from '@/server/listing-audit-service';
 import { aiEnabled } from '@/server/listing-audit-ai';
+import { translateAudit } from '@/server/listing-audit-i18n';
 import { evaluateListing, provisionalAudit } from '@/server/listing-evaluation';
 import { readListing, resolveRoomUrl, type ListingSnapshot } from '@/server/listing-reader';
 import { auditPreview, listingAuditSchema, orderNumber, readableLink, splitComments, LISTING_AUDIT_PRICE, type ListingAuditData } from '@/lib/listing-audit';
@@ -22,8 +23,9 @@ const BODY_LIMIT = 4_300_000;
 /** Calcule et enregistre la note provisoire. Un échec ici ne doit jamais faire perdre la demande. */
 async function savedProvisional(id: string, data: ListingAuditData, snapshot: ListingSnapshot | null, unlocked: boolean) {
   try {
-    const audit = provisionalAudit(data, snapshot);
-    if (!audit) return null;
+    const provisional = provisionalAudit(data, snapshot);
+    if (!provisional) return null;
+    const audit = await translateAudit(provisional, data.locale);
     await saveAudit(id, data, audit);
     return auditPreview(audit, unlocked);
   } catch (error) {
@@ -63,7 +65,7 @@ export async function POST(request: Request) {
     if (parent) {
       if (!aiEnabled()) return NextResponse.json({ error: 'unavailable' }, { status: 503 });
       return await withProgress(request, async notify => {
-        const audit = await evaluateListing(data, snapshot, notify);
+        const audit = await translateAudit(await evaluateListing(data, snapshot, notify), data.locale);
         if (audit.score === null) return NextResponse.json({ error: 'unavailable' }, { status: 503 });
         if (!await saveFollowUp(parent, audit)) return NextResponse.json({ error: 'followUp' }, { status: 409 });
         return NextResponse.json({ ok: true });
@@ -79,7 +81,7 @@ export async function POST(request: Request) {
     if (!aiEnabled()) return NextResponse.json({ ok: true, order, unlocked, preview: await savedProvisional(saved.id, data, snapshot, unlocked), manual: true }, { status: 201 });
     return await withProgress(request, async notify => {
       try {
-        const audit = await evaluateListing(data, snapshot, notify);
+        const audit = await translateAudit(await evaluateListing(data, snapshot, notify), data.locale);
         await saveAudit(saved.id, data, audit);
         return NextResponse.json({ ok: true, order, unlocked, preview: auditPreview(audit, unlocked) }, { status: 201 });
       } catch (error) {

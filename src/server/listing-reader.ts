@@ -27,6 +27,8 @@ export type ListingSnapshot = {
   rules: string[];
   safety: string[];
   capacity: number | null;
+  // Couchages déclarés pièce par pièce : « Chambre 1 : 2 lits doubles » (absent si la page ne les donne pas).
+  beds?: string[];
 };
 
 const MAX_HTML = 4_000_000;
@@ -208,6 +210,7 @@ export function parseListingPage(html: string): ListingSnapshot | null {
     responseRate: str(at(pdp, 'hostInfo', 'responseRateText')),
     responseTime: str(at(pdp, 'hostInfo', 'responseTimeText')),
     rules: groups(pdp.rules), safety: groups(pdp.safetyAndProperty),
+    beds: arr(at(pdp, 'sleepingArrangements', 'stops')).map(stop => ({ room: str(at(stop, 'name')), text: arr(at(stop, 'description', 'descriptions')).map(item => str(at(item, 'text'))).filter(Boolean).join(', ') })).filter(item => item.text).map(item => `${item.room || 'Pièce'} : ${item.text}`),
     capacity: Number.isFinite(Number(pdp.personCapacity ?? node.personCapacity)) ? Number(pdp.personCapacity ?? node.personCapacity) : null,
   };
 }
@@ -270,6 +273,7 @@ export function snapshotBrief(snapshot: ListingSnapshot, photosSent: number, num
     `- Titre : ${snapshot.title} (${snapshot.title.length} caractères)`,
     `- Résumé : ${list(snapshot.overview)}${snapshot.capacity ? `, ${snapshot.capacity} voyageurs au plus` : ''}`,
     `- Photos : ${snapshot.photos} au total. Pièces repérées par Airbnb : ${list(snapshot.photoRooms)}.${attached}`,
+    ...(snapshot.beds?.length ? [`- Couchages déclarés sur Airbnb : ${snapshot.beds.join(' ; ')}`] : []),
     `- Équipements cochés (${snapshot.amenities.length}) : ${list(snapshot.amenities)}`,
     `- Équipements indiqués comme non inclus : ${list(snapshot.missing, 'aucun')}`,
     `- Note : ${snapshot.rating ?? 'aucune'} sur ${snapshot.reviews ?? 0} avis.${snapshot.newListing ? ' Annonce marquée « Nouveau ».' : ''} Notes par catégorie : ${list(snapshot.categories.map(item => `${item.label} ${item.value.toFixed(2).replace('.', ',')}`), 'non visibles')}`,

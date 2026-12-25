@@ -52,7 +52,7 @@ export default async function ListingAuditResult({ params, searchParams }: { par
           {common.count > 0 && <p>{t('common', { count: common.count, before: common.before!, after: common.after! })}</p>}
           {earnedBefore !== null && earnedAfter !== null && <p>{t('actual', { before: earnedBefore.toLocaleString('fr-FR'), after: earnedAfter.toLocaleString('fr-FR') })}</p>}
           <details className={`${styles.more} ${styles.noPrint}`}><summary>{t('originalAudit')}</summary>
-            <ListingAuditReport audit={audit} order={number}/>
+            <ListingAuditReport audit={audit} order={number} locale={locale}/>
           </details>
         </> : due.getTime() > now.getTime() ? <p>{t('followDate', { date: date(due) })}</p> :
           <details className={styles.more}><summary>{t('followSubmit')}</summary>
@@ -62,7 +62,7 @@ export default async function ListingAuditResult({ params, searchParams }: { par
             </NextIntlClientProvider>
           </details>}
       </section>
-      <ListingAuditReport audit={second ?? audit} order={number} actions={<PrintButton label={t('print')} title={`Audit COOHOSTY ${number}`}/>}/>
+      <ListingAuditReport audit={second ?? audit} order={number} locale={locale} actions={<PrintButton label={t('print')} title={`Audit COOHOSTY ${number}`}/>}/>
     </main>;
   }
   // Avant le paiement, le lien privé rouvre le résultat gratuit : note, première correction et commande.

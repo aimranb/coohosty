@@ -1,4 +1,6 @@
 import 'server-only';
+import type { Locale } from '@/config/site';
+import { translateAudit } from './listing-audit-i18n';
 import { Prisma } from '@prisma/client';
 import { db } from '@/lib/db';
 import { followUpDate } from '@/lib/listing-follow-up';
@@ -68,7 +70,8 @@ export async function saveQuickAnswers(id: string, key: string, answers: QuickAn
   if (!record?.comments || isPaid(record.activities)) return null;
   const { audit, text } = splitComments(record.comments);
   if (!audit) return null;
-  const completed = completeAudit(audit, answers);
+  // Les réponses ajoutent quelques phrases : elles sont traduites aussi si l'audit est en arabe ou en anglais.
+  const completed = await translateAudit(completeAudit(audit, answers), (audit.i18n?.locale ?? 'fr') as Locale);
   const updated = await db.auditRequest.updateMany({ where: { id, comments: record.comments }, data: { comments: text + AUDIT_MARKER + JSON.stringify(completed) } });
   return updated.count === 1 ? { audit: completed, unlocked: Boolean(record.phone) } : null;
 }

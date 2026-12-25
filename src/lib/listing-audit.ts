@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { locales } from '@/config/site';
 import { estimatorCities, cityBaselines, type EstimatorCity, type Scenarios } from './estimator';
 import { listingCriteria, scoreListing, monthlyProjection, pricingPlan, defaultPricing, type Level } from './audit-tools';
+import { auditTranslator } from './audit-i18n';
+import { titleSignal } from './listing-signals';
 import { comparableRange, marketConfidence, listingScenarios, type Comparison } from './listing-market';
 import { casablancaMarket } from '@/config/casablanca-market';
 import { casablancaAreas, areaSources, areaAdrMad, areaFromName } from '@/config/casablanca-areas';
@@ -105,7 +107,7 @@ export const NO_CONTACT = 'Sans contact';
 export const quickAnswersSchema = z.object({
   instantBook: auditFields.shape.instantBook, selfCheckin: auditFields.shape.selfCheckin,
   calendarMonths: auditFields.shape.calendarMonths, minNights: auditFields.shape.minNights, cancellation: auditFields.shape.cancellation,
-  nightlyPrice: auditFields.shape.nightlyPrice,
+  nightlyPrice: auditFields.shape.nightlyPrice, bookedNights: auditFields.shape.bookedNights,
 });
 export type QuickAnswers = z.output<typeof quickAnswersSchema>;
 export type ListingAuditInput = z.input<typeof listingAuditSchema>;
@@ -116,7 +118,7 @@ export const criterionIds = listingCriteria.map(item => item.id) as [string, ...
 export const modelOutputSchema = z.object({
   summary: z.string(),
   strengths: z.array(z.string()),
-  criteria: z.array(z.object({ id: z.enum(criterionIds), level: z.enum(['ok', 'mid', 'ko', 'unknown']), observation: z.string(), fix: z.string(), measured: z.number().min(0).max(1).optional() })),
+  criteria: z.array(z.object({ id: z.enum(criterionIds), level: z.enum(['ok', 'mid', 'ko', 'unknown']), observation: z.string(), fix: z.string(), measured: z.number().min(0).max(1).optional(), urgent: z.literal(true).optional() })),
   // season : « annee » pour un titre de toute l'année, « ete » ou « hiver » pour un titre de saison (absent des anciens audits).
   titles: z.array(z.object({ lang: z.enum(['fr', 'en']), text: z.string(), season: z.enum(['annee', 'ete', 'hiver']).optional() })),
   descriptionFr: z.string(), descriptionEn: z.string(),
@@ -172,7 +174,9 @@ export function launchPrice(launch: number, current: number | null): { price: nu
   return current !== null && current > 0 && current <= launch ? { price: current, keepCurrent: true } : { price: launch, keepCurrent: false };
 }
 /** Annonce neuve (moins de 5 avis) : les avis ne se corrigent pas tout de suite, la correction n° 1 doit être actionnable. */
-export function orderFixes<T extends { id: string }>(fixes: T[], reviews: number | null): T[] {
+export function orderFixes<T extends { id: string }>(fixes: T[], reviews: number | null, urgent: string[] = []): T[] {
+  // La propreté d'abord : aucun titre ne compense un logement sale.
+  if (urgent.length) return [...fixes.filter(item => urgent.includes(item.id)), ...orderFixes(fixes.filter(item => !urgent.includes(item.id)), reviews)];
   if (!needsLaunchPrice(reviews)) return fixes;
   return [...fixes.filter(item => item.id !== 'reviews'), ...fixes.filter(item => item.id === 'reviews')];
 }
@@ -190,6 +194,22 @@ export function priceSteps(current: number | null, base: number): number[] | nul
   return steps;
 }
 
+/**
+ * Réglages à mettre aujourd'hui quand le prix doit monter par paliers ou rester au prix de lancement. Le minimum n'est
+ * jamais au-dessus du prix actuel : recopié dans PriceLabs, il ferait bondir le prix en une journée. Null si le prix de
+ * base conseillé peut servir tout de suite.
+ */
+export function startPricing(pricing: ReturnType<typeof pricingPlan>, current: number | null, reviews: number | null) {
+  const round = (value: number) => Math.round(value / 10) * 10;
+  if (needsLaunchPrice(reviews)) {
+    const launch = launchPrice(pricing.launch, current);
+    return { kind: 'launch' as const, base: launch.price, min: Math.min(pricing.min, round(launch.price * 0.9)), weekend: Math.min(pricing.weekend, round(launch.price * 1.1)), max: launch.keepCurrent ? Math.min(pricing.max, round(launch.price * 1.25)) : pricing.max, steps: 0 };
+  }
+  const steps = priceSteps(current, pricing.base);
+  if (!steps?.length || current === null) return null;
+  return { kind: 'steps' as const, base: steps[0], min: Math.min(pricing.min, current), weekend: steps[0], max: Math.min(pricing.max, round(steps[0] * 1.25)), steps: steps.length };
+}
+
 /** Une annonce avec moins de 5 avis a encore besoin d'un prix de lancement. */
 export const needsLaunchPrice = (reviews: number | null) => reviews === null || reviews < 5;
 
@@ -205,6 +225,8 @@ export type ListingAudit = {
   // Avis graves (moins de 4,5 ou alerte « 10 % les moins appréciés ») : la note est plafonnée tant qu'ils ne sont pas corrigés.
   reviewLimit?: true;
   followUp?: ListingAudit;
+  // Phrases de l'audit dans la langue du propriétaire (arabe ou anglais), à côté du texte français.
+  i18n?: { locale: string; texts: Record<string, string> };
   createdAt: string; model: string;
   listing: { url: string; platform: string; title: string; city: string; areaName: string | null; type: string; bedrooms: number; nightlyPrice: number | null; rating: number | null; reviews: number | null; images: number; bookedNights?: number | null };
   score: number | null; verdict: string;
@@ -259,7 +281,8 @@ export const hasReviewLimit = (level: string | undefined, reviews: number | null
 export const limitScore = (score: number | null, limited: boolean) => score !== null && limited ? Math.min(score, REVIEW_LIMIT) : score;
 
 /** Note, verdict et corrections classées, à partir du niveau de chaque critère. */
-function scoreCriteria(criteria: { id: string; level: string; fix: string; measured?: number }[], reviews: number | null, market: MarketContext) {
+function scoreCriteria(criteria: { id: string; level: string; fix: string; measured?: number; urgent?: true }[], listing: Pick<ListingAudit['listing'], 'reviews' | 'nightlyPrice' | 'bookedNights'>, market: MarketContext) {
+  const { reviews } = listing;
   const byId = new Map(criteria.map(item => [item.id, item]));
   const rated = criteria.filter(item => item.level !== 'unknown');
   const scored = scoreListing(Object.fromEntries(rated.map(item => [item.id, item.level as Level])), Object.fromEntries(rated.map(item => [item.id, item.measured])));
@@ -267,8 +290,8 @@ function scoreCriteria(criteria: { id: string; level: string; fix: string; measu
   const score = limitScore(scored.score, reviewLimit);
   return {
     score, verdict: score === scored.score ? scored.verdict : 'Annonce à retravailler', ...(reviewLimit ? { reviewLimit: true as const } : {}),
-    fixes: withMadGains(orderFixes(scored.fixes.map(item => ({ ...item, fix: byId.get(item.id)?.fix.trim() || item.fix })), reviews),
-      market.scenarios && market.top ? { ...market.scenarios, high: market.top.revenue } : null),
+    fixes: withMadGains(orderFixes(scored.fixes.map(item => ({ ...item, fix: byId.get(item.id)?.fix.trim() || item.fix })), reviews, criteria.filter(item => item.urgent).map(item => item.id)),
+      market.scenarios && market.top ? { ...market.scenarios, high: market.top.revenue } : null, currentRevenue(listing)),
   };
 }
 
@@ -289,11 +312,12 @@ export function priceGrade(input: { city: string; bedrooms: number; nightlyPrice
 export function priceFixText(price: number, limit: Comparison) {
   return price > limit.high
     ? `Vérifiez les frais et les dates puis testez un prix entre ${limit.low} et ${limit.high} MAD, autour de ${limit.base} MAD. Suivez les réservations avant un nouvel ajustement.`
-    : `Vérifiez les frais et la demande. Si le calendrier se remplit, rapprochez-vous de ${limit.low} MAD par paliers de 12 % maximum.`;
+    : `Vérifiez les frais et la demande. Si le calendrier se remplit, passez à ${Math.min(limit.low, Math.floor(price * 112 / 100))} MAD, puis rapprochez-vous de ${limit.low} MAD : 12 % maximum à la fois, un palier toutes les 2 semaines.`;
 }
 
 /** Critères que le propriétaire peut compléter d'un geste après la note, s'ils n'ont pas pu être lus. */
 export const quickCriteria = ['instant', 'selfcheckin', 'calendar', 'cancellation', 'price'] as const;
+export type QuickAsk = typeof quickCriteria[number] | 'nights';
 /**
  * Complète la note avec les réponses rapides du propriétaire, sans nouvel appel à Claude (donc sans coût).
  * Seuls les critères « non visibles » changent : une réponse ne remplace jamais ce que le site a lu.
@@ -304,6 +328,7 @@ export function completeAudit(audit: ListingAudit, answers: QuickAnswers): Listi
   for (const [id, given] of Object.entries(ownerLevels(answers))) if (given && missing.has(id)) levels.set(id, given);
   const settings = audit.settings;
   const nightlyPrice = audit.listing.nightlyPrice ?? answers.nightlyPrice;
+  const listing = { ...audit.listing, nightlyPrice, bookedNights: audit.listing.bookedNights ?? answers.bookedNights ?? null };
   const comparison = audit.market.comparison;
   const price = missing.has('price') && settings ? priceGrade({ city: settings.city, bedrooms: audit.listing.bedrooms, nightlyPrice, reviews: audit.listing.reviews }, comparison) : null;
   if (price) levels.set('price', price);
@@ -314,9 +339,9 @@ export function completeAudit(audit: ListingAudit, answers: QuickAnswers): Listi
     return { id: item.id, label: item.label, points: item.points, level: given.level, observation: given.observation, fix, ...(given.measured === undefined ? {} : { measured: Math.min(1, Math.max(0, given.measured)) }) };
   });
   return {
-    ...audit, criteria, listing: { ...audit.listing, nightlyPrice },
+    ...audit, criteria, listing,
     ...(settings ? { settings: { ...settings, instantBook: answers.instantBook || settings.instantBook, selfCheckin: answers.selfCheckin || settings.selfCheckin, calendarMonths: answers.calendarMonths || settings.calendarMonths, minNights: answers.minNights || settings.minNights, cancellation: answers.cancellation || settings.cancellation } } : {}),
-    ...scoreCriteria(criteria, audit.listing.reviews, audit.market),
+    ...scoreCriteria(criteria, listing, audit.market),
   };
 }
 
@@ -334,11 +359,17 @@ export function buildAudit(data: ListingAuditData, output: ModelOutput, model: s
   const { city, cityOther, areaId, areaOther, type, instantBook, cancellation, minNights, calendarMonths, selfCheckin } = data;
   const { criteria: _criteria, ...ai } = { ...output, titles: output.titles.map(item => ({ ...item, text: fitTitle(item.text) })).filter((item, index, all) => item.text && all.findIndex(other => other.text === item.text) === index) };
   void _criteria;
+  // Le titre proposé en premier respecte la règle qui sert à noter : un atout concret et un quartier ou un repère.
+  const passes = (title: { lang: string; text: string; season?: string }) => title.lang === 'fr' && (!title.season || title.season === 'annee') && titleSignal(title.text, market.city, market.areaName ?? '')?.level === 'ok';
+  ai.titles = [...ai.titles.filter(passes), ...ai.titles.filter(title => !passes(title))];
+  const best = ai.titles.find(title => title.lang === 'fr' && (!title.season || title.season === 'annee'));
+  const title = byId.get('title');
+  if (best && title && title.level !== 'ok' && title.level !== 'unknown') byId.set('title', { ...title, fix: title.fix.trim() && title.fix !== fixFor('title') ? title.fix : `Remplacez-le par « ${best.text} » (${best.text.length} caractères), si chaque mot est vrai pour votre logement.` });
   return {
     version: 1, settings: { city, cityOther, areaId, areaOther, type, instantBook, cancellation, minNights, calendarMonths, selfCheckin }, createdAt: now.toISOString(), model,
     listing: { url: data.listingUrl, platform: platformOf(data.listingUrl)?.name ?? '', title: data.title, city: market.city, areaName: market.areaName, type: typeLabels[data.type], bedrooms: data.bedrooms, nightlyPrice: data.nightlyPrice, rating: data.rating, reviews: data.reviews, images: data.images.length, bookedNights: data.bookedNights },
-    ...scoreCriteria([...byId.values()], data.reviews, market),
-    criteria: listingCriteria.map(item => ({ id: item.id, label: item.label, points: item.points, level: byId.get(item.id)?.level ?? 'unknown', observation: byId.get(item.id)?.observation ?? '', fix: byId.get(item.id)?.fix ?? '', ...(byId.get(item.id)?.measured === undefined ? {} : { measured: byId.get(item.id)!.measured }) })),
+    ...scoreCriteria([...byId.values()], data, market),
+    criteria: listingCriteria.map(item => ({ id: item.id, label: item.label, points: item.points, level: byId.get(item.id)?.level ?? 'unknown', observation: byId.get(item.id)?.observation ?? '', fix: byId.get(item.id)?.fix ?? '', ...(byId.get(item.id)?.urgent ? { urgent: true as const } : {}), ...(byId.get(item.id)?.measured === undefined ? {} : { measured: byId.get(item.id)!.measured }) })),
     ai, market,
   };
 }
@@ -347,12 +378,13 @@ export function buildAudit(data: ListingAuditData, output: ModelOutput, model: s
  * Gain estimé en MAD par mois pour chaque correction : l'écart entre le revenu typique du quartier et celui du meilleur
  * quart des annonces, plafonné à 30 % du scénario central et réparti selon les points perdus.
  * L'écart entier ne vaut que pour une annonce qui perd au moins 40 points : une annonce à 97/100 n'a presque plus rien à gagner.
+ * Avec les nuits et le prix du propriétaire, l'écart part de son revenu réel : au-dessus du meilleur quart, plus rien n'est promis.
  * La somme des gains ne dépasse jamais cet écart. Estimation COOHOSTY, pas une garantie.
  */
 const FULL_POTENTIAL_POINTS = 40;
-export function withMadGains<T extends { gain: number }>(fixes: T[], scenarios: Scenarios | null): (T & { mad?: { low: number; high: number } })[] {
+export function withMadGains<T extends { gain: number }>(fixes: T[], scenarios: Scenarios | null, current: number | null = null): (T & { mad?: { low: number; high: number } })[] {
   const lost = fixes.reduce((sum, item) => sum + item.gain, 0);
-  const gap = scenarios ? Math.max(0, Math.min(scenarios.high - scenarios.mid, scenarios.mid * 0.30)) : 0;
+  const gap = scenarios ? Math.max(0, Math.min(scenarios.high - (current ?? scenarios.mid), scenarios.mid * 0.30)) : 0;
   const potential = gap * Math.min(1, lost / FULL_POTENTIAL_POINTS);
   if (!potential || !lost) return fixes;
   const round = (value: number) => Math.floor(value / 10) * 10;
@@ -375,6 +407,13 @@ export const fixTiming: Record<string, 'today' | 'week' | 'month'> = {
   title: 'today', description: 'today', amenities: 'today', instant: 'today', cancellation: 'today', calendar: 'today', price: 'today', cover: 'today',
   photos: 'week', selfcheckin: 'week', response: 'month', reviews: 'month',
 };
+/** Étape d'une correction pour cette annonce : une hausse par paliers ou un détecteur à installer ne se font pas « aujourd'hui ». */
+export type FixStage = 'today' | 'week' | 'month' | 'steps';
+export function fixStage(audit: Pick<ListingAudit, 'criteria' | 'listing' | 'market'>, id: string): FixStage {
+  if (id === 'price' && audit.market.pricing && !needsLaunchPrice(audit.listing.reviews) && (priceSteps(audit.listing.nightlyPrice, audit.market.pricing.base)?.length ?? 0) > 1) return 'steps';
+  if (id === 'amenities' && /détecteur de fumée/i.test(audit.criteria.find(item => item.id === 'amenities')?.observation ?? '')) return 'week';
+  return fixTiming[id] ?? 'week';
+}
 /** Note obtenue si toutes les corrections d'une étape (et des précédentes) sont faites. */
 export function projectedScore(audit: Pick<ListingAudit, 'criteria' | 'score' | 'reviewLimit'>, done: string[]) {
   const rated = audit.criteria.filter(item => item.level !== 'unknown');
@@ -399,26 +438,34 @@ export function fitTitle(text: string, max = 50) {
  * La première correction n'est donnée qu'une fois le numéro WhatsApp laissé (unlocked).
  */
 export function auditPreview(audit: ListingAudit, unlocked = true) {
+  const tr = auditTranslator(audit, audit.i18n?.locale ?? 'fr');
   const cover = audit.criteria.find(item => item.id === 'cover');
   const zone = audit.market.comparison;
+  const current = currentRevenue(audit.listing);
   return {
     // La photo du propriétaire avec ce qu'il faut y corriger, puis son annonce face à celles de son quartier.
-    cover: audit.facts?.cover && cover && cover.level !== 'unknown' ? { url: audit.facts.cover, level: cover.level, observation: cover.observation } : null,
+    cover: audit.facts?.cover && cover && cover.level !== 'unknown' ? { url: audit.facts.cover, level: cover.level, observation: tr(cover.observation) } : null,
     versus: audit.facts && zone ? { name: zone.name, count: zone.count, photos: [audit.facts.photos, zone.photos] as const, amenities: [audit.facts.amenities, zone.amenities] as const } : null,
-    ask: quickCriteria.filter(id => audit.criteria.some(item => item.id === id && item.level === 'unknown') && (id !== 'price' || (zone && audit.settings?.city === 'Casablanca' && audit.listing.nightlyPrice === null))),
+    ask: [
+      ...quickCriteria.filter(id => audit.criteria.some(item => item.id === id && item.level === 'unknown') && (id !== 'price' || (zone && audit.settings?.city === 'Casablanca' && audit.listing.nightlyPrice === null))),
+      // Sans les nuits réservées, le gain affiché reste celui d'un logement comparable, pas le sien.
+      ...(audit.market.scenarios && typeof audit.listing.bookedNights !== 'number' ? ['nights' as const] : []),
+    ] as QuickAsk[],
+    income: current !== null && audit.market.scenarios ? { current, nights: audit.listing.bookedNights!, price: audit.listing.nightlyPrice!, reference: Math.round(audit.market.scenarios.mid / 100) * 100 } : null,
     coverage: { rated: audit.criteria.filter(c => c.level !== 'unknown').length, total: audit.criteria.length },
     confidence: marketConfidence(audit.market.comparison),
     comparison: audit.market.comparison ? { name: audit.market.comparison.name, count: audit.market.comparison.count, low: audit.market.comparison.low, high: audit.market.comparison.high, sample: audit.market.comparison.local ? 'sector' : 'city' } : null,
     rates: audit.market.rates, base: audit.market.pricing?.base, photosChecked: audit.photosChecked,
+    cleaning: audit.criteria.some(item => item.urgent),
     provisional: audit.provisional === true, reviewLimit: audit.reviewLimit === true,
     score: audit.score, verdict: audit.verdict, fixesCount: audit.fixes.length,
-    fixLabels: audit.fixes.map(item => item.label), unknownLabels: audit.criteria.filter(item => item.level === 'unknown').map(item => item.label), topFix: audit.fixes[0] ? { label: audit.fixes[0].label, fix: unlocked ? audit.fixes[0].fix : null } : null,
+    fixLabels: audit.fixes.map(item => item.label), unknownLabels: audit.criteria.filter(item => item.level === 'unknown').map(item => item.label), topFix: audit.fixes[0] ? { label: audit.fixes[0].label, fix: unlocked ? tr(audit.fixes[0].fix) : null } : null,
     revenue: audit.market.scenarios ? { low: Math.round(audit.market.scenarios.low / 100) * 100, high: Math.round(audit.market.scenarios.high / 100) * 100 } : null,
     // Identifiants : l'aperçu gratuit traduit les critères et le verdict dans la langue du site.
     fixIds: audit.fixes.map(item => item.id), unknownIds: audit.criteria.filter(item => item.level === 'unknown').map(item => item.id),
     level: audit.score === null ? null : audit.score >= 80 ? 'good' as const : audit.score >= 60 ? 'fair' as const : 'poor' as const,
     // Ce que le propriétaire peut gagner : note atteinte avec les corrections rapides, et potentiel total.
-    reach: projectedScore(audit, audit.fixes.filter(fix => fixTiming[fix.id] === 'today').map(fix => fix.id)), gain: totalMadGain(audit.fixes), fixGains: audit.fixes.map(item => item.gain),
+    reach: projectedScore(audit, audit.fixes.filter(fix => fixStage(audit, fix.id) === 'today').map(fix => fix.id)), gain: totalMadGain(audit.fixes), fixGains: audit.fixes.map(item => item.gain),
     titles: audit.ai.titles.length, strengths: audit.ai.strengths.length,
   };
 }

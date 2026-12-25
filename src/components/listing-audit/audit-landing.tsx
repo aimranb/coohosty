@@ -73,6 +73,21 @@ function Example() {
   </section>;
 }
 
+// Résultat réel d'un client, publié avec son accord (25 décembre 2026) : audit AUD-2U5ZTC, mêmes données avant et après.
+// Ni le nom du propriétaire ni le lien de l'annonce ne sont affichés.
+function Proof() {
+  const t = useTranslations('listingAudit.proof');
+  return <div className={ui.proof}>
+    <div>
+      <div className={ui.brand}><MapPin size={18}/>{t('place')}</div>
+      <h2>{t('title')}</h2>
+      <p className={ui.scores} dir="ltr"><span>64</span><ArrowRight size={30} aria-hidden="true"/><strong>94</strong><small>/ 100</small></p>
+      <p className={ui.caption}>{t('note')}</p>
+    </div>
+    <ul>{(['one', 'two', 'three', 'four'] as const).map(id => <li key={id}><Check size={19} aria-hidden="true"/>{t(id)}</li>)}</ul>
+  </div>;
+}
+
 export function Offer() {
   const t = useTranslations('listingAudit');
   const rows = ['brand', 'landing.one', 'landing.applied', 'landing.fixes', 'landing.titles', 'landing.seasons', 'landing.strategy', 'landing.pdf', 'landing.follow'];
@@ -102,6 +117,7 @@ export function LandingDetails({ start }: { start: () => void }) {
       <h2>{t('process')}</h2>
       <ol>{[1, 2, 3].map(n => <li key={n}><span>0{n}</span><h3>{t('step' + n)}</h3><p>{t('step' + n + 'Body')}</p></li>)}</ol>
     </section>
+    <Proof/>
     <Example/>
     <Offer/>
     <div className={ui.repeat}><button type="button" className={ui.primary} onClick={start}>{t('start')}<ArrowRight size={18}/></button></div>

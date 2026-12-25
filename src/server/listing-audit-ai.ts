@@ -1,7 +1,7 @@
 import 'server-only';
 import { comparisonText } from '@/lib/listing-market';
 import { listingCriteria } from '@/lib/audit-tools';
-import { criterionIds, launchPrice, marketContext, needsLaunchPrice, ownerSettings, priceSteps, modelOutputSchema, platformOf, typeLabels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
+import { criterionIds, launchPrice, marketContext, needsLaunchPrice, ownerSettings, priceSteps, startPricing, modelOutputSchema, platformOf, typeLabels, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
 import { casablancaBenchmarkBrief } from '@/config/casablanca-benchmark';
 import { casablancaMarketBrief } from '@/config/casablanca-market';
 import { casablancaStudyBrief } from '@/config/casablanca-study';
@@ -45,7 +45,10 @@ Règles :
 - Sur une galerie complète de 25 photos ou plus, évaluez la qualité sur les vues reçues. En dessous de 15 photos la quantité est insuffisante, entre 15 et 24 elle est intermédiaire. Évaluez la couverture séparément.
 - La fourchette de revenus suppose le tarif de référence. Ne déduisez jamais un gain automatique d’un prix plus élevé. Distinguez frais voyageur et tarif de l’hôte. Utilisez les repères du même secteur ajustés à la taille en priorité. Comparez les villes et quartiers sans inventer de logements comparables.
 - Distinguez la couverture de la galerie. Citez les numéros des photos réellement analysées, les pièces documentées, les doublons visibles et les angles à reprendre. Une pièce hors échantillon n’est pas forcément absente. Ne supposez jamais que la première photo reçue est la couverture si le numéro 1 manque.
-- Les titres font 50 caractères au plus (limite d'Airbnb) : atout principal + quartier ou ville.
+- Les titres font 50 caractères au plus (limite d'Airbnb). Chaque titre français pour toute l'année cite un atout concret que l'annonce a vraiment ET le nom du quartier donné ou d'un repère connu et proche ; « Casa » ou « centre » seul ne suffit pas. Le premier est votre meilleur, et la correction du critère « title » propose exactement ce titre. Ne citez jamais un quartier ou un atout pris dans un exemple.
+- Comparez les couchages déclarés sur Airbnb avec la description et les photos. S'ils se contredisent, dites-le dans le critère « description » et mettez « [à confirmer] » pour les lits dans les nouvelles descriptions.
+- Si la note de propreté est sous 4,7 ou si les avis parlent de saleté, c'est la première chose à dire dans le bilan, et la correction du critère « reviews » porte sur le ménage. Ne conseillez alors jamais de vanter la propreté.
+- Ne conseillez jamais un prix minimum au-dessus du prix actuel quand le prix doit monter par paliers.
 - Les titres de saison reprennent les mots-clés de la saison qui correspondent vraiment à l'annonce (par exemple climatisation ou terrasse l'été, fibre ou bureau l'hiver) : n'inventez pas un équipement absent.
 - Pour le prix, servez-vous des chiffres du marché donnés. Ne promettez jamais la première page ni un revenu garanti.
 - Tous les montants sont en dirhams (MAD). N'écrivez jamais un montant en dollars ($, USD) ni en euros.
@@ -74,7 +77,9 @@ export function marketBrief(data: ListingAuditData) {
   if (market.area) lines.push(`Secteur : ${market.area.listings} annonces actives, ${market.area.occupancy} % d'occupation, prix moyen ${market.area.adr} MAD par nuit (${market.area.source}, ${market.area.period}).`);
   else if (market.areaName) lines.push(`Quartier indiqué par le propriétaire : ${market.areaName}. Nous n'avons pas de données propres à ce quartier : les chiffres ci-dessous sont ceux de toute la ville. Dites-le simplement si vous parlez du marché local.`);
   if (market.pricing) {
-    lines.push(`Prix de base conseillé par nos données : ${market.pricing.base} MAD par nuit (plancher ${market.pricing.min}, week-end ${market.pricing.weekend}).`);
+    const start = startPricing(market.pricing, data.nightlyPrice, data.reviews);
+    lines.push(start?.kind === 'steps' ? `Objectif de prix : ${market.pricing.base} MAD par nuit, à atteindre par paliers. À régler aujourd'hui : prix de base ${start.base} MAD, minimum ${start.min} MAD. Ne citez pas d'autre minimum.`
+      : `Prix de base conseillé par nos données : ${market.pricing.base} MAD par nuit (plancher ${start?.min ?? market.pricing.min}, week-end ${start?.weekend ?? market.pricing.weekend}).`);
     const launch = launchPrice(market.pricing.launch, data.nightlyPrice);
     lines.push(!needsLaunchPrice(data.reviews) ? `L'annonce a déjà ${data.reviews} avis : ne proposez pas de prix de lancement.`
       : launch.keepCurrent ? `Annonce avec peu ou pas d'avis : le prix actuel (${launch.price} MAD) sert déjà de prix de lancement. Ne proposez pas de prix de lancement plus haut que le prix actuel ; gardez ${launch.price} MAD jusqu'aux 5 premiers avis.`
@@ -111,7 +116,7 @@ export class AuditGenerationError extends Error {}
 // La réflexion du modèle compte dans max_tokens : avec 16 000, un audit long était coupé avant la fin et la note était perdue.
 const MAX_TOKENS = 32000;
 // Le site s'arrête à 300 s : on garde une minute pour lire l'annonce avant et enregistrer la note après.
-const TIME_LIMIT = 230_000;
+const TIME_LIMIT = 220_000;
 const RETRY_LIMIT = 60_000;
 const temporary = (status: number) => status === 429 || status >= 500;
 

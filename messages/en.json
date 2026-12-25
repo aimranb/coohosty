@@ -539,8 +539,8 @@
     "retention": "The default retention policy is {retentionDays} days after the last update, unless a service relationship or legal obligation requires longer retention. Contact us to request access, correction or deletion, or to withdraw consent. The operator must review applicable Moroccan data protection requirements and CNDP formalities before launch.",
     "storageTitle": "Browser storage",
     "storage": "With your choice to use the form, a draft is stored locally on this device to preserve progress. It is cleared after successful submission or when you select clear saved progress. Avoid using shared devices. Admin cookies are essential for secure authentication; no analytics or advertising cookies are installed.",
-    "advertisingTitle": "Advertising measurement (Meta)",
-    "advertising": "We use the Meta pixel (Facebook and Instagram) to measure how well our ads perform: page views, estimate requests and clicks to WhatsApp. Meta may set cookies and process this data under its own privacy policy. You can manage your ad preferences in your Facebook or Instagram account settings, or block third-party cookies in your browser. An ad link may carry the name of the ad: we keep it with your request to know which ad works. If you test your listing without leaving your details, we only keep the listing link and its analysis."
+    "advertisingTitle": "Advertising measurement (Meta, TikTok)",
+    "advertising": "We use the Meta pixel (Facebook and Instagram) to measure how well our ads perform: page views, estimate requests and clicks to WhatsApp. Meta may set cookies and process this data under its own privacy policy. You can manage your ad preferences in your Facebook or Instagram account settings, or block third-party cookies in your browser. An ad link may carry the name of the ad: we keep it with your request to know which ad works. If you test your listing without leaving your details, we only keep the listing link and its analysis. The TikTok pixel may measure the same actions for our TikTok ads, under TikTok’s own privacy policy."
   },
   "errors": {
     "title": "Something went wrong.",
@@ -1073,7 +1073,7 @@
       "name": "First name",
       "consent": "I agree that COOHOSTY may contact me on WhatsApp about this listing.",
       "askTitle": "Complete your score",
-      "askText": "Airbnb does not show these settings to guests. Answer the ones you know: your score changes right away.",
+      "askText": "We cannot read these details from your link. Answer the ones you know: your score changes right away.",
       "askSubmit": "Update my score",
       "yes": "Yes",
       "no": "No",
@@ -1088,7 +1088,22 @@
       "service_three": "Done within 7 days of your co-host access. You never give your password",
       "serviceLimit": "Not included: new photos and work inside the home.",
       "rooms": "{count, plural, =0 {studio} one {# bedroom} other {# bedrooms}}",
-      "edit": "Edit"
+      "edit": "Edit",
+      "nightsWhy": "With your nights, we work out your own figure, not that of an average home.",
+      "incomeLabel": "Your last 30 days: {nights} nights at {price} MAD",
+      "incomeValue": "{value} MAD",
+      "gainMarket": "Potential of a comparable home",
+      "gainOwn": "Based on your real income. Reference income for comparable homes: {value} MAD per month. An estimate, with no guarantee.",
+      "cleaning": "Cleanliness"
+    },
+    "proof": {
+      "place": "El Oulfa, Casablanca",
+      "title": "An apartment we fixed",
+      "note": "A client’s result, published with their agreement. Both scores use the same data. A better score does not guarantee income.",
+      "one": "A title that names the balcony, the parking and the area",
+      "two": "31 amenities ticked instead of 6",
+      "three": "A complete description instead of one sentence",
+      "four": "A new cover photo and 15 photos put in order"
     }
   }
 }

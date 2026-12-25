@@ -47,7 +47,7 @@
   min-height: 56px;
   border: none;
   border-radius: 14px;
-  background: var(--orange);
+  background: var(--orange, #ff852b);
   color: var(--ink);
   width: 100%;
   font-size: 16px;
@@ -188,3 +188,18 @@
   .flow { padding-top: 18px; }
   .progress li { font-size: 14px; }
 }
+
+/* Résultat d'un client */
+.proof.proof { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 56px; align-items: center; background: #fdf1e3; color: #171717; border-radius: 24px; padding: clamp(26px, 5vw, 48px); margin-block: clamp(40px, 7vw, 72px); }
+.proof h2 { margin-block: 10px 0; }
+.proof .caption { color: #5f554b; margin: 0; }
+.scores { display: flex; align-items: center; gap: 14px; margin: 18px 0; font-variant-numeric: tabular-nums; line-height: 1; }
+.scores.scores > * { line-height: 1 !important; }
+.scores span { font-size: 40px; color: #6b6158; }
+.scores strong { font-size: 68px; font-weight: 700; color: #b84f00; }
+.scores small { font-size: 17px; color: #5f554b; align-self: flex-end; padding-bottom: 8px; white-space: nowrap; }
+.proof ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.proof li { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; line-height: 1.55; }
+.proof li svg { flex: none; margin-top: 3px; color: #b84f00; }
+[dir='rtl'] .scores { justify-content: flex-end; }
+@media (max-width: 820px) { .proof.proof { grid-template-columns: 1fr; } }

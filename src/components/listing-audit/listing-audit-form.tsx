@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowLeft, ArrowRight, Link2, ImagePlus, LoaderCircle, Star, X } from 'lucide-react';
-import { trackMetaEvent } from '@/components/analytics/meta-pixel';
+import { trackAdEvent } from '@/components/analytics/meta-pixel';
 import { Turnstile } from '@/components/forms/turnstile';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { site, type Locale } from '@/config/site';
@@ -69,7 +69,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
   const token = useRef('');
   const honeypot = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (result) { trackMetaEvent('ViewContent', { content_name: 'listing-score' }); resultRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [result]);
+  useEffect(() => { if (result) { trackAdEvent('ViewContent', { content_name: 'listing-score' }); resultRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [result]);
   const onToken = useCallback((value: string) => { token.current = value; }, []);
 
   // Efface le message d'un champ dès qu'il est corrigé, sans redéplacer le focus.

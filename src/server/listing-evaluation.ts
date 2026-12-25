@@ -2,7 +2,7 @@ import type { Progress } from '@/lib/listing-progress';
 import 'server-only';
 import { db } from '@/lib/db';
 import { listingCriteria } from '@/lib/audit-tools';
-import { arrivalSignal, descriptionSignal, responseSignal, titleSignal, type Signal } from '@/lib/listing-signals';
+import { arrivalSignal, bedConflict, cleaningIssue, descriptionSignal, responseSignal, titleSignal, type Signal } from '@/lib/listing-signals';
 import { buildAudit, marketContext, ownerLevels, priceFixText, priceGrade, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
 import { airbnbRoomUrl, coverUrl, listingPhotos, type ListingSnapshot } from './listing-reader';
 import { auditModel, generateAudit } from './listing-audit-ai';
@@ -13,8 +13,8 @@ type Grades = Record<string, Grade['level']>;
 type Gallery = Awaited<ReturnType<typeof listingPhotos>>;
 
 export function observedGrades(data: ListingAuditData, snapshot: ListingSnapshot | null, gallery: Gallery) {
-  const facts = new Map<string, Pick<Grade, 'level' | 'observation'> & { fix?: string; measured?: number }>();
-  function set(id: string, level: Grade['level'], observation: string, extra: { fix?: string; measured?: number } = {}) {
+  const facts = new Map<string, Pick<Grade, 'level' | 'observation' | 'urgent'> & { fix?: string; measured?: number }>();
+  function set(id: string, level: Grade['level'], observation: string, extra: { fix?: string; measured?: number; urgent?: true } = {}) {
     facts.set(id, { level, observation, ...extra });
   }
   const signal = (id: string, value: Signal | null) => { if (value) facts.set(id, value); };
@@ -39,8 +39,10 @@ export function observedGrades(data: ListingAuditData, snapshot: ListingSnapshot
     const fresh = !reviews && !warning && snapshot?.newListing === true;
     const level = fresh ? 'mid' : warning || !reviews || (rating ?? 0) < 4.5 ? 'ko' :
       reviews < 10 || (rating ?? 0) < 4.8 || (weakest && weakest.value < 4.7) ? 'mid' : 'ok';
-    set('reviews', level, fresh ? 'Nouvelle annonce, encore sans avis.' : [`${reviews} avis`, rating && `${rating}/5`, weakest && `${weakest.label} ${weakest.value}/5`, warning && 'Alerte de classement'].filter(Boolean).join(' · '),
-      { fix: fresh ? 'Obtenez vite les 3 à 5 premiers avis : ménage irréprochable, arrivée simple, message après le départ pour demander un avis. La mise en avant des nouvelles annonces ne dure pas.' : undefined, measured: fresh ? 0.5 : warning || !reviews ? 0 : Math.min(1, Math.max(0, ((rating ?? 0) - 4.4) / 0.5)) * (0.6 + 0.4 * Math.min(1, reviews / 10)) });
+    // Trois avis au moins : une seule remarque sur une annonce toute neuve ne suffit pas pour tout faire passer après.
+    const cleaning = snapshot && reviews >= 3 ? cleaningIssue(snapshot.categories, snapshot.reviewThemes) : null;
+    set('reviews', cleaning && level === 'ok' ? 'mid' : level, fresh ? 'Nouvelle annonce, encore sans avis.' : [`${reviews} avis`, rating && `${rating}/5`, weakest && `${weakest.label} ${weakest.value}/5`, warning && 'Alerte de classement', cleaning?.value && weakest?.label !== 'Propreté' && `Propreté ${cleaning.value}/5`, cleaning?.summary && `Résumé d’Airbnb : « ${cleaning.summary} »`].filter(Boolean).join(' · '),
+      { ...(cleaning ? { urgent: true as const } : {}), fix: fresh ? 'Obtenez vite les 3 à 5 premiers avis : ménage irréprochable, arrivée simple, message après le départ pour demander un avis. La mise en avant des nouvelles annonces ne dure pas.' : undefined, measured: fresh ? 0.5 : warning || !reviews ? 0 : Math.min(1, Math.max(0, ((rating ?? 0) - 4.4) / 0.5)) * (0.6 + 0.4 * Math.min(1, reviews / 10)) });
   }
   if (snapshot) {
     const n = snapshot.photos;
@@ -55,9 +57,17 @@ export function observedGrades(data: ListingAuditData, snapshot: ListingSnapshot
     signal('response', responseSignal(snapshot.responseTime, snapshot.responseRate));
   }
   // Titre et description : lus par le site, toujours notés de la même façon. Claude garde le jugement des images.
-  signal('title', titleSignal(data.title || snapshot?.title || '', data.city));
+  signal('title', titleSignal(data.title || snapshot?.title || '', data.city, data.areaOther || marketContext(data).areaName || ''));
   const description = data.description || snapshot?.description || '';
-  if (description || snapshot) signal('description', descriptionSignal(description));
+  if (description || snapshot) {
+    const signalled = descriptionSignal(description);
+    const conflict = bedConflict(description, snapshot?.beds ?? []);
+    // Un voyageur qui ne trouve pas les lits annoncés laisse un mauvais avis : la description ne peut pas être « bonne ».
+    if (conflict) facts.set('description', { ...signalled, level: signalled.level === 'ko' ? 'ko' : 'mid', measured: Math.min(signalled.measured ?? 0.5, 0.6),
+      observation: `Couchages contradictoires : la description annonce ${conflict.announced} ${conflict.name}, la page Airbnb en déclare ${conflict.listed || 'aucun'} (${snapshot!.beds!.join(' ; ')}). ${signalled.observation}`,
+      fix: 'Vérifiez les lits de chaque chambre, puis mettez le même nombre dans la description et dans la section « Où vous dormirez ». Complétez ensuite avec la surface et les distances à pied.' });
+    else facts.set('description', signalled);
+  }
   return facts;
 }
 
@@ -65,12 +75,14 @@ export function observedGrades(data: ListingAuditData, snapshot: ListingSnapshot
 // Les coordonnées, les photos et le texte généré ne sont jamais mis en cache.
 export function evidenceKey(data: ListingAuditData, snapshot: ListingSnapshot | null, gallery: Gallery) {
   return digest(JSON.stringify([
-    'score-3', airbnbRoomUrl(data.listingUrl) ?? data.listingUrl, data.city, data.cityOther, data.areaId,
+    'score-4', airbnbRoomUrl(data.listingUrl) ?? data.listingUrl, data.city, data.cityOther, data.areaId,
     data.areaOther, data.city === 'Casablanca' ? null : data.nightlyPrice, data.type, data.bedrooms, data.title, data.description, data.rating, data.reviews,
     snapshot && { ...snapshot, photoUrls: snapshot.photoUrls.map(url => url.split('?')[0]) },
     gallery.map(p => [p.number, digest(p.data)]), data.images.map(image => digest(image.data)),
   ]));
 }
+
+const CLEANING_FIX = 'Commencez par le ménage : une liste à cocher par pièce, une photo de chaque pièce avant l’arrivée, des draps sans tache et la poubelle vidée. Répondez aux avis concernés en disant ce que vous avez changé.';
 
 export async function stableOutput(data: ListingAuditData, snapshot: ListingSnapshot | null, gallery: Gallery, output: ModelOutput) {
   const facts = observedGrades(data, snapshot, gallery);
@@ -99,12 +111,15 @@ export async function stableOutput(data: ListingAuditData, snapshot: ListingSnap
     const model = raw.get(item.id);
     const level = fact?.level ?? previous[item.id] ?? levels[item.id] ?? 'unknown';
     const same = model?.level === level;
+    // Le conseil écrit pour cette annonce vaut mieux qu'une phrase générale, même si Claude a hésité entre deux niveaux.
+    const written = model && model.level !== 'ok' && model.level !== 'unknown' ? model.fix.trim() : '';
+    const cleaningFix = fact?.urgent ? (/m[ée]nage|propre|nettoy|drap/i.test(written) ? written : CLEANING_FIX) : '';
     const priceFix = item.id === 'price' && limit && data.nightlyPrice && level !== 'ok' ? priceFixText(data.nightlyPrice, limit) : '';
     const fallback = level === 'unknown' ? 'Non visible' : item.levels[level];
     return {
-      id: item.id, level, ...(fact?.measured === undefined ? {} : { measured: Math.min(1, Math.max(0, fact.measured)) }),
+      id: item.id, level, ...(fact?.urgent ? { urgent: true as const } : {}), ...(fact?.measured === undefined ? {} : { measured: Math.min(1, Math.max(0, fact.measured)) }),
       observation: fact?.observation || (same && model?.observation) || fallback,
-      fix: level === 'ok' || level === 'unknown' ? '' : priceFix || fact?.fix || (same && model?.fix) || item.fix,
+      fix: level === 'ok' || level === 'unknown' ? '' : priceFix || cleaningFix || fact?.fix || written || item.fix,
     };
   });
   return { ...output, criteria };
@@ -144,9 +159,9 @@ export function provisionalAudit(data: ListingAuditData, snapshot: ListingSnapsh
     const fact = facts.get(item.id);
     const level = fact?.level ?? 'unknown';
     return {
-      id: item.id, level, ...(fact?.measured === undefined ? {} : { measured: Math.min(1, Math.max(0, fact.measured)) }),
+      id: item.id, level, ...(fact?.urgent ? { urgent: true as const } : {}), ...(fact?.measured === undefined ? {} : { measured: Math.min(1, Math.max(0, fact.measured)) }),
       observation: fact?.observation || 'À vérifier par notre équipe.',
-      fix: level === 'ok' || level === 'unknown' ? '' : fact?.fix || item.fix,
+      fix: level === 'ok' || level === 'unknown' ? '' : fact?.urgent ? CLEANING_FIX : fact?.fix || item.fix,
     };
   });
   if (criteria.filter(item => item.level !== 'unknown').length < MIN_PROVISIONAL_CRITERIA) return null;

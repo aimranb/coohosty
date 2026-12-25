@@ -84,8 +84,8 @@ describe('score first, details after', () => {
   });
   it('completes the 5 hidden criteria from quick answers', () => {
     expect(auditPreview(audit).coverage).toEqual({ rated: 7, total: 12 });
-    expect(auditPreview(audit).ask).toEqual(['instant', 'selfcheckin', 'calendar', 'cancellation', 'price']);
-    const full = completeAudit(audit, answers({ instantBook: 'no', selfCheckin: 'yes', calendarMonths: '6', minNights: '2', cancellation: 'flexible', nightlyPrice: '620' }));
+    expect(auditPreview(audit).ask).toEqual(['instant', 'selfcheckin', 'calendar', 'cancellation', 'price', 'nights']);
+    const full = completeAudit(audit, answers({ instantBook: 'no', selfCheckin: 'yes', calendarMonths: '6', minNights: '2', cancellation: 'flexible', nightlyPrice: '620', bookedNights: '12' }));
     expect(auditPreview(full)).toMatchObject({ coverage: { rated: 12, total: 12 }, ask: [] });
     expect(Object.fromEntries(full.criteria.map(item => [item.id, item.level]))).toMatchObject({ instant: 'ko', selfcheckin: 'ok', calendar: 'ok', cancellation: 'ok', price: 'ok' });
     expect(full.score).toBe(85); // 100 points, titre (7) et réservation instantanée (8) perdus

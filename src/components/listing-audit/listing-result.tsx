@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowRight, Check, LoaderCircle, Lock } from 'lucide-react';
-import { trackMetaEvent } from '@/components/analytics/meta-pixel';
+import { trackAdEvent } from '@/components/analytics/meta-pixel';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { site, type Locale } from '@/config/site';
 import { contactSchema, REVIEW_LIMIT, type AuditPreview } from '@/lib/listing-audit';
@@ -30,6 +30,7 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
   const link = `/${locale}/audit-annonce/${order.id}?k=${order.key}`;
   const whatsapp = `${site.whatsapp}?text=${encodeURIComponent(t('whatsappMessage', { amount: order.amount, order: order.number }))}`;
   const first = preview?.fixIds[0];
+  const firstLabel = first ? preview?.cleaning && first === 'reviews' ? t('flow.cleaning') : t(`criteria.${first}`) : null;
   return <div>
     <section className={styles.card}>
       {preview ? <>
@@ -45,13 +46,14 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
         {preview.reviewLimit && <p className={styles.help}>{t('reviewLimit', { limit: REVIEW_LIMIT })}</p>}
         <dl className={styles.stakes}>
           {preview.reach !== null && preview.score !== null && preview.reach > preview.score && <div><dt>{t('reach')}</dt><dd><span dir="ltr">{preview.score} <ArrowRight size={18} aria-hidden="true"/> <b>{preview.reach}</b></span></dd></div>}
-          {preview.gain && preview.gain.high > 0 && <div><dt>{t('gainLabel')}</dt><dd><b>{t('gainValue', { low: number(preview.gain.low), high: number(preview.gain.high) })}</b></dd></div>}
+          {preview.income && <div><dt>{t('flow.incomeLabel', { nights: preview.income.nights, price: number(preview.income.price) })}</dt><dd><b>{t('flow.incomeValue', { value: number(preview.income.current) })}</b></dd></div>}
+          {preview.gain && preview.gain.high > 0 && <div><dt>{t(preview.income ? 'gainLabel' : 'flow.gainMarket')}</dt><dd><b>{t('gainValue', { low: number(preview.gain.low), high: number(preview.gain.high) })}</b></dd></div>}
         </dl>
-        {preview.gain && preview.gain.high > 0 && <p className={styles.hint}>{t('gainNote')}</p>}
+        {preview.gain && preview.gain.high > 0 && <p className={styles.hint}>{preview.income ? t('flow.gainOwn', { value: number(preview.income.reference) }) : t('gainNote')}</p>}
         <Evidence preview={preview}/>
-        {unlocked && preview.topFix?.fix && first && <div className={styles.free}><strong>{t('topFix')} · {t(`criteria.${first}`)}</strong><p dir="auto">{preview.topFix.fix}</p></div>}
+        {unlocked && preview.topFix?.fix && first && <div className={styles.free}><strong>{t('topFix')} · {firstLabel}</strong><p dir="auto">{preview.topFix.fix}</p></div>}
       </> : <><h2>{t('manualTitle')}</h2><p className={styles.help} style={{ marginBottom: 0 }}>{unlocked ? t('manualText') : t('flow.manualContact')}</p></>}
-      {!unlocked && <ContactGate order={order} fix={first ? t(`criteria.${first}`) : null} onDone={next => { if (next) setPreview(next); setUnlocked(true); }}/>}
+      {!unlocked && <ContactGate order={order} fix={firstLabel} onDone={next => { if (next) setPreview(next); setUnlocked(true); }}/>}
     </section>
     {preview && preview.ask.length > 0 && <QuickQuestions order={order} ask={preview.ask} onDone={setPreview}/>}
     {preview && <section className={styles.card}>
@@ -127,7 +129,7 @@ function ContactGate({ order, fix, onDone }: { order: Order; fix: string | null;
       const response = await send('contact', { id: order.id, key: order.key, ...contact.data });
       if (response.status === 422 && response.body.fields) setErrors(response.body.fields);
       else if (response.status !== 200) setFailed(true);
-      else { trackMetaEvent('Lead', { content_name: 'listing-audit' }); onDone(response.body.preview ?? null); return; }
+      else { trackAdEvent('Lead', { content_name: 'listing-audit' }); onDone(response.body.preview ?? null); return; }
     } catch { setFailed(true); }
     setBusy(false);
   }
@@ -149,15 +151,15 @@ const choices = {
   instantBook: ['yes', 'no'], selfCheckin: ['yes', 'no'],
   calendarMonths: ['1', '3', '6', '12'], minNights: ['1', '2', '3'], cancellation: ['flexible', 'moderate', 'strict'],
 } as const;
-const asked: Record<Exclude<Ask, 'price'>, (keyof typeof choices)[]> = { instant: ['instantBook'], selfcheckin: ['selfCheckin'], calendar: ['calendarMonths', 'minNights'], cancellation: ['cancellation'] };
+const asked: Record<Exclude<Ask, 'price' | 'nights'>, (keyof typeof choices)[]> = { instant: ['instantBook'], selfcheckin: ['selfCheckin'], calendar: ['calendarMonths', 'minNights'], cancellation: ['cancellation'] };
 
 /** Réglages qu'Airbnb ne montre pas : une réponse d'un geste, et la note est recalculée tout de suite. */
 function QuickQuestions({ order, ask, onDone }: { order: Order; ask: readonly Ask[]; onDone: (preview: AuditPreview) => void }) {
   const t = useTranslations('listingAudit');
-  const [answers, setAnswers] = useState<Partial<Record<keyof typeof choices | 'nightlyPrice', string>>>({});
+  const [answers, setAnswers] = useState<Partial<Record<keyof typeof choices | 'nightlyPrice' | 'bookedNights', string>>>({});
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
   const label = (name: keyof typeof choices, value: string) => name === 'instantBook' || name === 'selfCheckin' ? t(`flow.${value}`) : t(`fields.${name}_${value}`);
-  const questions = ask.flatMap(id => id === 'price' ? [] : asked[id]);
+  const questions = ask.flatMap(id => id === 'price' || id === 'nights' ? [] : asked[id]);
   const answered = Object.values(answers).some(Boolean);
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -176,6 +178,7 @@ function QuickQuestions({ order, ask, onDone }: { order: Order; ask: readonly As
       <div>{choices[name].map(value => <label key={value}><input type="radio" name={name} value={value} checked={answers[name] === value} onChange={() => setAnswers(current => ({ ...current, [name]: value }))}/><span>{answers[name] === value && <Check size={15} aria-hidden="true"/>}{label(name, value)}</span></label>)}</div>
     </fieldset>)}
     {ask.includes('price') && <div className={styles.field} style={{ marginTop: 18 }}><label htmlFor="la-quick-price">{t('fields.nightlyPrice')}</label><input id="la-quick-price" type="number" inputMode="numeric" min={1} max={100000} value={answers.nightlyPrice ?? ''} onChange={event => { const nightlyPrice = event.target.value; setAnswers(current => ({ ...current, nightlyPrice })); }}/></div>}
+    {ask.includes('nights') && <div className={styles.field} style={{ marginTop: 18 }}><label htmlFor="la-quick-nights">{t('fields.bookedNights')}</label><input id="la-quick-nights" type="number" inputMode="numeric" min={0} max={30} step={1} value={answers.bookedNights ?? ''} onChange={event => { const bookedNights = event.target.value; setAnswers(current => ({ ...current, bookedNights })); }}/><p className={styles.hint}>{t('flow.nightsWhy')}</p></div>}
     <button className={ui.primary} type="submit" disabled={!answered || busy}>{busy && <LoaderCircle className="spinner" size={18}/>}{t('flow.askSubmit')}</button>
     {failed && <p className={styles.alert} role="alert">{t('errors.unavailable')}</p>}
   </form>;
