@@ -21,6 +21,7 @@ import { POST as declare } from '@/app/api/listing-audit/declare/route';
 import { accessKey } from '@/server/listing-audit-service';
 import { listOrders, morningReminder, notifyLead } from '@/server/orders';
 import { deviceSchema, pushKeys, sendPush } from '@/server/push';
+import { whatsappNumber } from '@/lib/whatsapp-number';
 
 const DAY = 86400000, now = new Date('2027-01-20T10:00:00Z'), ago = (days: number) => new Date(now.getTime() - days * DAY);
 const audit = { score: 64, listing: { title: 'Bel appartement', url: 'https://www.airbnb.fr/rooms/1', city: 'Casablanca', areaName: 'Bourgogne' } } as unknown as ListingAudit;
@@ -159,4 +160,11 @@ describe('admin steps', () => {
     expect(mocks.order.upsert.mock.calls[0][0].update).toMatchObject({ declaredAt: null, refusedAt: expect.any(Date) });
     expect(mocks.update).toHaveBeenCalledWith({ where: { id: 'cm1' }, data: { status: 'IN_PROGRESS' } });
   });
+});
+
+it('opens the right WhatsApp chat for every way of writing a number', () => {
+  for (const phone of ['0612345678', '06 12 34 56 78', '612345678', '+212612345678', '+212 612-345678', '00212612345678', '212612345678', '+212 0612345678', '+212 (0)612345678']) expect(whatsappNumber(phone), phone).toBe('212612345678');
+  expect(whatsappNumber('+33 6 12 34 56 78')).toBe('33612345678');
+  expect(whatsappNumber('+1 202 555 0147')).toBe('12025550147');
+  expect(whatsappNumber('0033612345678')).toBe('33612345678');
 });
