@@ -164,7 +164,7 @@ describe('live tests of 26 December: texts the owner can paste as they are', () 
     const audit = await build({ areaId: '', areaOther: 'Belvédère' });
     audit.facts = { cover: null, photos: 28, amenities: 34, newListing: false };
     expect(auditPreview(audit).versus).toMatchObject({ name: 'Casablanca', wholeCity: true });
-    const known = await build(); known.facts = audit.facts;
+    const known = await build({ areaId: 'maarif' }); known.facts = audit.facts;
     expect(auditPreview(known).versus!.wholeCity).toBe(false);
   });
 });

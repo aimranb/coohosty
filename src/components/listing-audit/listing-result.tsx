@@ -6,6 +6,7 @@ import { trackAdEvent } from '@/components/analytics/meta-pixel';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { site, type Locale } from '@/config/site';
 import { contactSchema, REVIEW_LIMIT, type AuditPreview } from '@/lib/listing-audit';
+import { OPEN_MONTHS } from '@/config/casablanca-market';
 import { numberLocale } from '@/lib/number-locale';
 import { Offer } from './audit-landing';
 import ui from './audit-landing.module.css';
@@ -66,7 +67,7 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
         <p className={styles.hint}>{preview.revenue.low === preview.revenue.high ? t('singleRevenue', { value: number(preview.revenue.low) }) : t('revenue', { low: number(preview.revenue.low), high: number(preview.revenue.high) })}</p>
         {preview.rates && preview.base && <p className={styles.hint}>{preview.rates.low === preview.rates.high
           ? t('singleRate', { price: preview.base, rate: preview.rates.low })
-          : t('assumptions', { price: preview.base, low: preview.rates.low, high: preview.rates.high })}</p>}
+          : t('assumptions', { price: preview.base, low: preview.rates.low, high: preview.rates.high })}{preview.prudent && <> {t('flow.prudent', { basis: preview.prudent, months: OPEN_MONTHS })}</>}</p>}
         {preview.comparison && <p className={styles.hint}>{t('marketReference', preview.comparison)}</p>}
         <div className={ui.confidence} data-level={preview.confidence}>
           <strong>{t('landing.' + preview.confidence)}</strong>

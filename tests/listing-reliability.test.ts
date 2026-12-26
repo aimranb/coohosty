@@ -29,7 +29,7 @@ it('uses market occupancy and the same reference with or without an inflated pri
   expect(marketContext({...data, type:'villa'}).scenarios).toBeNull();
   expect(marketContext({...data, type:'riad'}).pricing).toBeNull();
   expect(marketContext({...data, bedrooms: 5}).scenarios).toBeNull();
-  expect(marketContext({...data, bedrooms:2}).comparison).toMatchObject({adjusted:true,base:760,sizeRate:37});
+  expect(marketContext({...data, bedrooms:2}).comparison).toMatchObject({adjusted:true,base:780,sizeRate:37});
   expect(listingAuditSchema.safeParse({...data, nightlyPrice:0}).success).toBe(false);
 });
 it('uses measured evidence, leaves missing settings unknown and never guesses the cover', () => {
@@ -37,7 +37,7 @@ it('uses measured evidence, leaves missing settings unknown and never guesses th
   const facts = observedGrades(data,seen,[]);
   expect(['photos','cover','reviews','selfcheckin','instant','price','calendar','cancellation'].map(k=>facts.get(k)?.level))
     .toEqual(['ko','unknown','mid','ok','unknown','unknown','unknown','unknown']);
-  const full = observedGrades({...data,nightlyPrice:850,instantBook:'no',cancellation:'flexible',minNights:'2',calendarMonths:'6'},seen,gallery);
+  const full = observedGrades({...data,nightlyPrice:1000,instantBook:'no',cancellation:'flexible',minNights:'2',calendarMonths:'6'},seen,gallery);
   expect(['price','instant','cancellation','calendar'].map(k=>full.get(k)?.level)).toEqual(['ko','ko','ok','ok']);
   const larger = (nightlyPrice: number) => observedGrades({...data,bedrooms:2,nightlyPrice},seen,gallery).get('price');
   expect(larger(770)).toMatchObject({level:'ok'});

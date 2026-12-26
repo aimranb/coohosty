@@ -54,7 +54,9 @@
 .pickAll { background: none; border: 0; padding: 10px 0 0; font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; color: #171717; cursor: pointer; }
 .section .removable { gap: 0; background: #fff; border: 1px solid #e5dbcf; border-radius: 16px; }
 .removable li + li { border-top: 1px solid #f0e9df; }
-.removable label { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; cursor: pointer; }
+.removable li { display: flex; align-items: center; gap: 10px; }
+.removable li > a { flex: none; font-size: 14px; color: #171717; text-decoration: underline; text-underline-offset: 3px; padding: 14px 16px 14px 0; }
+.removable label { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; cursor: pointer; }
 .removable input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: #a3301f; }
 .removable strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .removable small { display: block; font-size: 13px; line-height: 1.5; color: #66615a; overflow-wrap: anywhere; }

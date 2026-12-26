@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LoaderCircle, Trash2 } from 'lucide-react';
 import styles from './orders.module.css';
@@ -30,7 +31,7 @@ export function DeleteOrders({ rows }: { rows: RemovableRow[] }) {
     <ul className={styles.removable}>{rows.map(row => <li key={row.id} data-locked={row.locked || undefined}><label>
       <input type="checkbox" checked={!row.locked && picked.includes(row.id)} disabled={row.locked || busy} onChange={() => toggle(row.id)}/>
       <span><strong>{row.name || 'Note sans numéro'}</strong><small>{[row.number, row.date, row.title, row.locked ? 'à classer d’abord' : ''].filter(Boolean).join(' · ')}</small></span>
-    </label></li>)}</ul>
+    </label><Link href={`/admin/requests/${row.id}`}>Voir le rapport</Link></li>)}</ul>
     <div className={styles.actions}>
       {ask ? <><p className={styles.question}>Supprimer {chosen.length} commande{plural} pour toujours ? Le rapport, le numéro et l’historique seront effacés. Le lien du client ne marchera plus. On ne peut pas revenir en arrière.</p>
         <button type="button" className={styles.danger} onClick={remove} disabled={busy}>{busy ? <LoaderCircle className="spinner" size={17}/> : <Trash2 size={17}/>}Oui, supprimer pour toujours</button>

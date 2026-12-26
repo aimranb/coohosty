@@ -1,3 +1,4 @@
+import { OPEN_SHARE } from '@/config/casablanca-market';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { auditPreview, buildAudit, launchPrice, orderFixes, isPaid, listingAuditSchema, marketContext, needsLaunchPrice, priceSteps, orderNumber, platformOf, requestComments, splitComments, totalMadGain, withMadGains, modelOutputSchema, type ModelOutput } from '@/lib/listing-audit';
 import { prefillFromRequest } from '@/lib/estimate-prefill';
@@ -61,10 +62,10 @@ describe('listing audit result', () => {
   });
   it('projects at the size-adjusted reference rate and separates the management target', () => {
     expect(audit.market.areaName).toBe('Racine');
-    expect(audit.market.pricing?.base).toBe(900);
-    expect(audit.market.scenarios?.low).toBeCloseTo(900 * 0.35 * 30.4, 0);
-    expect(audit.market.scenarios?.mid).toBeCloseTo(900 * 0.47 * 30.4, 0);
-    expect(audit.market.scenarios?.high).toBeCloseTo(900 * 0.47 * 30.4, 0);
+    expect(audit.market.pricing?.base).toBe(930);
+    expect(audit.market.scenarios?.low).toBeCloseTo(930 * 0.35 * 30.4 * OPEN_SHARE, 0);
+    expect(audit.market.scenarios?.mid).toBeCloseTo(930 * 0.47 * 30.4, 0);
+    expect(audit.market.scenarios?.high).toBeCloseTo(930 * 0.47 * 30.4, 0);
     expect(audit.market.scenarios?.method).toContain('sans garantie');
     expect(audit.market.months).toHaveLength(12);
     expect(marketContext({ city: 'other', cityOther: 'Rabat', areaId: '', bedrooms: 2 }).scenarios).toBeNull();
@@ -208,7 +209,7 @@ describe('neighbourhood typed by the owner', () => {
     expect(listingAuditSchema.safeParse({ ...input, areaId: '', areaOther: '' }).success).toBe(false);
     const written = marketContext({ city: 'Casablanca', cityOther: '', areaId: '', areaOther: 'Californie', bedrooms: 2, nightlyPrice: 600 });
     expect(written).toMatchObject({ areaName: 'Californie', area: null });
-    expect(written.scenarios?.mid).toBeCloseTo(740 * 0.37 * 30.4, 0);
+    expect(written.scenarios?.mid).toBeCloseTo(760 * 0.37 * 30.4, 0);
     expect(marketContext({ city: 'Casablanca', cityOther: '', areaId: '', areaOther: 'Gauthier', bedrooms: 2 }).area?.occupancy).toBe(47);
     expect(marketBrief(listingAuditSchema.parse({ ...input, areaId: '', areaOther: 'Californie' }))).toContain('Quartier indiqué par le propriétaire : Californie');
   });
@@ -228,7 +229,7 @@ describe('market figures are always in dirhams, as a sourced range', () => {
   it('gives Claude the figures for the same size from both sources, with no dollar amount', () => {
     const two = userPrompt({ ...data, city: 'Casablanca', areaId: 'maarif', bedrooms: 2 });
     expect(two).toContain('Logements de 2 chambres (AirROI');
-    expect(two).toContain('893 MAD la nuit et 37 %');
+    expect(two).toContain('899 MAD la nuit et 37 %');
     expect(two).toContain('47 % d\'occupation et 627 MAD');
     expect(two).not.toMatch(/USD|\$/);
     expect(userPrompt({ ...data, city: 'Casablanca', bedrooms: 0 })).toContain('Studios (AirROI');
@@ -280,7 +281,7 @@ describe('advised price and MAD gain from the Casablanca study', () => {
   it('starts the advised base price from the neighbourhood median of the study', () => {
     expect(studyBasePrice({ areaId: 'maarif', bedrooms: 1 }).price).toBe(640);
     expect(studyBasePrice({ areaId: '', areaOther: 'Sidi Maarouf', bedrooms: 1 }).price).toBe(550);
-    expect(studyBasePrice({ areaId: 'maarif', bedrooms: 2 }).price).toBe(850);
+    expect(studyBasePrice({ areaId: 'maarif', bedrooms: 2 }).price).toBe(880);
     expect(marketContext({ city: 'Casablanca', cityOther: '', areaId: 'maarif', bedrooms: 1 }).pricing?.base).toBe(640);
   });
   it('caps the combined illustrative gains at 30 percent of typical income', () => {

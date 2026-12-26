@@ -13,6 +13,8 @@ export type CasablancaArea = {
   id: string; name: string; source: 'airroi' | 'airbtics';
   listings: number; annualRevenue: number; adr: number; occupancy: number;
   aliases: string[]; note?: string; period?: string;
+  /** Prix par nuit publiés par AirROI pour ce secteur (quart bas, médiane, quart haut), quand notre relevé ne le couvre pas. */
+  night?: { low: number; median: number; high: number };
 };
 
 export const areaSources: Record<CasablancaArea['source'], AreaSource> = {
@@ -32,13 +34,13 @@ export const casablancaAreas: CasablancaArea[] = [
   { id: 'bouskoura', name: 'Bouskoura', source: 'airroi', listings: 53, annualRevenue: 122481, adr: 1175, occupancy: 37, aliases: ['bouskoura', 'ville verte', 'golf city'], note: 'Beaucoup de villas : à comparer avec des annonces de même taille.' },
   { id: 'sidi-belyout', name: 'Sidi Belyout (Gauthier, centre-ville, ancienne médina)', source: 'airroi', listings: 358, annualRevenue: 74577, adr: 823, occupancy: 34, aliases: ['sidi belyout', 'gauthier', 'centre ville', 'centre-ville', 'ancienne medina'] },
   { id: 'dar-bouazza', name: 'Dar Bouazza', source: 'airroi', listings: 129, annualRevenue: 71367, adr: 1333, occupancy: 29, aliases: ['dar bouazza'], note: 'Beaucoup de villas : à comparer avec des annonces de même taille.' },
-  { id: 'anfa', name: 'Anfa', source: 'airroi', listings: 275, annualRevenue: 67052, adr: 836, occupancy: 32, aliases: ['anfa', 'ain diab', 'aïn diab', 'corniche'] },
+  { id: 'anfa', name: 'Aïn Diab, Corniche', source: 'airroi', listings: 275, annualRevenue: 67052, adr: 836, occupancy: 32, aliases: ['anfa', 'ain diab', 'aïn diab', 'corniche'] },
   { id: 'casablanca', name: 'Reste de Casablanca', source: 'airroi', listings: 3446, annualRevenue: 63010, adr: 754, occupancy: 35, aliases: ['maarif', 'maârif'] },
   { id: 'hay-hassani', name: 'Hay Hassani', source: 'airroi', listings: 156, annualRevenue: 62869, adr: 786, occupancy: 33, aliases: ['hay hassani'] },
   { id: 'ain-chock', name: 'Aïn Chock', source: 'airroi', listings: 40, annualRevenue: 53846, adr: 723, occupancy: 33, aliases: ['ain chock', 'aïn chock'] },
-  { id: 'mers-sultan', name: 'Mers Sultan', source: 'airroi', listings: 23, annualRevenue: 49944, adr: 558, occupancy: 36, aliases: ['mers sultan'], note: 'Petit échantillon (23 annonces).' },
+  { id: 'mers-sultan', name: 'Mers Sultan', source: 'airroi', listings: 23, annualRevenue: 49944, adr: 558, occupancy: 36, aliases: ['mers sultan'], note: 'Petit échantillon (23 annonces).', night: { low: 415, median: 515, high: 665 } },
   { id: 'ain-harrouda', name: 'Aïn Harrouda', source: 'airroi', listings: 64, annualRevenue: 49422, adr: 666, occupancy: 37, aliases: ['ain harrouda', 'aïn harrouda'] },
-  { id: 'roches-noires', name: 'Roches Noires', source: 'airroi', listings: 65, annualRevenue: 45174, adr: 520, occupancy: 35, aliases: ['roches noires', 'belvedere', 'belvédère'] },
+  { id: 'roches-noires', name: 'Roches Noires', source: 'airroi', listings: 65, annualRevenue: 45174, adr: 520, occupancy: 35, aliases: ['roches noires', 'belvedere', 'belvédère'], night: { low: 400, median: 500, high: 630 } },
   { id: 'ain-sebaa', name: 'Aïn Sebaâ', source: 'airroi', listings: 19, annualRevenue: 32983, adr: 402, occupancy: 30, aliases: ['ain sebaa', 'aïn sebaâ'], period: 'mai 2025 – avr. 2026', note: 'Petit échantillon (19 annonces), période plus ancienne.' },
 ];
 
