@@ -199,3 +199,9 @@
   .fix, .criteria li, .desc, .price, .next, .titles li, .bars li, .year li, .settings > div { break-inside: avoid; }
   .head { break-after: avoid; }
 }
+
+/* Propreté signalée par les voyageurs : le premier point du plan. */
+.report .urgent { background: #fbe3e1; border-inline-start: 4px solid #c43c30; border-radius: 12px; padding: 16px 20px; color: var(--text); display: grid; gap: 6px; }
+.report .urgent strong { color: #8f1f17; font-size: 17px; }
+.report .urgent p { font-size: 15px; line-height: 1.6; }
+.report[dir='rtl'] .arrow { transform: scaleX(-1); }

@@ -1,5 +1,5 @@
 import 'server-only';
-import type { PaymentDetails } from '@/components/listing-audit/listing-audit-form';
+import type { PaymentDetails } from '@/components/listing-audit/listing-result';
 
 /** Coordonnées du virement, ajoutées dans Vercel (PAYMENT_RIB, PAYMENT_BENEFICIARY, PAYMENT_BANK). */
 export function paymentDetails(): PaymentDetails {

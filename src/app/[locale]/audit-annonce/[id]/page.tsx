@@ -3,18 +3,19 @@ import { getNow, getMessages, getTranslations, setRequestLocale } from 'next-int
 import { notFound } from 'next/navigation';
 import { isLocale, site } from '@/config/site';
 import { db } from '@/lib/db';
-import { currentRevenue, isComplete, isPaid, orderNumber, splitComments, LISTING_AUDIT_PRICE, LISTING_AUDIT_SOURCE } from '@/lib/listing-audit';
+import { auditPreview, currentRevenue, isComplete, isPaid, orderNumber, splitComments, LISTING_AUDIT_PRICE, LISTING_AUDIT_SOURCE } from '@/lib/listing-audit';
 import { validKey } from '@/server/listing-audit-service';
 import { paymentDetails } from '@/server/payment';
 import { ListingAuditReport } from '@/components/listing-audit/report';
 import { commonScores, originalProperty, followUpDate } from '@/lib/listing-follow-up';
-import { OrderCard, ListingAuditForm } from '@/components/listing-audit/listing-audit-form';
+import { ListingAuditForm } from '@/components/listing-audit/listing-audit-form';
+import { AuditOrder, OrderCard } from '@/components/listing-audit/listing-result';
 import { PrintButton } from '@/components/listing-audit/print-button';
 import styles from '@/components/listing-audit/listing-audit.module.css';
 
 // La base peut mettre un instant à se réveiller : une seule nouvelle tentative évite une page d'erreur au client.
 async function findRequest(id: string) {
-  const read = () => db.auditRequest.findUnique({ where: { id }, select: { source: true, comments: true, activities: { select: { action: true, createdAt: true } } } });
+  const read = () => db.auditRequest.findUnique({ where: { id }, select: { source: true, comments: true, phone: true, activities: { select: { action: true, createdAt: true } } } });
   try { return await read(); } catch { await new Promise(resolve => setTimeout(resolve, 900)); return read(); }
 }
 
@@ -51,7 +52,7 @@ export default async function ListingAuditResult({ params, searchParams }: { par
           {common.count > 0 && <p>{t('common', { count: common.count, before: common.before!, after: common.after! })}</p>}
           {earnedBefore !== null && earnedAfter !== null && <p>{t('actual', { before: earnedBefore.toLocaleString('fr-FR'), after: earnedAfter.toLocaleString('fr-FR') })}</p>}
           <details className={`${styles.more} ${styles.noPrint}`}><summary>{t('originalAudit')}</summary>
-            <ListingAuditReport audit={audit} order={number}/>
+            <ListingAuditReport audit={audit} order={number} locale={locale}/>
           </details>
         </> : due.getTime() > now.getTime() ? <p>{t('followDate', { date: date(due) })}</p> :
           <details className={styles.more}><summary>{t('followSubmit')}</summary>
@@ -61,8 +62,15 @@ export default async function ListingAuditResult({ params, searchParams }: { par
             </NextIntlClientProvider>
           </details>}
       </section>
-      <ListingAuditReport audit={second ?? audit} order={number} actions={<PrintButton label={t('print')} title={`Audit COOHOSTY ${number}`}/>}/>
+      <ListingAuditReport audit={second ?? audit} order={number} locale={locale} actions={<PrintButton label={t('print')} title={`Audit COOHOSTY ${number}`}/>}/>
     </main>;
+  }
+  // Avant le paiement, le lien privé rouvre le résultat gratuit : note, première correction et commande.
+  if (!paid && audit && typeof k === 'string') {
+    const unlocked = Boolean(request.phone);
+    return <main id="main-content" className={styles.page}><NextIntlClientProvider locale={locale} messages={{ listingAudit: messages.listingAudit }}>
+      <AuditOrder locale={locale} result={{ order: { id, key: k, number, amount: LISTING_AUDIT_PRICE }, preview: auditPreview(audit, unlocked), unlocked }} payment={paymentDetails()}/>
+    </NextIntlClientProvider></main>;
   }
   const whatsapp = `${site.whatsapp}?text=${encodeURIComponent(t('whatsappMessage', { amount: LISTING_AUDIT_PRICE, order: number }))}`;
   return <main id="main-content" className={styles.page}>

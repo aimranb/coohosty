@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { defaultPricing, pricingPlan } from '@/lib/audit-tools';
+import { startPricing } from '@/lib/listing-audit';
 import { priceLabsSettings } from '@/lib/pricelabs';
 
 describe('PriceLabs settings in the report', () => {
   const pricing = pricingPlan(defaultPricing(640));
   it('reuses the report prices and adds the Casablanca special dates', () => {
-    const rows = priceLabsSettings({ pricing, city: 'Casablanca', launch: null });
+    const rows = priceLabsSettings({ pricing, city: 'Casablanca', start: null });
     const value = (name: string) => rows.find(row => row.setting.startsWith(name))?.value;
     expect(value('Prix de base')).toBe('640 MAD');
     expect(value('Prix minimum')).toBe('480 MAD');
@@ -16,7 +17,7 @@ describe('PriceLabs settings in the report', () => {
     expect(JSON.stringify(rows)).not.toMatch(/USD|\$|garanti/);
   });
   it('starts a new listing at the launch price and leaves Casablanca details out elsewhere', () => {
-    const rows = priceLabsSettings({ pricing, city: 'Meknès', launch: { price: 510 } });
+    const rows = priceLabsSettings({ pricing, city: 'Meknès', start: startPricing(pricing, null, 0) });
     expect(rows[0]).toMatchObject({ value: '510 MAD' });
     expect(rows[0].why).toContain('640 MAD');
     expect(rows.some(row => row.setting.startsWith('Dates spéciales'))).toBe(false);

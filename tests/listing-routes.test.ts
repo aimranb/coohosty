@@ -1,0 +1,50 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { listingCriteria } from '@/lib/audit-tools';
+import { buildAudit, listingAuditSchema } from '@/lib/listing-audit';
+
+const mocks = vi.hoisted(() => ({ rateLimit: vi.fn(), store: vi.fn(), save: vi.fn(), evaluate: vi.fn(), read: vi.fn(), resolve: vi.fn(), emails: vi.fn() }));
+vi.mock('@/server/rate-limit', () => ({ rateLimit: mocks.rateLimit, dailyAuditLimit: () => 60 }));
+vi.mock('@/server/listing-audit-service', () => ({ storeListingAudit: mocks.store, saveAudit: mocks.save, accessKey: () => 'k'.repeat(32), eligibleAudit: vi.fn(), saveFollowUp: vi.fn() }));
+vi.mock('@/server/listing-evaluation', () => ({ evaluateListing: mocks.evaluate }));
+vi.mock('@/server/listing-reader', () => ({ readListing: mocks.read, resolveRoomUrl: mocks.resolve }));
+vi.mock('@/server/listing-audit-ai', () => ({ aiEnabled: () => true }));
+vi.mock('@/server/emails', () => ({ deliverEmails: mocks.emails }));
+vi.mock('@/server/audit-service', () => ({ SubmissionConflict: class extends Error {} }));
+import { POST } from '@/app/api/listing-audit/route';
+
+const input = { listingUrl: 'https://abnb.me/xYz', city: 'Casablanca', areaId: 'maarif', type: 'apartment', bedrooms: 1, locale: 'fr', submissionKey: '0f7b3a5e-2a6c-4c55-9a51-3a3f2a4b6c7d', honeypot: '' };
+const audit = buildAudit(listingAuditSchema.parse(input), { summary: '', strengths: [], titles: [], descriptionFr: '', descriptionEn: '', photoPlan: [], amenitiesToAdd: [], pricingAdvice: '', visibilityActions: [], criteria: listingCriteria.map(({ id }) => ({ id, level: id === 'title' ? 'ko' : 'ok', observation: '', fix: 'Correction secrète' })) }, 'test');
+const post = () => POST(new Request('http://localhost/api/listing-audit', { method: 'POST', headers: { origin: 'http://localhost', 'content-type': 'application/json' }, body: JSON.stringify(input) }));
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.rateLimit.mockResolvedValue(true);
+  mocks.resolve.mockResolvedValue('https://www.airbnb.fr/rooms/555555');
+  mocks.read.mockResolvedValue({ title: 'Lu sur Airbnb', description: '', rating: 4.9, reviews: 20 });
+  mocks.store.mockResolvedValue({ request: { id: 'cmabc123456789', comments: '', phone: '' }, created: true });
+  mocks.evaluate.mockResolvedValue(audit);
+});
+
+it('scores a short link without a number, and keeps the first fix locked', async () => {
+  const response = await post();
+  const text = await response.text();
+  expect(response.status).toBe(201);
+  expect(JSON.parse(text)).toMatchObject({ unlocked: false, preview: { score: 93, topFix: { fix: null } } });
+  expect(text).not.toContain('Correction secrète');
+  expect(mocks.store.mock.calls[0][0]).toMatchObject({ listingUrl: 'https://www.airbnb.fr/rooms/555555', title: 'Lu sur Airbnb' });
+  expect(mocks.emails).not.toHaveBeenCalled();
+});
+it('stops at the daily limit before spending anything', async () => {
+  mocks.rateLimit.mockImplementation(async (key: string) => key !== 'listing-audit-day');
+  const response = await post();
+  expect(response.status).toBe(429);
+  expect(await response.json()).toEqual({ error: 'daily' });
+  expect(mocks.store).not.toHaveBeenCalled();
+  expect(mocks.evaluate).not.toHaveBeenCalled();
+});
+it('asks for a screenshot when the listing cannot be read', async () => {
+  mocks.resolve.mockResolvedValue(null);
+  const response = await post();
+  expect(response.status).toBe(422);
+  expect(await response.json()).toMatchObject({ read: 'failed', fields: { images: 'readFailed' } });
+});

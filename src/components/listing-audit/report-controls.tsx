@@ -9,7 +9,7 @@ export function DoneCheck({ storageKey, label }: { storageKey: string; label: st
     try { if (box.current) box.current.checked = localStorage.getItem(storageKey) === '1'; } catch { /* stockage indisponible : la case marche quand même */ }
   }, [storageKey]);
   const save = () => { try { localStorage.setItem(storageKey, box.current?.checked ? '1' : '0'); } catch { /* idem */ } };
-  return <input ref={box} type="checkbox" className={styles.check} aria-label={`Marquer comme fait : ${label}`} onChange={save}/>;
+  return <input ref={box} type="checkbox" className={styles.check} aria-label={label} onChange={save}/>;
 }
 
 /** Onglets simples. À l'impression, tous les contenus s'affichent. */

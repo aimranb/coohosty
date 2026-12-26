@@ -3,14 +3,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 
 const mocks = vi.hoisted(() => ({ readListing: vi.fn(), saveAudit: vi.fn(), store: vi.fn() }));
-vi.mock('@/server/rate-limit', () => ({ rateLimit: async () => true }));
+vi.mock('@/server/rate-limit', () => ({ rateLimit: async () => true, dailyAuditLimit: () => 100 }));
 vi.mock('@/server/turnstile', () => ({ verifyTurnstile: async () => true }));
 vi.mock('@/server/emails', () => ({ deliverEmails: async () => undefined }));
 vi.mock('@/server/listing-reader', async original => ({ ...await original<object>(), readListing: mocks.readListing, listingPhotos: async () => [] }));
 vi.mock('@/server/listing-audit-service', async original => ({ ...await original<object>(), accessKey: () => 'k'.repeat(32), saveAudit: mocks.saveAudit, storeListingAudit: mocks.store }));
 
 import { POST } from '@/app/api/listing-audit/route';
-import { AuditOrder } from '@/components/listing-audit/listing-audit-form';
+import { AuditOrder } from '@/components/listing-audit/listing-result';
 import { auditPreview, isComplete, listingAuditSchema, requestComments, splitComments } from '@/lib/listing-audit';
 import { generateAudit } from '@/server/listing-audit-ai';
 import { provisionalAudit } from '@/server/listing-evaluation';

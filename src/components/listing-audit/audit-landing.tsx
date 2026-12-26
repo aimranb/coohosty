@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import {
   ArrowRight, ChartNoAxesCombined, Check, ChevronDown, Circle, CircleCheck,
@@ -73,9 +73,24 @@ function Example() {
   </section>;
 }
 
+// Résultat réel d'un client, publié avec son accord (25 décembre 2026) : audit AUD-2U5ZTC, mêmes données avant et après.
+// Ni le nom du propriétaire ni le lien de l'annonce ne sont affichés.
+function Proof() {
+  const t = useTranslations('listingAudit.proof');
+  return <div className={ui.proof}>
+    <div>
+      <div className={ui.brand}><MapPin size={18}/>{t('place')}</div>
+      <h2>{t('title')}</h2>
+      <p className={ui.scores} dir="ltr"><span>64</span><ArrowRight size={30} aria-hidden="true"/><strong>94</strong><small>/ 100</small></p>
+      <p className={ui.caption}>{t('note')}</p>
+    </div>
+    <ul>{(['one', 'two', 'three', 'four'] as const).map(id => <li key={id}><Check size={19} aria-hidden="true"/>{t(id)}</li>)}</ul>
+  </div>;
+}
+
 export function Offer() {
   const t = useTranslations('listingAudit');
-  const rows = ['brand', 'landing.one', 'landing.fixes', 'landing.titles', 'landing.seasons', 'landing.strategy', 'landing.pdf', 'landing.follow'];
+  const rows = ['brand', 'landing.one', 'landing.applied', 'landing.fixes', 'landing.titles', 'landing.seasons', 'landing.strategy', 'landing.pdf', 'landing.follow'];
   const tick = (included: boolean) => included
     ? <Check size={19} aria-label={t('landing.included')} role="img"/>
     : <Minus size={15} aria-label={t('landing.excluded')} role="img"/>;
@@ -94,7 +109,6 @@ export function Offer() {
 
 export function LandingDetails({ start }: { start: () => void }) {
   const t = useTranslations('listingAudit.landing');
-  const locale = useLocale();
   return <>
     <ul className={ui.benefits}>
       {[ClipboardCheck, MapPin, Camera, RotateCcw].map((Icon, i) => <li key={i}><Icon size={22}/>{t(['benefits','benchmark','gallery','follow'][i])}</li>)}
@@ -102,14 +116,8 @@ export function LandingDetails({ start }: { start: () => void }) {
     <section className={ui.how}>
       <h2>{t('process')}</h2>
       <ol>{[1, 2, 3].map(n => <li key={n}><span>0{n}</span><h3>{t('step' + n)}</h3><p>{t('step' + n + 'Body')}</p></li>)}</ol>
-      {/* Guide vidéo filmé sur le site : seulement en français pour l'instant. */}
-      {locale === 'fr' && <figure className={ui.video}>
-        <video controls playsInline preload="none" poster="/videos/guide-coohosty-score-fr-v1.jpg" aria-label={t('videoLabel')}>
-          <source src="/videos/guide-coohosty-score-fr-v1.mp4" type="video/mp4"/>
-        </video>
-        <figcaption>{t('videoCaption')}</figcaption>
-      </figure>}
     </section>
+    <Proof/>
     <Example/>
     <Offer/>
     <div className={ui.repeat}><button type="button" className={ui.primary} onClick={start}>{t('start')}<ArrowRight size={18}/></button></div>
