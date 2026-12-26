@@ -3,6 +3,8 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { db } from '@/lib/db';
 import { auditSchema } from '@/validations/audit';
 import { storeAudit } from '@/server/audit-service';
+import { accessKey } from '@/server/listing-audit-service';
+import { declarePayment, listOrders } from '@/server/orders';
 import { validAudit } from './fixtures';
 // Opt in only with a dedicated disposable PostgreSQL database.
 describe.skipIf(process.env.RUN_DATABASE_TESTS !== '1')('PostgreSQL submission integration', () => {
@@ -17,5 +19,16 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== '1')('PostgreSQL submission i
     expect(request.property?.city).toBe('Marrakech'); expect(request.property?.platforms).toEqual(['airbnb']); expect(request.property?.nightlyRate).toBe(900); expect(request.property?.occupancy).toBe(60); expect(request.property?.rating).toBe(9.2);
     expect(request.emails.map(email => email.kind).sort()).toEqual(['customer', 'internal']);
     await expect(storeAudit({ ...data, fullName: 'A different owner' })).rejects.toThrow();
+  });
+  it('records a declared transfer once and removes the tracking with the request', async () => {
+    const key = randomUUID();
+    const { id } = await db.auditRequest.create({ data: { submissionKey: key, payloadHash: 'x', source: 'listing-audit', fullName: 'Sara', phone: '+212600000000', email: '', country: 'Morocco', plan: 'AUDIT', locale: 'fr', authorization: 'unknown', objective: 'listing-audit', availability: 'unspecified', consent: true } });
+    try {
+      const results = await Promise.all([declarePayment(id, accessKey(id)), declarePayment(id, accessKey(id))]);
+      expect(results.filter(result => result?.created)).toHaveLength(1);
+      expect((await listOrders()).orders.find(order => order.id === id)?.state).toBe('check');
+      expect(await declarePayment(id, '0'.repeat(32))).toBeNull();
+    } finally { await db.auditRequest.delete({ where: { id } }); }
+    expect(await db.listingOrder.findUnique({ where: { requestId: id } })).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import { readJson, requestIp, sameOrigin } from '@/server/security';
 import { storeEstimate } from '@/server/estimate-service';
 import { SubmissionConflict } from '@/server/audit-service';
 import { deliverEmails } from '@/server/emails';
+import { notifyLead } from '@/server/orders';
 import { verifyTurnstile } from '@/server/turnstile';
 import { db } from '@/lib/db';
 import { revenueBenchmark } from '@/server/revenue-benchmark';
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
     const benchmark = process.env.PRICELABS_REVENUE_API_KEY ? await revenueBenchmark(parsed.data) : null;
     // Every request, including WhatsApp ones, is saved so it appears in the admin.
     const result = await storeEstimate(parsed.data, benchmark);
+    await notifyLead(result.id);
     if (parsed.data.channel === 'whatsapp') {
       try { await deliverEmails(result.id); } catch { console.error('Estimate notification remains in the email outbox'); }
       return NextResponse.json({ ok: true, delivery: 'whatsapp_prepared', benchmark }, { status: 201 });

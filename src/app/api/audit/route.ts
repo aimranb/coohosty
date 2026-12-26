@@ -4,6 +4,7 @@ import { rateLimit } from '@/server/rate-limit';
 import { readJson, requestIp, sameOrigin } from '@/server/security';
 import { storeAudit, InvalidPhotos, SubmissionConflict } from '@/server/audit-service';
 import { deliverEmails } from '@/server/emails';
+import { notifyLead } from '@/server/orders';
 import { verifyTurnstile } from '@/server/turnstile';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     }
     if (!await verifyTurnstile(parsed.data.turnstileToken)) return NextResponse.json({ error: 'verification' }, { status: 400 });
     const result = await storeAudit(parsed.data);
-    after(async () => { try { await deliverEmails(result.id); } catch { console.error('Email outbox processing deferred'); } });
+    after(async () => { await notifyLead(result.id); try { await deliverEmails(result.id); } catch { console.error('Email outbox processing deferred'); } });
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (error) {
     if (error instanceof InvalidPhotos) return NextResponse.json({ error: 'photos' }, { status: 422 });

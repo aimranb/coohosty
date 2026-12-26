@@ -1,0 +1,77 @@
+import 'server-only';
+import { site } from '@/config/site';
+import { db } from '@/lib/db';
+import { isComplete, isPaid, LISTING_AUDIT_PRICE, LISTING_AUDIT_SOURCE, orderNumber, splitComments } from '@/lib/listing-audit';
+import { daysLeft, orderMessage, orderState, paidAt, type OrderRow } from '@/lib/orders';
+import { accessKey, validKey } from './listing-audit-service';
+import { sendPush } from './push';
+import { rateLimit } from './rate-limit';
+
+const oneLine = (value: string, max = 40) => { const text = value.replace(/\s+/g, ' ').trim(); return text.length > max ? `${text.slice(0, max - 1)}…` : text; };
+
+/** Suivi des commandes. Tant que la table n'existe pas (migration en attente), la liste s'affiche sans lui. */
+async function orderRows() {
+  try { return new Map((await db.listingOrder.findMany()).map(row => [row.requestId, row as OrderRow])); }
+  catch { console.error('Order tracking table unavailable'); return null; }
+}
+
+export async function listOrders(now = new Date()) {
+  const [requests, rows] = await Promise.all([
+    db.auditRequest.findMany({
+      where: { source: LISTING_AUDIT_SOURCE, NOT: { phone: '' } }, orderBy: { createdAt: 'desc' }, take: 300,
+      select: { id: true, fullName: true, phone: true, status: true, locale: true, createdAt: true, consentAt: true, comments: true, activities: { select: { action: true, createdAt: true } } },
+    }), orderRows(),
+  ]);
+  const orders = requests.map(({ comments, ...request }) => {
+    const { audit } = splitComments(comments), order = rows?.get(request.id) ?? null;
+    const state = orderState({ status: request.status, activities: request.activities, order, audit }, now);
+    const number = orderNumber(request.id), link = `${site.url}/${request.locale}/audit-annonce/${request.id}?k=${accessKey(request.id)}`;
+    const score = audit?.score ?? null;
+    const text = { name: request.fullName, number, link, score, complete: isComplete(audit), refused: Boolean(order?.refusedAt) };
+    return {
+      id: request.id, name: request.fullName, phone: request.phone, number, link, state, score, refused: Boolean(order?.refusedAt) && state === 'waiting',
+      title: audit?.listing.title ?? '', url: audit?.listing.url ?? '', place: [audit?.listing.areaName, audit?.listing.city].filter(Boolean).join(', '),
+      since: (state === 'check' && order?.declaredAt) || (state === 'todo' && paidAt(request.activities)) || request.consentAt || request.createdAt,
+      daysLeft: state === 'todo' ? daysLeft(request.activities, now) : null, ready: isComplete(audit),
+      message: orderMessage(state, request.locale, text), doneMessage: orderMessage('done', request.locale, text),
+    };
+  });
+  return { orders, tracking: rows !== null };
+}
+export type OrderCardData = Awaited<ReturnType<typeof listOrders>>['orders'][number];
+
+/** Prévient les téléphones de l'équipe. Le numéro du client reste dans l'administration, pas sur l'écran verrouillé. */
+export async function notifyLead(id: string) {
+  try {
+    const request = await db.auditRequest.findUnique({ where: { id }, select: { fullName: true, phone: true, source: true, comments: true } });
+    if (!request || (request.source === LISTING_AUDIT_SOURCE && !request.phone)) return;
+    const name = oneLine(request.fullName);
+    if (request.source !== LISTING_AUDIT_SOURCE) { await sendPush({ title: `Nouvelle demande : ${name}`, body: 'Formulaire du site. Touchez pour la lire.', url: `/admin/requests/${id}`, tag: `lead-${id}` }); return; }
+    const { audit } = splitComments(request.comments);
+    const place = [audit?.listing.areaName, audit?.listing.city].filter(Boolean).join(', ');
+    await sendPush({ title: `Nouveau client : ${name}`, body: `${[audit?.score === null || !audit ? '' : `Note ${audit.score}/100`, place].filter(Boolean).join(' · ')}${audit ? '. ' : ''}Écrivez-lui sur WhatsApp.`, url: `/admin/commandes#${id}`, tag: `lead-${id}` });
+  } catch (error) { console.error('Lead notification unavailable', error instanceof Error ? error.name : 'Error'); }
+}
+
+/** « J'ai fait le virement » : le client le dit, l'équipe vérifie dans sa banque. Rien n'est débloqué ici. */
+export async function declarePayment(id: string, key: string) {
+  if (id.length > 40 || !validKey(id, key)) return null;
+  const request = await db.auditRequest.findUnique({ where: { id }, select: { source: true, phone: true, fullName: true, activities: { select: { action: true } } } });
+  if (!request || request.source !== LISTING_AUDIT_SOURCE || !request.phone) return null;
+  if (isPaid(request.activities)) return { created: false };
+  // Deux appuis en même temps : la ligne est créée une seule fois et un seul appel prévient l'équipe.
+  await db.listingOrder.createMany({ data: [{ requestId: id }], skipDuplicates: true });
+  const updated = await db.listingOrder.updateMany({ where: { requestId: id, declaredAt: null }, data: { declaredAt: new Date(), refusedAt: null, archivedAt: null } });
+  return { created: updated.count === 1, name: oneLine(request.fullName) };
+}
+export const notifyPayment = (id: string, name: string) => sendPush({ title: `Virement à vérifier : ${name}`, body: `${orderNumber(id)} · ${LISTING_AUDIT_PRICE} MAD. Regardez votre banque, puis confirmez.`, url: `/admin/commandes#${id}`, tag: `payment-${id}` });
+
+/** Rappel du matin, une fois par jour au plus, seulement s'il reste quelque chose à faire. */
+export async function morningReminder(now = new Date()) {
+  const { orders } = await listOrders(now);
+  const count = (test: (order: (typeof orders)[number]) => boolean) => orders.filter(test).length;
+  const check = count(order => order.state === 'check'), late = count(order => order.state === 'todo' && (order.daysLeft ?? 9) <= 2), follow = count(order => order.state === 'followup');
+  const parts = [check && `${check} virement${check > 1 ? 's' : ''} à vérifier`, late && `${late} commande${late > 1 ? 's' : ''} à finir vite`, follow && `${follow} suivi${follow > 1 ? 's' : ''} à 30 jours`].filter(Boolean);
+  if (!parts.length || !await rateLimit('orders-morning-reminder', 1, 86400)) return 0;
+  return sendPush({ title: 'À faire aujourd’hui', body: `${parts.join(', ')}.`, url: '/admin/commandes', tag: 'morning' });
+}

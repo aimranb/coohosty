@@ -24,6 +24,7 @@ model User {
   createdAt DateTime @default(now())
   sessions Session[]
   activities ActivityLog[]
+  devices PushDevice[]
 }
 model Session {
   id String @id @default(cuid())
@@ -64,6 +65,7 @@ model AuditRequest {
   property Property?
   activities ActivityLog[]
   emails EmailOutbox[]
+  order ListingOrder?
   @@index([plan])
   @@index([status])
   @@index([createdAt])
@@ -131,4 +133,25 @@ model EmailOutbox {
   createdAt DateTime @default(now())
   @@unique([requestId, kind])
   @@index([sentAt, lockedUntil])
+}
+// Suivi d'une commande Coohosty Score. Table à part : si elle manque, les demandes continuent d'arriver.
+model ListingOrder {
+  requestId String @id
+  request AuditRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  declaredAt DateTime?
+  refusedAt DateTime?
+  followUpAskedAt DateTime?
+  archivedAt DateTime?
+}
+// Téléphones qui reçoivent les notifications de l'administration.
+model PushDevice {
+  id String @id @default(cuid())
+  endpoint String @unique
+  p256dh String
+  auth String
+  label String
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([userId])
 }
