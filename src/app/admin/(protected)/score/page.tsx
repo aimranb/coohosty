@@ -4,6 +4,9 @@ import { requireAdmin } from '@/server/auth';
 import { dailyAuditLimit } from '@/server/rate-limit';
 import { paymentDetails } from '@/server/payment';
 import { isComplete, isPaid, LISTING_AUDIT_SOURCE, requestOrigin, splitComments } from '@/lib/listing-audit';
+import { casablancaAreas } from '@/config/casablanca-areas';
+import { AirroiTest } from '@/components/admin/airroi-test';
+import { airroiConfigured } from '@/server/airroi';
 import { checkedListings, MIN_LISTINGS, scoreCheck } from '@/lib/score-check';
 
 const DAYS = 30;
@@ -46,6 +49,7 @@ export default async function ScorePage() {
     <section className="admin-panel"><h2>Derniers tests</h2><p style={{ fontSize: 14, marginBottom: 12 }}>Tous les visiteurs, même ceux qui n’ont pas laissé de numéro.</p>
       {recent.length ? <ul style={{ fontSize: 14, display: 'grid', gap: 10, listStyle: 'none', padding: 0 }}>{recent.slice(0, 30).map(request => { const { audit } = splitComments(request.comments); return <li key={request.id}>{request.createdAt.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Casablanca' })} · {audit?.score == null ? 'sans note' : `${audit.score}/100`} · {audit?.listing.title || 'Annonce non lue'}{[audit?.listing.areaName].filter(Boolean).map(name => ` · ${name}`)} · {request.phone ? 'numéro laissé' : 'sans numéro'} · <Link href={`/admin/requests/${request.id}`} style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>Voir le rapport</Link></li>; })}</ul> : <p className="empty-state">Aucun test pour le moment.</p>}
     </section>
+    <AirroiTest areas={casablancaAreas.map(({ id, name }) => ({ id, name }))} ready={airroiConfigured()}/>
     <section className="admin-panel"><h2>La note correspond-elle à la réalité ?</h2>
       {check.verdict === 'wait'
         ? <p style={{ fontSize: 14 }}>{listings.length} annonce{listings.length > 1 ? 's' : ''} sur {MIN_LISTINGS}. Testez des annonces dont vous connaissez les réservations et remplissez « Nuits réservées sur les 30 derniers jours ». À partir de {MIN_LISTINGS} annonces, cette page dit si la note suit la réalité.</p>
