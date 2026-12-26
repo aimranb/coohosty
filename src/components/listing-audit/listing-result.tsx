@@ -186,6 +186,13 @@ function QuickQuestions({ order, ask, onDone }: { order: Order; ask: readonly As
 
 export function OrderCard({ order, payment, whatsapp, link }: { order: Order | Omit<Order, 'key' | 'id'>; payment: PaymentDetails; whatsapp: string; link?: string }) {
   const t = useTranslations('listingAudit');
+  const [declared, setDeclared] = useState(false);
+  // WhatsApp s'ouvre dans tous les cas : l'enregistrement prévient l'équipe, il ne bloque jamais le client.
+  const declare = () => {
+    if (!payment || !('key' in order) || declared) return;
+    setDeclared(true);
+    fetch('/api/listing-audit/declare', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id, key: order.key }) }).catch(() => setDeclared(false));
+  };
   return <section id="audit-order" className={`${styles.card} ${styles.order}`}>
     <h2>{t('orderTitle')}</h2>
     <p className={styles.service}>{t('flow.service')}</p>
@@ -199,7 +206,8 @@ export function OrderCard({ order, payment, whatsapp, link }: { order: Order | O
       <div className={styles.orderLine}><span>{t('rib')}</span><strong><bdi>{payment.rib}</bdi></strong></div>
       <div className={styles.orderLine}><span>{t('transferReference')}</span><strong>{order.number}</strong></div>
     </> : <p className={styles.help} style={{ marginTop: 10 }}>{t('ribMissing')}</p>}
-    <div className={styles.buttons}>{payment && <CopyDetails text={t('copyText', { beneficiary: payment.beneficiary, rib: payment.rib, order: order.number, amount: order.amount })} label={t('copyRib')} done={t('copied')}/>}<a className="button" href={payment ? whatsapp : `${site.whatsapp}?text=${encodeURIComponent(t('askRibMessage', { amount: order.amount, order: order.number }))}`} target="_blank" rel="noopener noreferrer"><WhatsAppIcon width={16} height={16}/>{payment ? t('payWhatsapp') : t('askRib')}</a>{link && <a className="button button-outline" href={link}>{t('auditLink')}<ArrowRight size={15}/></a>}</div>
+    <div className={styles.buttons}>{payment && <CopyDetails text={t('copyText', { beneficiary: payment.beneficiary, rib: payment.rib, order: order.number, amount: order.amount })} label={t('copyRib')} done={t('copied')}/>}<a className="button" href={payment ? whatsapp : `${site.whatsapp}?text=${encodeURIComponent(t('askRibMessage', { amount: order.amount, order: order.number }))}`} target="_blank" rel="noopener noreferrer" onClick={declare}><WhatsAppIcon width={16} height={16}/>{payment ? t('payWhatsapp') : t('askRib')}</a>{link && <a className="button button-outline" href={link}>{t('auditLink')}<ArrowRight size={15}/></a>}</div>
+    {declared && <p className={styles.declared} role="status"><Check size={17} aria-hidden="true"/>{t('declared')}</p>}
     {link && <p className={styles.hint} style={{ marginTop: 12 }}>{t('auditLinkText')}</p>}
   </section>;
 }

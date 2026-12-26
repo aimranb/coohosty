@@ -16,9 +16,10 @@ export async function requireAdmin() {
   if (!user) redirect('/admin/login');
   return user;
 }
-export async function createSession(userId: string) {
+/** 8 heures par défaut ; 30 jours si l'administrateur garde son téléphone connecté. */
+export async function createSession(userId: string, remember = false) {
   const token = randomBytes(32).toString('hex');
-  const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + (remember ? 30 * 24 : 8) * 60 * 60 * 1000);
   await db.session.create({ data: { tokenHash: privateDigest(token), userId, expiresAt } });
   (await cookies()).set(sessionCookie, token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/', expires: expiresAt });
 }

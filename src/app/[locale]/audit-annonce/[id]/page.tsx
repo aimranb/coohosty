@@ -75,6 +75,6 @@ export default async function ListingAuditResult({ params, searchParams }: { par
   const whatsapp = `${site.whatsapp}?text=${encodeURIComponent(t('whatsappMessage', { amount: LISTING_AUDIT_PRICE, order: number }))}`;
   return <main id="main-content" className={styles.page}>
     <section className={styles.card}><h1 style={{ fontSize: 28 }}>{paid ? t('manualTitle') : t('waitingTitle')}</h1><p className={styles.help} style={{ marginBottom: 0 }}>{paid ? t('preparingText') : isComplete(audit) ? t('waitingText') : t('waitingManual')}</p></section>
-    {!paid && <NextIntlClientProvider locale={locale} messages={{ listingAudit: messages.listingAudit }}><OrderCard order={{ number, amount: LISTING_AUDIT_PRICE }} payment={paymentDetails()} whatsapp={whatsapp}/></NextIntlClientProvider>}
+    {!paid && <NextIntlClientProvider locale={locale} messages={{ listingAudit: messages.listingAudit }}><OrderCard order={{ number, amount: LISTING_AUDIT_PRICE, ...(typeof k === 'string' ? { id, key: k } : {}) }} payment={paymentDetails()} whatsapp={whatsapp}/></NextIntlClientProvider>}
   </main>;
 }

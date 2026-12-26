@@ -6,6 +6,7 @@ import { dailyAuditLimit, rateLimit } from '@/server/rate-limit';
 import { readJson, requestIp, sameOrigin } from '@/server/security';
 import { verifyTurnstile } from '@/server/turnstile';
 import { deliverEmails } from '@/server/emails';
+import { notifyLead } from '@/server/orders';
 import { SubmissionConflict } from '@/server/audit-service';
 import { eligibleAudit, saveFollowUp, accessKey, saveAudit, storeListingAudit } from '@/server/listing-audit-service';
 import { aiEnabled } from '@/server/listing-audit-ai';
@@ -77,7 +78,7 @@ export async function POST(request: Request) {
     const unlocked = Boolean(saved.phone);
     const previous = splitComments(saved.comments).audit;
     if (previous && !previous.provisional) return NextResponse.json({ ok: true, order, unlocked, preview: auditPreview(previous, unlocked) }, { status: 200 });
-    if (created && unlocked) { try { await deliverEmails(saved.id); } catch { console.error('Listing audit notification remains in the email outbox'); } }
+    if (created && unlocked) { await notifyLead(saved.id); try { await deliverEmails(saved.id); } catch { console.error('Listing audit notification remains in the email outbox'); } }
     if (!aiEnabled()) return NextResponse.json({ ok: true, order, unlocked, preview: await savedProvisional(saved.id, data, snapshot, unlocked), manual: true }, { status: 201 });
     return await withProgress(request, async notify => {
       try {

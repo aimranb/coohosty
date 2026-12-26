@@ -1,0 +1,17 @@
+{
+  "id": "/admin/commandes",
+  "name": "COOHOSTY Commandes",
+  "short_name": "COOHOSTY",
+  "description": "Clients, virements et commandes de COOHOSTY.",
+  "lang": "fr",
+  "start_url": "/admin/commandes",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#faf7f2",
+  "icons": [
+    { "src": "/app-admin/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/app-admin/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/app-admin/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

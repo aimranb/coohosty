@@ -128,6 +128,7 @@
     "notice": "En envoyant, vous acceptez que COOHOSTY utilise ces informations pour préparer votre estimation et vous contacter."
   },
   "admin": {
+    "remember": "Garder cet appareil connecté 30 jours",
     "title": "Vue d’ensemble",
     "subtitle": "Les demandes réelles. Une vue claire.",
     "requests": "Demandes",
@@ -976,6 +977,7 @@
     "transferReference": "Motif du virement",
     "marketReference": "{name} · {count} annonces, {sample, select, sector {appartements d’une chambre relevés en décembre 2026, prix moyen week-end et semaine} other {surtout studios et une chambre}}. Repère selon la taille de {low} à {high} MAD par nuit, frais inclus, pour deux nuits en janvier 2027.",
     "ribMissing": "Écrivez-nous sur WhatsApp : nous vous envoyons le RIB tout de suite.",
+    "declared": "Merci. Nous vérifions votre virement et nous vous répondons sur WhatsApp.",
     "payWhatsapp": "J’ai fait le virement",
     "whatsappMessage": "Bonjour COOHOSTY, j’ai fait le virement de {amount} MAD pour la commande {order}. Voici la preuve.",
     "auditLink": "Ma page d’audit",

@@ -241,3 +241,6 @@
 .order .help { font-size: 13px; }
 .alert a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; text-decoration: underline; }
 @media (max-width: 560px) { .gate { padding: 18px; } .found img { width: 88px; height: 68px; } .quick fieldset label { flex: 1 1 auto; } .quick fieldset label span { width: 100%; min-width: 0; padding-inline: 8px; font-size: 14px; } }
+
+.declared { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 1.5; background: #e9f4ed; color: #17603a; border-radius: 10px; padding: 12px 14px; margin-top: 14px; }
+.declared svg { flex: none; margin-top: 2px; }
