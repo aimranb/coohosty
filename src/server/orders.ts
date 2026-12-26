@@ -75,3 +75,29 @@ export async function morningReminder(now = new Date()) {
   if (!parts.length || !await rateLimit('orders-morning-reminder', 1, 86400)) return 0;
   return sendPush({ title: 'À faire aujourd’hui', body: `${parts.join(', ')}.`, url: '/admin/commandes', tag: 'morning' });
 }
+
+/** Tout ce qui peut être supprimé : les notes sans numéro aussi, qui n'apparaissent pas dans les commandes. */
+export async function listRemovable() {
+  const requests = await db.auditRequest.findMany({
+    where: { source: LISTING_AUDIT_SOURCE }, orderBy: { createdAt: 'desc' }, take: 300,
+    select: { id: true, fullName: true, phone: true, createdAt: true, comments: true, activities: { select: { action: true } }, order: { select: { archivedAt: true, declaredAt: true } } },
+  });
+  return requests.map(({ comments, ...request }) => ({
+    id: request.id, number: orderNumber(request.id), name: request.phone ? request.fullName : '', createdAt: request.createdAt,
+    title: splitComments(comments).audit?.listing.title ?? '', locked: isLocked(request),
+  }));
+}
+export type RemovableOrder = Awaited<ReturnType<typeof listRemovable>>[number];
+/** Une commande payée, ou un virement à vérifier, doit d'abord être classée : on ne l'efface pas par erreur. */
+const isLocked = (request: { activities: { action: string }[]; order: { archivedAt: Date | null; declaredAt: Date | null } | null }) =>
+  !request.order?.archivedAt && (isPaid(request.activities) || Boolean(request.order?.declaredAt));
+
+/** Suppression définitive : la demande, son rapport, son historique et son suivi. */
+export async function deleteOrders(ids: string[]) {
+  return db.$transaction(async tx => {
+    const found = await tx.auditRequest.findMany({ where: { id: { in: ids }, source: LISTING_AUDIT_SOURCE }, select: { id: true, activities: { select: { action: true } }, order: { select: { archivedAt: true, declaredAt: true } } } });
+    const free = found.filter(request => !isLocked(request)).map(request => request.id);
+    const { count } = await tx.auditRequest.deleteMany({ where: { id: { in: free }, source: LISTING_AUDIT_SOURCE } });
+    return { deleted: count, kept: found.length - free.length };
+  });
+}

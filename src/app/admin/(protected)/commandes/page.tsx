@@ -3,12 +3,13 @@ import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { OrderActions } from '@/components/admin/order-actions';
 import { PhoneSetup } from '@/components/admin/phone-setup';
+import { DeleteOrders } from '@/components/admin/delete-orders';
 import { LiveOrders } from '@/components/admin/live-orders';
 import styles from '@/components/admin/orders.module.css';
 import { db } from '@/lib/db';
 import { since, type OrderState } from '@/lib/orders';
 import { requireAdmin } from '@/server/auth';
-import { listOrders, type OrderCardData } from '@/server/orders';
+import { listOrders, listRemovable, type OrderCardData } from '@/server/orders';
 import { pushKeys } from '@/server/push';
 
 export const metadata: Metadata = { title: 'Commandes · COOHOSTY' };
@@ -47,6 +48,7 @@ async function devices(userId: string) {
 export default async function OrdersPage() {
   const user = await requireAdmin();
   const [{ orders, tracking }, phones] = await Promise.all([listOrders(), devices(user.id)]);
+  const removable = tracking ? await listRemovable() : [];
   const todo = orders.filter(order => ['check', 'new', 'todo', 'followup'].includes(order.state)).length;
   return <div className={styles.page}>
     <LiveOrders/>
@@ -63,5 +65,6 @@ export default async function OrdersPage() {
       if (closed) return <details key={state} className={styles.section}><summary>{title}<span>{rows.length}</span></summary>{list}</details>;
       return <section key={state} className={styles.section} aria-labelledby={`orders-${state}`}><h2 id={`orders-${state}`}>{title}<span>{rows.length}</span></h2><p className={styles.help}>{help}</p>{list}</section>;
     })}
+    {removable.length > 0 && <DeleteOrders rows={removable.map(({ createdAt, ...row }) => ({ ...row, date: createdAt.toLocaleDateString('fr-FR', { timeZone: 'Africa/Casablanca' }) }))}/>}
   </div>;
 }

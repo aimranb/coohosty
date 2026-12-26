@@ -7,6 +7,7 @@ import { levelPoints } from '@/lib/audit-tools';
 import { comparisonText, marketConfidence } from '@/lib/listing-market';
 import { currentRevenue, fixStage, launchPrice, needsLaunchPrice, priceSteps, projectedScore, REVIEW_LIMIT, startPricing, totalMadGain, type ListingAudit } from '@/lib/listing-audit';
 import { demandSignal } from '@/lib/listing-signals';
+import { numberLocale } from '@/lib/number-locale';
 import { priceLabsSettings } from '@/lib/pricelabs';
 import { CopyButton } from './copy-button';
 import { DoneCheck, Tabs } from './report-controls';
@@ -14,9 +15,7 @@ import styles from './report.module.css';
 
 // Rapport complet de l'audit d'annonce, dans la langue du propriétaire, aux couleurs de COOHOSTY.
 // Le même composant sert à la page du propriétaire, au PDF et à l'admin. Il relit aussi les anciens audits enregistrés.
-const number = (value: number) => Math.round(value).toLocaleString('fr-FR');
 const hundred = (value: number) => Math.round(value / 100) * 100;
-const pts = (value: number) => value.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 const RING = 2 * Math.PI * 96;
 const stages = ['today', 'week', 'month', 'steps'] as const;
 
@@ -30,7 +29,7 @@ function Highlighted({ text }: { text: string }) {
 function Heading({ label, title, children }: { label: string; title: string; children?: ReactNode }) {
   return <div className={styles.head}><div><small>{label}</small><h3>{title}</h3></div>{children}</div>;
 }
-function Bars({ rows }: { rows: { label: string; hint?: string; value: number; main?: boolean }[] }) {
+function Bars({ rows, number }: { number: (value: number) => string; rows: { label: string; hint?: string; value: number; main?: boolean }[] }) {
   const max = Math.max(...rows.map(row => row.value), 1);
   return <ul className={styles.bars}>{rows.map(row => <li key={row.label} data-main={row.main || undefined}>
     <span className={styles.barLabel}><strong>{row.label}</strong>{row.hint && <small>{row.hint}</small>}</span>
@@ -46,6 +45,8 @@ function Prices({ c, money, values }: { c: ReportCopy; money: (value: number) =>
 export function ListingAuditReport({ audit, order, actions, locale = 'fr' }: { audit: ListingAudit; order: string; actions?: ReactNode; locale?: Locale }) {
   const { listing, market, ai } = audit;
   const c = reportCopy(locale), tr = auditTranslator(audit, locale);
+  const number = (value: number) => Math.round(value).toLocaleString(numberLocale(locale));
+  const pts = (value: number) => value.toLocaleString(numberLocale(locale), { maximumFractionDigits: 1 });
   const money = (value: number) => c.money(number(value));
   const label = (id: string, fallback: string) => c.criteria[id] ?? fallback;
   const key = `a${Date.parse(audit.createdAt) || 0}`;
@@ -194,7 +195,7 @@ export function ListingAuditReport({ audit, order, actions, locale = 'fr' }: { a
 
     {revenue.length > 0 && <section className={styles.wrap} id={`${key}-revenus`}>
       <Heading label={c.incomeLabel} title={c.incomeTitle}><span className={styles.unit}>{c.perMonth}</span></Heading>
-      <Bars rows={revenue}/>
+      <Bars rows={revenue} number={number}/>
       {gap !== null && <p className={styles.demand}>{gap > 0 ? <><strong>{c.gap(money(hundred(gap)))}</strong> {c.gapText}</> : <><strong>{c.above}</strong> {c.aboveText}</>}</p>}
       {year && <><h4 className={styles.sub}>{c.monthly}</h4>
         <ol className={styles.year}>

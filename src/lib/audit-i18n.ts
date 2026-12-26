@@ -20,5 +20,7 @@ export function auditTranslator(audit: Pick<ListingAudit, 'i18n'>, locale: strin
   const texts = locale !== 'fr' && audit.i18n?.locale === locale ? audit.i18n.texts : {};
   // En arabe, un titre en lettres latines est isolé : sinon « 2 chambres | Parking » s'affiche dans le désordre.
   const isolate = (text: string) => locale === 'ar' ? text.replace(/«\s*([^»]*[A-Za-z][^»]*?)\s*»/g, '«\u2066$1\u2069»') : text;
-  return (text: string) => Object.hasOwn(texts, text.trim()) ? isolate(texts[text.trim()]) : text;
+  // La consigne « [à confirmer] » reste parfois en français dans la traduction.
+  const confirm = (text: string) => locale === 'fr' ? text : text.replace(/\[(?:à|a) confirmer\]/gi, locale === 'ar' ? '[للتأكيد]' : '[to confirm]');
+  return (text: string) => Object.hasOwn(texts, text.trim()) ? isolate(confirm(texts[text.trim()])) : text;
 }

@@ -6,6 +6,7 @@ import { trackAdEvent } from '@/components/analytics/meta-pixel';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { site, type Locale } from '@/config/site';
 import { contactSchema, REVIEW_LIMIT, type AuditPreview } from '@/lib/listing-audit';
+import { numberLocale } from '@/lib/number-locale';
 import { Offer } from './audit-landing';
 import ui from './audit-landing.module.css';
 import styles from './listing-audit.module.css';
@@ -13,8 +14,6 @@ import styles from './listing-audit.module.css';
 export type PaymentDetails = { beneficiary: string; bank: string; rib: string } | null;
 export type Order = { id: string; key: string; number: string; amount: number };
 export type Result = { order: Order; preview: AuditPreview | null; manual?: boolean; unlocked?: boolean };
-
-const number = (value: number) => value.toLocaleString('fr-FR');
 
 async function send(path: string, body: object): Promise<{ status: number; body: { preview?: AuditPreview | null; fields?: Record<string, string> } }> {
   const response = await fetch(`/api/listing-audit/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -25,6 +24,7 @@ async function send(path: string, body: object): Promise<{ status: number; body:
 export function AuditOrder({ locale, result, payment }: { locale: Locale; result: Result; payment: PaymentDetails }) {
   const t = useTranslations('listingAudit');
   const { order } = result;
+  const number = (value: number) => value.toLocaleString(numberLocale(locale), { maximumFractionDigits: 1 });
   const [preview, setPreview] = useState(result.preview);
   const [unlocked, setUnlocked] = useState(result.unlocked !== false);
   const link = `/${locale}/audit-annonce/${order.id}?k=${order.key}`;
@@ -58,7 +58,7 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
     {preview && preview.ask.length > 0 && <QuickQuestions order={order} ask={preview.ask} onDone={setPreview}/>}
     {preview && <section className={styles.card}>
       {preview.fixIds.length > 1 && <div className={styles.lockedList} style={{ marginTop: 0 }}><strong>{t('lockedTitle')}</strong>
-        <ul>{preview.fixIds.slice(1).map((id, index) => <li key={id}><Lock size={15} aria-hidden="true"/><span>{t(`criteria.${id}`)}</span><b dir="ltr">+{preview.fixGains[index + 1].toLocaleString('fr-FR', { maximumFractionDigits: 1 })} pts</b></li>)}</ul>
+        <ul>{preview.fixIds.slice(1).map((id, index) => <li key={id}><Lock size={15} aria-hidden="true"/><span>{t(`criteria.${id}`)}</span><b><bdi>+{number(preview.fixGains[index + 1])}</bdi> {t('flow.points')}</b></li>)}</ul>
         <p className={styles.hint}>{t('includes')}</p>
         {unlocked && <a className={ui.primary} href="#audit-order">{t('orderTitle')} · {t('amountValue', { amount: order.amount })}<ArrowRight size={18}/></a>}
       </div>}

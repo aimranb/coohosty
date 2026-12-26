@@ -950,7 +950,8 @@
       "verification": "La vérification anti-robot a échoué. Rechargez la page et réessayez.",
       "unavailable": "Le service est momentanément indisponible. Réessayez ou écrivez-nous sur WhatsApp.",
       "form": "Vérifiez les champs signalés.",
-      "readFailed": "Nous n’avons pas pu lire votre annonce à partir du lien. Ajoutez au moins 1 capture d’écran (la première photo et le titre), puis renvoyez."
+      "readFailed": "Nous n’avons pas pu lire votre annonce à partir du lien. Ajoutez au moins 1 capture d’écran (la première photo et le titre), puis renvoyez.",
+      "notListing": "Ce lien ouvre une page Airbnb, pas votre annonce. Ouvrez votre annonce, touchez « Partager », puis « Copier le lien »."
     },
     "previewTitle": "Votre Coohosty Score",
     "outOf": "/ 100",
@@ -1053,6 +1054,7 @@
       "found": "C’est bien votre annonce ?",
       "photosCount": "{count, plural, one {# photo} other {# photos}}",
       "startNote": "Gratuit. Votre note s’affiche tout de suite, sans donner votre numéro. En lançant l’analyse, vous acceptez que COOHOSTY lise cette annonce.",
+      "points": "pts",
       "daily": "Toutes les notes gratuites du jour sont parties. Revenez demain, ou envoyez-nous votre lien :",
       "dailyLink": "Envoyer mon annonce sur WhatsApp",
       "dailyMessage": "Bonjour COOHOSTY, je voudrais ma note Coohosty Score. Voici mon annonce : {link}",

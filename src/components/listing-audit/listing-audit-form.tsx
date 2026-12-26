@@ -5,12 +5,13 @@ import { ArrowLeft, ArrowRight, Link2, ImagePlus, LoaderCircle, Star, X } from '
 import { trackAdEvent } from '@/components/analytics/meta-pixel';
 import { Turnstile } from '@/components/forms/turnstile';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
+import { numberLocale } from '@/lib/number-locale';
 import { site, type Locale } from '@/config/site';
 import { savedOrigin } from '@/lib/ad-origin';
 import { estimatorCities } from '@/lib/estimator';
 import { areaFromName, searchAreas } from '@/config/casablanca-areas';
 import { studyZoneFor } from '@/config/casablanca-study';
-import { cleanListingUrl, followUpSchema, listingAuditSchema, listingTypes, readableLink, MAX_IMAGES, MAX_IMAGE_CHARS } from '@/lib/listing-audit';
+import { cleanListingUrl, followUpSchema, listingAuditSchema, listingTypes, notListing, readableLink, MAX_IMAGES, MAX_IMAGE_CHARS } from '@/lib/listing-audit';
 import { auditResponse, progressFormat, type AuditStage } from '@/lib/listing-progress';
 import { AuditProgress, LandingDetails, LandingHero } from './audit-landing';
 import { AuditOrder, type PaymentDetails, type Result } from './listing-result';
@@ -111,7 +112,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
     setErrors(fields);
     setError(t('errors.form'));
   }
-  const message = (code: string) => (['required', 'url', 'phone', 'email', 'consent', 'images', 'tooLong', 'readFailed'].includes(code) ? t(`errors.${code}`) : t('errors.invalid'));
+  const message = (code: string) => (['required', 'url', 'phone', 'email', 'consent', 'images', 'tooLong', 'readFailed', 'notListing'].includes(code) ? t(`errors.${code}`) : t('errors.invalid'));
   const fieldError = (name: string) => errors[name] ? <p className={styles.error} id={`${name}-error`}>{message(errors[name])}</p> : null;
   const aria = (name: string) => ({ 'aria-invalid': Boolean(errors[name]), 'aria-describedby': errors[name] ? `${name}-error` : undefined });
 
@@ -158,6 +159,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
     if (step === 1) {
       const url = listingAuditSchema.shape.listingUrl.safeParse(values.listingUrl);
       if (!url.success) { focusErrors.current = true; setErrors({ listingUrl: 'url' }); return; }
+      if (notListing(url.data)) { focusErrors.current = true; setErrors({ listingUrl: 'notListing' }); return; }
       await readLink(url.data);
       return;
     }
@@ -248,7 +250,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
     {found && <div className={styles.found}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Photo du serveur d'Airbnb, non copiée sur le site. */}
       {found.cover && <img src={found.cover} alt="" referrerPolicy="no-referrer"/>}
-      <div><strong dir="auto">{found.title}</strong><p>{t('flow.photosCount', { count: found.photos })}{found.rating ? <> · <Star size={13} aria-hidden="true"/> <bdi>{found.rating.toLocaleString('fr-FR')}</bdi> ({found.reviews ?? 0})</> : null}</p></div>
+      <div><strong dir="auto">{found.title}</strong><p>{t('flow.photosCount', { count: found.photos })}{found.rating ? <> · <Star size={13} aria-hidden="true"/> <bdi>{found.rating.toLocaleString(numberLocale(locale))}</bdi> ({found.reviews ?? 0})</> : null}</p></div>
     </div>}
     {followUp && <div className={styles.card}><label htmlFor="la-url">{t('fields.listingUrl')}</label>
       <input id="la-url" type="url" value={values.listingUrl} readOnly/></div>}
@@ -278,7 +280,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
       </fieldset>
       {/* L'annonce a été lue : ville, type et taille sont déjà remplis et restent modifiables. */}
       {found && <details className={styles.more} open={Boolean(errors.cityOther) || values.city !== 'Casablanca' || undefined}>
-        <summary>{values.city === 'other' ? t('fields.otherCity') : values.city} · {t(`types.${values.type}`)} · {t('flow.rooms', { count: Number(values.bedrooms) })} <u>{t('flow.edit')}</u></summary>
+        <summary>{values.city === 'other' ? t('fields.otherCity') : values.city} · {t(`types.${values.type}`)}{values.type === 'studio' && values.bedrooms === '0' ? '' : ` · ${t('flow.rooms', { count: Number(values.bedrooms) })}`} <u>{t('flow.edit')}</u></summary>
         <div className={styles.grid} style={{ marginTop: 14 }}>{cityField}{sizeFields}</div>
       </details>}
       <div className={styles.grid} style={{ marginTop: 16 }}>
