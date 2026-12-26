@@ -9,6 +9,7 @@ import { auditTranslator } from './audit-i18n';
 import { titleSignal } from './listing-signals';
 import { comparableRange, marketConfidence, listingScenarios, type Comparison } from './listing-market';
 import { casablancaMarket } from '@/config/casablanca-market';
+import { casablancaStudy } from '@/config/casablanca-study';
 import { casablancaAreas, areaSources, areaAdrMad, areaFromName } from '@/config/casablanca-areas';
 
 export const LISTING_AUDIT_SOURCE = 'listing-audit';
@@ -168,7 +169,7 @@ export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther'
   const source = area ? areaSources[area.source] : null;
   const comparison = city === 'Casablanca' ? comparableRange(input) : null;
   const base = city === 'Casablanca' ? comparison?.base : cityBaselines[city].adr;
-  const projection = base ? listingScenarios(city, base, comparison, area?.occupancy) : null;
+  const projection = base ? listingScenarios(city, base, comparison, area?.occupancy, area?.source === 'airroi' ? area.annualRevenue : undefined) : null;
   return {
     city, marketCity: city, comparison, rates: projection?.rates, areaName: area?.name ?? writtenArea,
     // Toujours en dirhams : un prix en dollars recopié tel quel finissait dans le rapport (« 63 USD »).
@@ -306,18 +307,22 @@ function scoreCriteria(criteria: { id: string; level: string; fix: string; measu
 }
 
 /** Prix comparé à la fourchette du secteur. Null sans prix, ou hors de l'étude de Casablanca. */
+/** Au-delà de 40 % d'écart avec la fourchette du quartier, le prix est « à corriger ». */
+const PRICE_GAP = 0.4;
 export function priceGrade(input: { city: string; bedrooms: number; nightlyPrice: number | null; reviews: number | null }, c: Comparison | null | undefined) {
   const price = input.nightlyPrice;
   if (price === null || !c || input.city !== 'Casablanca') return null;
-  const inside = price >= c.low && price <= c.high;
+  // Écart en pourcentage avec le bord de la fourchette : le même prix ne doit pas être mieux noté dans un quartier où il est
+  // encore plus loin du marché. Avant, l'écart se comparait à la largeur de la fourchette, différente dans chaque quartier.
+  const gap = price < c.low ? 1 - price / c.low : price > c.high ? price / c.high - 1 : 0;
+  const measured = Math.max(0, 0.9 - 1.5 * gap);
   // Repère indicatif (taille ajustée ou secteur hors étude) : jamais « ko », un écart reste « à vérifier ».
-  if (!c.local || input.bedrooms > 1) return { level: (inside ? 'ok' : 'mid') as Level, observation: `${price} MAD indiqués. Repère indicatif de ${c.low} à ${c.high} MAD (${c.name}, ajusté selon la taille), frais inclus. Vérifiez les dates et les frais.` };
-  // Une largeur interquartile au-delà de la fourchette indique un grand écart.
-  const distance = Math.max(c.low - price, price - c.high);
+  const indicative = !c.local || input.bedrooms > 1;
+  const level: Level = gap === 0 ? 'ok' : gap > PRICE_GAP && !indicative ? 'ko' : 'mid';
+  if (indicative) return { level, measured, observation: `${price} MAD indiqués. Repère indicatif de ${c.low} à ${c.high} MAD (${c.name}, ajusté selon la taille)${c.period.includes('AirROI') ? '' : ', frais inclus'}. Vérifiez les dates et les frais.` };
   // Une annonce neuve un peu sous la fourchette a déjà un bon prix de lancement : ce n'est pas un défaut.
   if (needsLaunchPrice(input.reviews) && price < c.low && price >= c.base * 0.75) return { level: 'ok' as Level, observation: `${price} MAD, un peu sous la fourchette de ${c.low} à ${c.high} MAD à ${c.name} : bon prix de lancement jusqu’aux 5 premiers avis.` };
-  return { level: (inside ? 'ok' : distance > c.high - c.low ? 'ko' : 'mid') as Level, measured: 0.9 - 0.6 * distance / (c.high - c.low),
-    observation: `${price} MAD indiqués. Fourchette de ${c.low} à ${c.high} MAD à ${c.name}, frais inclus. Vérifiez les dates et les frais.` };
+  return { level, measured, observation: `${price} MAD indiqués. Fourchette de ${c.low} à ${c.high} MAD à ${c.name}, frais inclus. Vérifiez les dates et les frais.` };
 }
 export function priceFixText(price: number, limit: Comparison) {
   return price > limit.high
@@ -449,6 +454,8 @@ export function fitTitle(text: string, max = 50) {
  * Aperçu montré avant le paiement : la note et les points à corriger, sans le contenu des corrections.
  * La première correction n'est donnée qu'une fois le numéro WhatsApp laissé (unlocked).
  */
+/** Base du scénario prudent : annonce ouverte une partie de l'année, ou revenu moyen publié du secteur. Null pour les audits d'avant le 26 décembre 2026. */
+export const prudentBasis = (scenarios: { method: string } | null) => scenarios?.method.includes('mois sur 12') ? 'open' as const : scenarios?.method.includes('revenu moyen publié') ? 'published' as const : null;
 export function auditPreview(audit: ListingAudit, unlocked = true) {
   const tr = auditTranslator(audit, audit.i18n?.locale ?? 'fr');
   const cover = audit.criteria.find(item => item.id === 'cover');
@@ -457,7 +464,8 @@ export function auditPreview(audit: ListingAudit, unlocked = true) {
   return {
     // La photo du propriétaire avec ce qu'il faut y corriger, puis son annonce face à celles de son quartier.
     cover: audit.facts?.cover && cover && cover.level !== 'unknown' ? { url: audit.facts.cover, level: cover.level, observation: tr(cover.observation) } : null,
-    versus: audit.facts && zone ? { name: zone.name, wholeCity: zone.name === audit.listing.city, count: zone.count, photos: [audit.facts.photos, zone.photos] as const, amenities: [audit.facts.amenities, zone.amenities] as const } : null,
+    // Hors de notre relevé, les médianes de photos et d'équipements restent celles de toute la ville.
+    versus: audit.facts && zone ? { name: zone.local ? zone.name : audit.listing.city, wholeCity: !zone.local, count: zone.local ? zone.count : casablancaStudy.listings, photos: [audit.facts.photos, zone.photos] as const, amenities: [audit.facts.amenities, zone.amenities] as const } : null,
     ask: [
       ...quickCriteria.filter(id => audit.criteria.some(item => item.id === id && item.level === 'unknown') && (id !== 'price' || (zone && audit.settings?.city === 'Casablanca' && audit.listing.nightlyPrice === null))),
       // Sans les nuits réservées, le gain affiché reste celui d'un logement comparable, pas le sien.
@@ -466,8 +474,8 @@ export function auditPreview(audit: ListingAudit, unlocked = true) {
     income: current !== null && audit.market.scenarios ? { current, nights: audit.listing.bookedNights!, price: audit.listing.nightlyPrice!, reference: Math.round(audit.market.scenarios.mid / 100) * 100 } : null,
     coverage: { rated: audit.criteria.filter(c => c.level !== 'unknown').length, total: audit.criteria.length },
     confidence: marketConfidence(audit.market.comparison),
-    comparison: audit.market.comparison ? { name: audit.market.comparison.name, count: audit.market.comparison.count, low: audit.market.comparison.low, high: audit.market.comparison.high, sample: audit.market.comparison.local ? 'sector' : 'city' } : null,
-    rates: audit.market.rates, base: audit.market.pricing?.base, photosChecked: audit.photosChecked,
+    comparison: audit.market.comparison ? { name: audit.market.comparison.name, count: audit.market.comparison.count, low: audit.market.comparison.low, high: audit.market.comparison.high, sample: audit.market.comparison.local ? 'sector' : audit.market.comparison.published ? 'published' : 'city' } : null,
+    rates: audit.market.rates, prudent: prudentBasis(audit.market.scenarios), base: audit.market.pricing?.base, photosChecked: audit.photosChecked,
     cleaning: audit.criteria.some(item => item.urgent),
     provisional: audit.provisional === true, reviewLimit: audit.reviewLimit === true,
     score: audit.score, verdict: audit.verdict, fixesCount: audit.fixes.length,

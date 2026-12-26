@@ -8,17 +8,20 @@ type SizeFigures = { listings: number; annualRevenue: number; adr: number; occup
 
 export const casablancaMarket = {
   airroi: {
-    name: 'AirROI', period: 'nov. 2025 – oct. 2026', url: 'https://www.airroi.com/airbnb-data/morocco/casablanca-settat/casablanca',
+    name: 'AirROI', period: 'déc. 2025 – nov. 2026', url: 'https://www.airroi.com/airbnb-data/morocco/casablanca-settat/casablanca',
     // Moyennes par annonce active, en MAD.
-    city: { listings: 3446, annualRevenue: 63010, adr: 754, occupancy: 35 },
+    // Page relevée le 26 décembre 2026 (mise à jour du 30 novembre) : AirROI y regroupe désormais plusieurs arrondissements.
+    city: { listings: 4458, annualRevenue: 64245, adr: 736, occupancy: 35 },
     byBedrooms: {
-      0: { listings: 732, annualRevenue: 46800, adr: 636, occupancy: 34 },
-      1: { listings: 1555, annualRevenue: 56100, adr: 665, occupancy: 35 },
-      2: { listings: 777, annualRevenue: 79000, adr: 893, occupancy: 37 },
-      3: { listings: 227, annualRevenue: 127000, adr: 1402, occupancy: 36 },
-      4: { listings: 17, annualRevenue: 112000, adr: 1673, occupancy: 33 },
+      0: { listings: 888, annualRevenue: 48300, adr: 610, occupancy: 35 },
+      1: { listings: 2073, annualRevenue: 57100, adr: 651, occupancy: 35 },
+      2: { listings: 1004, annualRevenue: 83700, adr: 899, occupancy: 37 },
+      3: { listings: 270, annualRevenue: 121000, adr: 1340, occupancy: 36 },
+      4: { listings: 25, annualRevenue: 129000, adr: 1805, occupancy: 29 },
     } satisfies Record<0 | 1 | 2 | 3 | 4, SizeFigures>,
-    // Répartition des annonces de Casablanca (page relevée le 21 décembre 2026) : occupation médiane, meilleur quart, meilleurs 10 %.
+    // Prix par nuit de toutes les annonces (quart bas, médiane, quart haut), même page.
+    night: { low: 505, median: 625, high: 825 },
+    // Répartition des annonces de Casablanca (page relevée le 26 décembre 2026) : occupation médiane, meilleur quart, meilleurs 10 %.
     occupancySpread: { median: 34, topQuarter: 57, topTenth: 76 },
   },
   airbtics: {
@@ -27,6 +30,13 @@ export const casablancaMarket = {
     city: { listings: 4481, annualRevenue: 109901, adr: 627, occupancy: 47 },
   },
 } as const;
+
+/**
+ * Part de l'année où une annonce moyenne est ouverte à la réservation, déduite des chiffres AirROI :
+ * revenu moyen ÷ (prix moyen × occupation × 365). Sans elle, « prix × occupation × 30 nuits » dépasse le revenu moyen réel.
+ */
+export const OPEN_SHARE = 64245 / (736 * 0.353 * 365);
+export const OPEN_MONTHS = Math.round(OPEN_SHARE * 12);
 
 const SMALL_SAMPLE = 50;
 const mad = (value: number) => `${(Math.round(value / 10) * 10).toLocaleString('fr-FR')} MAD`;

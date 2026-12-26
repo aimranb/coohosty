@@ -5,8 +5,9 @@ import { auditTranslator } from '@/lib/audit-i18n';
 import { reportCopy, type ReportCopy } from '@/lib/report-copy';
 import { levelPoints } from '@/lib/audit-tools';
 import { comparisonText, marketConfidence } from '@/lib/listing-market';
-import { currentRevenue, fixStage, launchPrice, needsLaunchPrice, priceSteps, projectedScore, REVIEW_LIMIT, startPricing, totalMadGain, type ListingAudit } from '@/lib/listing-audit';
+import { currentRevenue, fixStage, launchPrice, prudentBasis, needsLaunchPrice, priceSteps, projectedScore, REVIEW_LIMIT, startPricing, totalMadGain, type ListingAudit } from '@/lib/listing-audit';
 import { demandSignal } from '@/lib/listing-signals';
+import { OPEN_MONTHS } from '@/config/casablanca-market';
 import { numberLocale } from '@/lib/number-locale';
 import { priceLabsSettings } from '@/lib/pricelabs';
 import { CopyButton } from './copy-button';
@@ -75,10 +76,11 @@ export function ListingAuditReport({ audit, order, actions, locale = 'fr' }: { a
   const groups = stages.map(id => ({ id, title: c.stages[id][0], hint: id === 'steps' ? c.stepsHint((steps?.length ?? 1) * 2) : c.stages[id][1], fixes: audit.fixes.filter(fix => fixStage(audit, fix.id) === id) })).filter(group => group.fixes.length);
   const reached = groups.map((_, index) => projectedScore(audit, groups.slice(0, index + 1).flatMap(group => group.fixes.map(fix => fix.id))));
 
+  const prudent = prudentBasis(market.scenarios);
   const revenue = market.scenarios ? [
     ...(current !== null ? [{ label: c.you, hint: c.youHint(listing.bookedNights!), value: current, main: true }] : []),
-    { label: c.low, hint: market.rates ? c.occupancy(pts(market.rates.low)) : undefined, value: market.scenarios.low },
-    { label: c.mid, hint: market.rates ? c.occupancy(pts(market.rates.typical)) : undefined, value: market.scenarios.mid },
+    { label: c.low, hint: market.rates ? prudent === 'published' ? c.areaAverage : prudent ? c.occupancyOpen(pts(market.rates.low), OPEN_MONTHS) : c.occupancy(pts(market.rates.low)) : undefined, value: market.scenarios.low },
+    { label: c.mid, hint: market.rates ? prudent ? c.occupancyFull(pts(market.rates.typical)) : c.occupancy(pts(market.rates.typical)) : undefined, value: market.scenarios.mid },
     ...(market.top ? [{ label: c.top, hint: market.top.occupancy ? c.occupancyTop(market.top.occupancy) : c.cityListings, value: market.top.revenue }]
       : market.scenarios.high > market.scenarios.mid ? [{ label: c.upper, value: market.scenarios.high }] : []),
   ] : [];
@@ -108,7 +110,7 @@ export function ListingAuditReport({ audit, order, actions, locale = 'fr' }: { a
       <dl className={styles.kpis}>
         {totalGain && totalGain.high > 0 && <div data-accent><dt>{c.potential}</dt><dd>{c.range(number(totalGain.low), number(totalGain.high))}</dd><dd>{current !== null ? c.potentialOwn : c.potentialMarket}</dd></div>}
         {current !== null ? <div><dt>{c.last30}</dt><dd>{money(current)}</dd><dd>{c.nights(listing.bookedNights!)}</dd></div>
-          : market.scenarios && <div><dt>{c.reference}</dt><dd>{money(hundred(market.scenarios.mid))}</dd><dd>{c.referenceHint}</dd></div>}
+          : market.scenarios && <div><dt>{c.reference}</dt><dd>{money(hundred(market.scenarios.mid))}</dd><dd>{prudent ? c.referenceOpen : c.referenceHint}</dd></div>}
         {market.pricing && <div><dt>{c.nightPrice}</dt><dd>{listing.nightlyPrice !== null && <>{number(listing.nightlyPrice)} <ArrowRight size={17} aria-label={c.then} className={styles.arrow}/> </>}{money(market.pricing.base)}</dd><dd>{listing.nightlyPrice !== null ? c.nowThen : c.marketRef}</dd></div>}
         <div><dt>{c.rated}</dt><dd>{c.ratedValue(rated.length, audit.criteria.length)}</dd><dd>{audit.photosChecked ? c.photosSeen(audit.photosChecked) : rated.length < audit.criteria.length ? c.provisional : c.complete}</dd></div>
       </dl>

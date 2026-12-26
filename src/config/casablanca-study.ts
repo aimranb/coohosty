@@ -74,13 +74,13 @@ const zoneAliases: Record<StudyZoneId, string[]> = {
   oasis: ['oasis', 'beausejour', 'beauséjour'],
   'casa-port': ['casa port', 'casaport', 'medina', 'médina', 'ancienne medina', 'ancienne médina'],
   palmier: ['palmier', 'ligue arabe', 'parc de la ligue arabe'],
-  centre: ['centre ville', 'centre-ville', 'sidi belyout', 'mohammed v', 'mers sultan'],
+  centre: ['centre ville', 'centre-ville', 'sidi belyout', 'mohammed v'],
 };
 const areaIdToZone: Record<string, StudyZoneId> = {
   // Le quartier Anfa n'est pas couvert par le relevé : le front de mer (Aïn Diab, 1 098 MAD) le surestimait nettement
   // (Airbtics : environ 650 MAD par nuit à Anfa). Il prend les repères de la ville, en « estimation indicative ».
   maarif: 'maarif', racine: 'racine', gauthier: 'gauthier', bourgogne: 'bourgogne', anfa: 'ain-diab',
-  'sidi-belyout': 'centre', 'mers-sultan': 'centre',
+  'sidi-belyout': 'centre',
 };
 const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-']/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -127,7 +127,7 @@ export function casablancaStudyBrief(input: { areaId: string; areaOther?: string
 }
 
 // Rapport de prix entre tailles, d'après AirROI (prix moyen par nuit des logements entiers de Casablanca).
-export const sizeRatio: Record<0 | 1 | 2 | 3 | 4, number> = { 0: 636 / 665, 1: 1, 2: 893 / 665, 3: 1402 / 665, 4: 1673 / 665 };
+export const sizeRatio: Record<0 | 1 | 2 | 3 | 4, number> = { 0: 610 / 651, 1: 1, 2: 899 / 651, 3: 1340 / 651, 4: 1805 / 651 };
 
 /**
  * Prix de base conseillé à Casablanca : prix médian affiché par les annonces du même secteur dans l'étude
