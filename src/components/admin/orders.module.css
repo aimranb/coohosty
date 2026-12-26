@@ -47,5 +47,18 @@
 .primary:focus-visible, .whatsapp:focus-visible, .quiet:focus-visible { outline: 3px solid #ffc994; outline-offset: 2px; }
 .primary:disabled, .quiet:disabled { opacity: .55; cursor: default; }
 .question { flex-basis: 100%; color: #171717; font-size: 15px; line-height: 1.5; background: #faf7f2; border-radius: 10px; padding: 12px 14px; margin: 0; }
+.danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 16px; border-radius: 12px; border: 0; background: #a3301f; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.danger:focus-visible { outline: 3px solid #f3b9af; outline-offset: 2px; }
+.danger:disabled { opacity: .55; cursor: default; }
+.result { flex-basis: 100%; font-size: 15px; color: #171717; margin: 0; }
+.pickAll { background: none; border: 0; padding: 10px 0 0; font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; color: #171717; cursor: pointer; }
+.section .removable { gap: 0; background: #fff; border: 1px solid #e5dbcf; border-radius: 16px; }
+.removable li + li { border-top: 1px solid #f0e9df; }
+.removable label { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; cursor: pointer; }
+.removable input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: #a3301f; }
+.removable strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.removable small { display: block; font-size: 13px; line-height: 1.5; color: #66615a; overflow-wrap: anywhere; }
+.removable [data-locked] label { cursor: default; }
+.removable [data-locked] strong { color: #66615a; }
 .failed { flex-basis: 100%; font-size: 14px; color: #962617; margin: 0; }
 @media (max-width: 480px) { .primary, .whatsapp { flex: 1 1 100%; } .quiet { flex: 1 1 auto; } }

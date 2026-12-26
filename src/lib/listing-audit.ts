@@ -49,13 +49,23 @@ export function shareLink(url: string) {
 export function readableLink(url: string) {
   return platformOf(url)?.id === 'airbnb' && (roomLink(url) || shareLink(url));
 }
+/** Lien Airbnb qui n'est pas une annonce (recherche, accueil, messages…) : on le dit tout de suite au propriétaire. */
+export const notListing = (url: string) => platformOf(url)?.id === 'airbnb' && !readableLink(url);
+/** Lien de l'espace hôte (modifier l'annonce, calendrier) : il contient le numéro de l'annonce publique. */
+const HOST_LINK = /^\/(?:hosting\/listings(?:\/editor)?|manage-your-space|manage-listing|multicalendar|preview)\/(\d{3,25})(?:\/|$)/;
+function publicLink(url: string) {
+  if (platformOf(url)?.id !== 'airbnb') return url;
+  const { origin, pathname } = new URL(url);
+  const id = pathname.match(HOST_LINK)?.[1];
+  return id ? `${origin}/rooms/${id}` : url;
+}
 /** Garde le lien dans ce que le propriétaire colle : l'application partage souvent une phrase avec le lien, parfois sans https. */
 export function cleanListingUrl(value: string) {
   const text = value.trim();
   const link = text.match(/https?:\/\/[^\s<>"']+/i)?.[0] ?? text.match(/(?:[a-z0-9-]+\.)*(?:airbnb\.[a-z]{2,3}(?:\.[a-z]{2})?|abnb\.me|booking\.com|vrbo\.com|abritel\.fr)\/[^\s<>"']+/i)?.[0];
   if (!link) return text;
   const trimmed = link.replace(/[).,;!»]+$/, '');
-  return /^https?:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  return publicLink(/^https?:/i.test(trimmed) ? trimmed : `https://${trimmed}`);
 }
 
 const text = (max: number) => z.string().trim().max(max, 'tooLong').refine(value => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value), 'invalid');

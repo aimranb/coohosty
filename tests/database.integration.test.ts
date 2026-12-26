@@ -4,7 +4,7 @@ import { db } from '@/lib/db';
 import { auditSchema } from '@/validations/audit';
 import { storeAudit } from '@/server/audit-service';
 import { accessKey } from '@/server/listing-audit-service';
-import { declarePayment, listOrders } from '@/server/orders';
+import { declarePayment, deleteOrders, listOrders } from '@/server/orders';
 import { validAudit } from './fixtures';
 // Opt in only with a dedicated disposable PostgreSQL database.
 describe.skipIf(process.env.RUN_DATABASE_TESTS !== '1')('PostgreSQL submission integration', () => {
@@ -30,5 +30,17 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== '1')('PostgreSQL submission i
       expect(await declarePayment(id, '0'.repeat(32))).toBeNull();
     } finally { await db.auditRequest.delete({ where: { id } }); }
     expect(await db.listingOrder.findUnique({ where: { requestId: id } })).toBeNull();
+  });
+  it('deletes a chosen order with everything attached and protects an unarchived one', async () => {
+    const make = () => db.auditRequest.create({ data: { submissionKey: randomUUID(), payloadHash: 'x', source: 'listing-audit', fullName: 'TEST', phone: '+212600000000', email: '', country: 'Morocco', plan: 'AUDIT', locale: 'fr', authorization: 'unknown', objective: 'listing-audit', availability: 'unspecified', consent: true } });
+    const [test, client] = await Promise.all([make(), make()]);
+    try {
+      await declarePayment(client.id, accessKey(client.id));
+      expect(await deleteOrders([test.id, client.id])).toEqual({ deleted: 1, kept: 1 });
+      expect(await db.auditRequest.findUnique({ where: { id: test.id } })).toBeNull();
+      await db.listingOrder.update({ where: { requestId: client.id }, data: { archivedAt: new Date() } });
+      expect(await deleteOrders([client.id])).toEqual({ deleted: 1, kept: 0 });
+      expect(await db.listingOrder.findUnique({ where: { requestId: client.id } })).toBeNull();
+    } finally { await db.auditRequest.deleteMany({ where: { id: { in: [test.id, client.id] } } }); }
   });
 });

@@ -950,7 +950,8 @@
       "verification": "The anti-bot check failed. Reload the page and try again.",
       "unavailable": "The service is temporarily unavailable. Try again or message us on WhatsApp.",
       "form": "Please check the highlighted fields.",
-      "readFailed": "We could not read your listing from the link. Add at least 1 screenshot (the first photo and the title), then send again."
+      "readFailed": "We could not read your listing from the link. Add at least 1 screenshot (the first photo and the title), then send again.",
+      "notListing": "This link opens an Airbnb page, not your listing. Open your listing, tap “Share”, then “Copy link”."
     },
     "previewTitle": "Your Coohosty Score",
     "outOf": "/ 100",
@@ -1053,6 +1054,7 @@
       "found": "Is this your listing?",
       "photosCount": "{count, plural, one {# photo} other {# photos}}",
       "startNote": "Free. Your score appears right away, without giving your number. By starting, you agree that COOHOSTY reads this listing.",
+      "points": "pts",
       "daily": "All of today’s free scores are gone. Come back tomorrow, or send us your link:",
       "dailyLink": "Send my listing on WhatsApp",
       "dailyMessage": "Hello COOHOSTY, I would like my Coohosty Score. Here is my listing: {link}",

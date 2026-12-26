@@ -13,7 +13,7 @@ import { aiEnabled } from '@/server/listing-audit-ai';
 import { translateAudit } from '@/server/listing-audit-i18n';
 import { evaluateListing, provisionalAudit } from '@/server/listing-evaluation';
 import { readListing, resolveRoomUrl, type ListingSnapshot } from '@/server/listing-reader';
-import { auditPreview, listingAuditSchema, orderNumber, readableLink, splitComments, LISTING_AUDIT_PRICE, type ListingAuditData } from '@/lib/listing-audit';
+import { auditPreview, listingAuditSchema, notListing, orderNumber, readableLink, splitComments, LISTING_AUDIT_PRICE, type ListingAuditData } from '@/lib/listing-audit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -48,6 +48,8 @@ export async function POST(request: Request) {
     const parsed = listingAuditSchema.safeParse(parent ? { ...(raw as object), ...originalProperty(parent.audit), fullName: parent.fullName, phone: parent.phone, consent: true } : raw);
     if (!parsed.success) return NextResponse.json({ error: 'validation', fields: Object.fromEntries(parsed.error.issues.map(issue => [String(issue.path[0]), issue.message])) }, { status: 422 });
     let data = parsed.data;
+    // Une page de recherche Airbnb n'est pas une annonce. Un ancien suivi garde son lien d'origine.
+    if (!parent && notListing(data.listingUrl)) return NextResponse.json({ error: 'validation', fields: { listingUrl: 'notListing' } }, { status: 422 });
     // Lien Airbnb : le site lit la page publique de l'annonce. Si la lecture échoue et qu'il manque le titre ou les
     // captures, on les demande au propriétaire (avant la vérification anti-robot, pour qu'il puisse renvoyer le formulaire).
     let snapshot: ListingSnapshot | null = null;

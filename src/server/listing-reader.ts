@@ -113,8 +113,9 @@ export function coverUrl(url: string | undefined) {
 /** Ce que le propriétaire n'a plus à saisir : chambres et type lus dans le résumé et le titre de l'annonce. */
 export function listingBasics(snapshot: Pick<ListingSnapshot, 'overview' | 'title'>) {
   const rooms = snapshot.overview.map(item => item.match(/(\d+)\s*(?:chambres?|bedrooms?)\b/i)?.[1]).find(Boolean);
-  const studio = !rooms && snapshot.overview.some(item => /studio/i.test(item));
   const text = snapshot.title.toLowerCase();
+  // Airbnb affiche « 1 chambre » pour beaucoup de studios : le titre de l'hôte décide.
+  const studio = !rooms ? /\bstudio\b|ستوديو|استوديو/.test(text) || snapshot.overview.some(item => /studio/i.test(item)) : Number(rooms) <= 1 && /\bstudio\b|ستوديو|استوديو/.test(text);
   const type = studio ? 'studio' as const : /\bvilla\b/.test(text) ? 'villa' as const : /\briad\b/.test(text) ? 'riad' as const : 'apartment' as const;
   return { type, bedrooms: studio ? 0 : rooms ? Math.min(6, Number(rooms)) : null };
 }

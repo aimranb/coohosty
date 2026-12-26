@@ -1,3 +1,4 @@
+import { numberLocale } from './number-locale';
 import type { Locale } from '@/config/site';
 import type { pricingPlan } from './audit-tools';
 import type { startPricing } from './listing-audit';
@@ -17,7 +18,7 @@ export function priceLabsSettings({ pricing, city, start, locale = 'fr' }: {
   pricing: ReturnType<typeof pricingPlan>; city: string; start: ReturnType<typeof startPricing>; locale?: Locale;
 }): PriceLabsSetting[] {
   const c = reportCopy(locale), t = c.pl;
-  const money = (value: number) => c.money(Math.round(value).toLocaleString('fr-FR'));
+  const money = (value: number) => c.money(Math.round(value).toLocaleString(numberLocale(locale)));
   const casablanca = city === 'Casablanca';
   const now = start ?? pricing;
   const rows: PriceLabsSetting[] = [

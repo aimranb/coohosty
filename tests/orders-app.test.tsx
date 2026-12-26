@@ -6,10 +6,10 @@ import type { ListingAudit } from '@/lib/listing-audit';
 import { daysLeft, orderMessage, orderState, since } from '@/lib/orders';
 
 const mocks = vi.hoisted(() => ({
-  request: vi.fn(), order: { upsert: vi.fn(), createMany: vi.fn(), updateMany: vi.fn(), findMany: vi.fn() }, device: { findMany: vi.fn(), deleteMany: vi.fn(), upsert: vi.fn() }, requests: vi.fn(), update: vi.fn(), activity: vi.fn(),
+  request: vi.fn(), order: { upsert: vi.fn(), createMany: vi.fn(), updateMany: vi.fn(), findMany: vi.fn() }, device: { findMany: vi.fn(), deleteMany: vi.fn(), upsert: vi.fn() }, requests: vi.fn(), deleteMany: vi.fn(), update: vi.fn(), activity: vi.fn(),
   send: vi.fn(), admin: vi.fn(), limit: vi.fn(), after: vi.fn(),
 }));
-vi.mock('@/lib/db', () => ({ db: { auditRequest: { findUnique: mocks.request, findMany: mocks.requests, update: mocks.update }, listingOrder: mocks.order, pushDevice: mocks.device, activityLog: { create: mocks.activity }, $transaction: async (steps: unknown[]) => Promise.all(steps) } }));
+vi.mock('@/lib/db', () => ({ db: { auditRequest: { findUnique: mocks.request, findMany: mocks.requests, deleteMany: mocks.deleteMany, update: mocks.update }, listingOrder: mocks.order, pushDevice: mocks.device, activityLog: { create: mocks.activity }, $transaction: async (steps: unknown[] | ((tx: unknown) => unknown)) => typeof steps === 'function' ? steps({ auditRequest: { findMany: mocks.requests, deleteMany: mocks.deleteMany } }) : Promise.all(steps) } }));
 vi.mock('web-push', () => ({ default: { sendNotification: mocks.send } }));
 vi.mock('@/server/auth', () => ({ currentAdmin: mocks.admin }));
 vi.mock('@/server/rate-limit', () => ({ rateLimit: mocks.limit }));
@@ -17,6 +17,7 @@ vi.mock('next/server', async original => ({ ...await original<object>(), after: 
 vi.stubEnv('AUTH_SECRET', 'test-only-secret-with-at-least-32-characters');
 import { DELETE, POST as savePhone } from '@/app/api/admin/push/route';
 import { POST as step } from '@/app/api/admin/orders/[id]/route';
+import { POST as deleteRoute } from '@/app/api/admin/orders/delete/route';
 import { POST as declare } from '@/app/api/listing-audit/declare/route';
 import { accessKey } from '@/server/listing-audit-service';
 import { listOrders, morningReminder, notifyLead } from '@/server/orders';
@@ -31,7 +32,7 @@ const state = (input: Partial<Parameters<typeof orderState>[0]>) => orderState({
 const post = (url: string, body: unknown, method = 'POST') => new Request(`http://localhost${url}`, { method, headers: { origin: 'http://localhost', 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 (Linux; Android 15) Chrome/140' }, body: JSON.stringify(body) });
 
 beforeEach(() => {
-  for (const mock of [mocks.request, mocks.requests, mocks.update, mocks.activity, mocks.send, mocks.admin, mocks.limit, mocks.after, ...Object.values(mocks.order), ...Object.values(mocks.device)]) mock.mockReset();
+  for (const mock of [mocks.request, mocks.requests, mocks.deleteMany, mocks.update, mocks.activity, mocks.send, mocks.admin, mocks.limit, mocks.after, ...Object.values(mocks.order), ...Object.values(mocks.device)]) mock.mockReset();
   mocks.limit.mockResolvedValue(true); mocks.admin.mockResolvedValue({ id: 'admin', email: 'a@b.ma' }); mocks.order.findMany.mockResolvedValue([]);
   mocks.device.findMany.mockResolvedValue([{ id: 'd1', endpoint: 'https://fcm.googleapis.com/x', p256dh: 'p', auth: 'a' }]); mocks.send.mockResolvedValue({ statusCode: 201 });
 });
@@ -167,4 +168,23 @@ it('opens the right WhatsApp chat for every way of writing a number', () => {
   expect(whatsappNumber('+33 6 12 34 56 78')).toBe('33612345678');
   expect(whatsappNumber('+1 202 555 0147')).toBe('12025550147');
   expect(whatsappNumber('0033612345678')).toBe('33612345678');
+});
+
+describe('deleting orders for good', () => {
+  const remove = (body: unknown) => deleteRoute(post('/api/admin/orders/delete', body));
+  const line = (id: string, activities: { action: string }[] = [], order: object | null = null) => ({ id, activities, order });
+  it('keeps paid orders and transfers to check until they are archived', async () => {
+    mocks.requests.mockResolvedValue([line('free'), line('paid', paid(1)), line('check', [], { ...row, declaredAt: ago(1) }), line('old', paid(1), { ...row, archivedAt: ago(0) })]);
+    mocks.deleteMany.mockResolvedValue({ count: 2 });
+    const response = await remove({ ids: ['free', 'paid', 'check', 'old', 'free'], confirm: 'SUPPRIMER' });
+    expect(await response.json()).toEqual({ deleted: 2, kept: 2 });
+    expect(mocks.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['free', 'old'] }, source: 'listing-audit' } });
+  });
+  it('needs a sign-in, the confirmation and a selection', async () => {
+    expect((await remove({ ids: ['a'] })).status).toBe(422);
+    expect((await remove({ ids: [], confirm: 'SUPPRIMER' })).status).toBe(422);
+    mocks.admin.mockResolvedValue(null);
+    expect((await remove({ ids: ['a'], confirm: 'SUPPRIMER' })).status).toBe(401);
+    expect(mocks.deleteMany).not.toHaveBeenCalled();
+  });
 });

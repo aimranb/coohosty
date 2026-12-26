@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { originFrom } from '@/lib/ad-origin';
 import { listingCriteria } from '@/lib/audit-tools';
-import { auditPreview, buildAudit, cleanListingUrl, completeAudit, contactSchema, listingAuditSchema, quickAnswersSchema, readableLink, requestComments, requestOrigin, shareLink, type ModelOutput } from '@/lib/listing-audit';
+import { auditPreview, buildAudit, cleanListingUrl, completeAudit, contactSchema, listingAuditSchema, notListing, quickAnswersSchema, readableLink, requestComments, requestOrigin, shareLink, type ModelOutput } from '@/lib/listing-audit';
 import { checkedListings, rankCorrelation, scoreCheck } from '@/lib/score-check';
 import { coverUrl, listingBasics, resolveRoomUrl } from '@/server/listing-reader';
 import en from '../messages/en.json';
@@ -23,6 +23,16 @@ describe('links shared from a phone', () => {
     expect(cleanListingUrl(' airbnb.com/rooms/123456 ')).toBe('https://airbnb.com/rooms/123456');
     expect(cleanListingUrl('www.airbnb.co.uk/h/mon-appart')).toBe('https://www.airbnb.co.uk/h/mon-appart');
     expect(cleanListingUrl('bonjour')).toBe('bonjour');
+  });
+  it('turns a link from the host pages into the public listing', () => {
+    for (const path of ['hosting/listings/editor/1234567/details/photo-tour', 'hosting/listings/1234567', 'manage-your-space/1234567/details', 'multicalendar/1234567']) {
+      expect(cleanListingUrl(`https://www.airbnb.com/${path}?x=1`)).toBe('https://www.airbnb.com/rooms/1234567');
+    }
+    expect(cleanListingUrl('https://evil.example/hosting/listings/1234567')).toBe('https://evil.example/hosting/listings/1234567');
+  });
+  it('spots an Airbnb page that is not a listing, never another platform', () => {
+    for (const url of ['https://www.airbnb.fr/s/Casablanca/homes', 'https://www.airbnb.com/', 'https://www.airbnb.com/hosting/reservations']) expect(notListing(url)).toBe(true);
+    for (const url of ['https://www.airbnb.fr/rooms/123456', 'https://abnb.me/xYz', 'https://www.booking.com/hotel/ma/x.html', 'bonjour']) expect(notListing(url)).toBe(false);
   });
   it('accepts short Airbnb links without screenshots, not search pages or look-alikes', () => {
     for (const url of ['https://abnb.me/xYz', 'https://www.airbnb.fr/l/AbC', 'https://www.airbnb.com/slink/AbC', 'https://www.airbnb.com/h/mon-appart']) {
@@ -67,6 +77,8 @@ describe('finding the listing behind a short link', () => {
 it('reads the size of the home from the listing', () => {
   expect(listingBasics({ title: 'Villa vue mer', overview: ['8 voyageurs', '4 chambres', '5 lits'] })).toEqual({ type: 'villa', bedrooms: 4 });
   expect(listingBasics({ title: 'Cosy Maarif', overview: ['2 voyageurs', 'Studio', '1 lit'] })).toEqual({ type: 'studio', bedrooms: 0 });
+  expect(listingBasics({ title: 'Studio Casa Port', overview: ['2 voyageurs', '1 chambre', '1 lit'] })).toEqual({ type: 'studio', bedrooms: 0 });
+  expect(listingBasics({ title: 'Studio + chambre', overview: ['4 voyageurs', '2 chambres'] })).toEqual({ type: 'apartment', bedrooms: 2 });
   expect(listingBasics({ title: 'Appart', overview: [] })).toEqual({ type: 'apartment', bedrooms: null });
   expect(coverUrl('https://a0.muscache.com/im/pictures/x.jpg?aki_policy=large')).toBe('https://a0.muscache.com/im/pictures/x.jpg?im_w=720');
   expect(coverUrl('https://example.com/x.jpg')).toBeNull();
