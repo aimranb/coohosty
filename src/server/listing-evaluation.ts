@@ -82,9 +82,26 @@ export function evidenceKey(data: ListingAuditData, snapshot: ListingSnapshot | 
   ]));
 }
 
+/**
+ * Textes prêts à publier : le propriétaire les copie tels quels.
+ * La fibre n'est citée que si l'annonce la cite, et aucun texte ne trie les voyageurs selon leur situation de couple.
+ */
+export function publishable(output: ModelOutput, listing: string): ModelOutput {
+  const fibre = /\b(?:fibre|fiber)\b/i.test(listing);
+  const clean = (text: string) => {
+    let value = text.replace(/\bcouples mari[ée]s\b/gi, 'couples').replace(/\bcouple mari[ée]\b/gi, 'couple').replace(/\bmarried (couples?)\b/gi, '$1');
+    if (!fibre) value = value.replace(/\bwi-?fi (?:par |en )?(?:la )?(?:fibre|fiber)(?: optique)?\b/gi, 'Wifi').replace(/\b(?:fibre|fiber)(?: optique|[- ]optic)?(?: wi-?fi)?\b(?! ?\[)/gi, 'Wifi');
+    return value;
+  };
+  return { ...output, titles: output.titles.map(item => ({ ...item, text: clean(item.text) })), descriptionFr: clean(output.descriptionFr), descriptionEn: clean(output.descriptionEn),
+    // Claude compte mal les lettres : le rapport affiche déjà le vrai nombre à côté du titre.
+    criteria: output.criteria.map(item => item.id === 'title' ? { ...item, fix: clean(item.fix).replace(/\s*\(\s*\d+\s*caractères[^)]*\)/gi, '') } : item) };
+}
+
 const CLEANING_FIX = 'Commencez par le ménage : une liste à cocher par pièce, une photo de chaque pièce avant l’arrivée, des draps sans tache et la poubelle vidée. Répondez aux avis concernés en disant ce que vous avez changé.';
 
 export async function stableOutput(data: ListingAuditData, snapshot: ListingSnapshot | null, gallery: Gallery, output: ModelOutput) {
+  output = publishable(output, [data.title, data.description, snapshot?.title, snapshot?.description, ...(snapshot?.amenities ?? [])].join(' '));
   const facts = observedGrades(data, snapshot, gallery);
   const raw = new Map(output.criteria.map(item => [item.id, item]));
   const levels: Grades = {};

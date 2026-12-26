@@ -49,7 +49,8 @@ Règles :
 - Comparez les couchages déclarés sur Airbnb avec la description et les photos. S'ils se contredisent, dites-le dans le critère « description » et mettez « [à confirmer] » pour les lits dans les nouvelles descriptions.
 - Si la note de propreté est sous 4,7 ou si les avis parlent de saleté, c'est la première chose à dire dans le bilan, et la correction du critère « reviews » porte sur le ménage. Ne conseillez alors jamais de vanter la propreté.
 - Ne conseillez jamais un prix minimum au-dessus du prix actuel quand le prix doit monter par paliers.
-- Les titres de saison reprennent les mots-clés de la saison qui correspondent vraiment à l'annonce (par exemple climatisation ou terrasse l'été, fibre ou bureau l'hiver) : n'inventez pas un équipement absent.
+- Les titres de saison reprennent les mots-clés de la saison qui correspondent vraiment à l'annonce (par exemple climatisation ou terrasse l'été, bureau ou chauffage l'hiver) : n'inventez pas un équipement absent, et ne citez la fibre que si l'annonce la cite. N'écrivez pas « Été : » ou « Hiver : » devant le titre, et n'indiquez pas le nombre de caractères.
+- N'écrivez jamais « couples mariés » et ne triez jamais les voyageurs selon leur situation de famille, leur origine ou leur religion.
 - Pour le prix, servez-vous des chiffres du marché donnés. Ne promettez jamais la première page ni un revenu garanti.
 - Tous les montants sont en dirhams (MAD). N'écrivez jamais un montant en dollars ($, USD) ni en euros.
 - Quand vous citez un chiffre du marché, donnez une fourchette et nommez sa source (AirROI, Airbtics ou le relevé COOHOSTY).

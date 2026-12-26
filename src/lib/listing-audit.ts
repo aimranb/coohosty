@@ -424,7 +424,9 @@ export function projectedScore(audit: Pick<ListingAudit, 'criteria' | 'score' | 
 
 /** Titres utilisables : 50 caractères au plus (limite d'Airbnb). Un titre trop long perd ses derniers mots-clés, jamais un mot coupé. */
 export function fitTitle(text: string, max = 50) {
-  let title = text.trim().replace(/\s+/g, ' ');
+  // « Été : 2 chambres… » : la saison est une étiquette du rapport, pas un mot à publier dans le titre.
+  let title = text.trim().replace(/\s+/g, ' ').replace(/^(?:été|ete|hiver|summer|winter|ramadan)\s*[:|–-]\s*/i, '');
+  title = title.charAt(0).toUpperCase() + title.slice(1);
   while (title.length > max) {
     const cut = Math.max(...['|', '·', '•', '–', ' - ', ','].map(mark => title.lastIndexOf(mark)));
     if (cut < 10) return '';
@@ -445,7 +447,7 @@ export function auditPreview(audit: ListingAudit, unlocked = true) {
   return {
     // La photo du propriétaire avec ce qu'il faut y corriger, puis son annonce face à celles de son quartier.
     cover: audit.facts?.cover && cover && cover.level !== 'unknown' ? { url: audit.facts.cover, level: cover.level, observation: tr(cover.observation) } : null,
-    versus: audit.facts && zone ? { name: zone.name, count: zone.count, photos: [audit.facts.photos, zone.photos] as const, amenities: [audit.facts.amenities, zone.amenities] as const } : null,
+    versus: audit.facts && zone ? { name: zone.name, wholeCity: zone.name === audit.listing.city, count: zone.count, photos: [audit.facts.photos, zone.photos] as const, amenities: [audit.facts.amenities, zone.amenities] as const } : null,
     ask: [
       ...quickCriteria.filter(id => audit.criteria.some(item => item.id === id && item.level === 'unknown') && (id !== 'price' || (zone && audit.settings?.city === 'Casablanca' && audit.listing.nightlyPrice === null))),
       // Sans les nuits réservées, le gain affiché reste celui d'un logement comparable, pas le sien.
