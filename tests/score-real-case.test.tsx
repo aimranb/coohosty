@@ -10,7 +10,7 @@ import { bedConflict, cleaningIssue, titleSignal } from '@/lib/listing-signals';
 import { priceLabsSettings } from '@/lib/pricelabs';
 import { userPrompt } from '@/server/listing-audit-ai';
 import { translateAudit } from '@/server/listing-audit-i18n';
-import { stableOutput } from '@/server/listing-evaluation';
+import { publishable, stableOutput } from '@/server/listing-evaluation';
 import { parseListingPage, snapshotBrief } from '@/server/listing-reader';
 
 const text = (value: string) => ({ localizedString: value, source: value });
@@ -138,5 +138,33 @@ describe('8. the report speaks the owner’s language', () => {
     expect(auditTranslator(failed, 'en')('Bilan.')).toBe('Bilan.');
     expect(failed.score).toBe(audit.score);
     await expect(translateAudit(audit, 'fr')).resolves.toBe(audit);
+  });
+});
+
+describe('live tests of 26 December: texts the owner can paste as they are', () => {
+  const texts = { ...model, descriptionFr: 'Idéal pour les familles, les couples mariés. Fibre et Wifi fibre.', descriptionEn: 'For families and married couples.', titles: [
+    { lang: 'fr' as const, text: '2 chambres | Garage privé | Mers Sultan', season: 'annee' as const },
+    { lang: 'fr' as const, text: 'Été : 2 ch. balcon | Mers Sultan', season: 'ete' as const },
+    { lang: 'fr' as const, text: '2 ch, Wifi fibre, chauffage | Mers Sultan', season: 'hiver' as const }],
+    criteria: model.criteria.map(item => item.id === 'title' ? { ...item, fix: 'Remplacez-le par « 2 chambres | Garage privé | Mers Sultan » (49 caractères).' } : item) };
+  it('drops the season label, unverified fibre, wrong letter counts and any sorting of couples', async () => {
+    const audit = buildAudit(data, await stableOutput(data, snapshot, [], texts), 'test');
+    const titles = audit.ai.titles.map(item => item.text);
+    expect(titles).toContain('2 ch. balcon | Mers Sultan');
+    expect(titles).toContain('2 ch, Wifi, chauffage | Mers Sultan');
+    expect(audit.ai.descriptionFr).toContain('les couples.');
+    expect(`${audit.ai.descriptionFr} ${audit.ai.descriptionEn}`).not.toMatch(/fibre|mariés|married/i);
+    expect(audit.criteria.find(item => item.id === 'title')!.fix).toBe('Remplacez-le par « 2 chambres | Garage privé | Mers Sultan ».');
+  });
+  it('keeps fibre when the listing says so', () => {
+    expect(publishable(texts, 'Wifi par fibre').titles[2].text).toContain('fibre');
+    expect(publishable(texts, 'Wifi').titles[2].text).not.toContain('fibre');
+  });
+  it('does not call the whole city a neighbourhood', async () => {
+    const audit = await build({ areaId: '', areaOther: 'Belvédère' });
+    audit.facts = { cover: null, photos: 28, amenities: 34, newListing: false };
+    expect(auditPreview(audit).versus).toMatchObject({ name: 'Casablanca', wholeCity: true });
+    const known = await build(); known.facts = audit.facts;
+    expect(auditPreview(known).versus!.wholeCity).toBe(false);
   });
 });

@@ -102,7 +102,7 @@ function Evidence({ preview }: { preview: AuditPreview }) {
       <dl>{rows.map(row => { const max = Math.max(row.own, row.area); return <div key={row.id}>
         <dt>{t(row.id)}</dt>
         <dd data-own data-low={row.own < row.area || undefined}><span>{t('you')}</span><i><i style={{ width: `${row.own / max * 100}%` }}/></i><b>{row.own}</b></dd>
-        <dd><span>{t('area')}</span><i><i style={{ width: `${row.area / max * 100}%` }}/></i><b>{row.area}</b></dd>
+        <dd><span>{versus.wholeCity ? versus.name : t('area')}</span><i><i style={{ width: `${row.area / max * 100}%` }}/></i><b>{row.area}</b></dd>
       </div>; })}</dl>
       <p className={styles.hint}>{t('versusNote', { count: versus.count })}</p>
     </div>}
