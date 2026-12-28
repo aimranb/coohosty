@@ -502,7 +502,8 @@
     "legal": "Legal notice",
     "privacy": "Privacy policy",
     "rights": "All rights reserved.",
-    "back": "Back to top"
+    "back": "Back to top",
+    "cookies": "Manage cookies"
   },
   "legal": {
     "companyFields": {
@@ -517,31 +518,33 @@
     "publisherTitle": "Publisher",
     "publisher": "COOHOSTY operates this website at coohosty.com. Contact: {email} · {phone}.",
     "companyTitle": "Company information",
-    "company": "Legal entity name, registered address, registration and tax identifiers will be completed by the operator before commercial launch. No registration details are claimed here.",
+    "company": "To receive the publisher’s legal details, write to {email}.",
     "hostingTitle": "Hosting",
-    "hosting": "The application is designed for hosting by Vercel. Production hosting details will be confirmed when the site is deployed.",
+    "hosting": "This website is hosted by Vercel Inc., United States (vercel.com).",
     "contentTitle": "Services and content",
     "content": "Information on this site describes co-hosting and revenue optimization services. Scope and fees are confirmed in an individual agreement. No revenue or occupancy outcome is guaranteed.",
     "brandsTitle": "Third-party names",
-    "brands": "Airbnb and PriceLabs are mentioned for compatibility and tool information only. COOHOSTY does not claim affiliation or endorsement."
+    "brands": "Airbnb, Booking.com, Vrbo, PriceLabs and AirROI are named to explain our tools and sources. COOHOSTY is not affiliated with or endorsed by these companies. The Coohosty Score is our own rating."
   },
   "privacy": {
     "title": "Privacy policy",
     "intro": "How we handle the information you choose to share.",
     "controllerTitle": "Contact and responsibility",
-    "controller": "COOHOSTY is responsible for information submitted through this site. For privacy requests, contact {email}. Full legal entity details must be completed before commercial launch.",
+    "controller": "COOHOSTY is responsible for information submitted through this site. For any question about your data: {email} or {phone}.",
     "dataTitle": "Information collected",
-    "data": "We collect the contact, property, operational, authorization and objective details you submit, optional property images, consent timestamps and request status. Admin sessions and security rate-limit identifiers are also stored.",
+    "data": "Service request: your contact details, information about your property, your goals, any photos you add, the date of your consent and the status of the request. Coohosty Score: your listing link, its public content (text, photos, rating, review summaries), your answers (price, nights booked, settings) and any screenshots you add, then your first name and WhatsApp number if you choose to leave them. To limit abuse, we also keep a technical identifier derived from your IP address for a short time.",
     "purposeTitle": "Purpose and consent",
-    "purpose": "We use your information to review your property, reply to your inquiry and provide requested services. Submission requires your consent. We do not sell your information.",
+    "purpose": "We use your information to score your listing, review your property, reply to your request and provide the services you ask for. We contact you only if you leave your details with your consent. We do not sell your data.",
     "providersTitle": "Service providers",
-    "providers": "PostgreSQL stores requests. Cloudinary stores optional images with restricted delivery. Resend sends confirmation and notification emails. Vercel may host the application. These providers may process data outside Morocco; required transfer and regulatory formalities must be assessed before launch. When enabled, PriceLabs processes the property address and bedroom count for a local rental income benchmark; contact details are not sent to PriceLabs.",
+    "providers": "These providers process data for us: Vercel (hosting), our database host (requests and results), Cloudinary (photos added to a request), Resend (emails) and Anthropic, whose Claude AI analyses listings. Anthropic receives the listing’s public content, its photos, your answers and your screenshots; we do not send it your name or number. Please avoid screenshots that show personal information. Cloudflare may be used to block bots. For an income estimate, PriceLabs may receive the property address and number of bedrooms, never your contact details. These providers may process data outside Morocco.",
     "retentionTitle": "Retention and rights",
-    "retention": "The default retention policy is {retentionDays} days after the last update, unless a service relationship or legal obligation requires longer retention. Contact us to request access, correction or deletion, or to withdraw consent. The operator must review applicable Moroccan data protection requirements and CNDP formalities before launch.",
+    "retention": "We keep your information for no more than {retentionDays} days after the last update, unless an ongoing service or a legal obligation requires longer. Under Law 09-08, you can ask to see, correct or delete your data, object to its use or withdraw your consent: write to {email}. You can also contact the CNDP, Morocco’s data protection authority (cndp.ma).",
     "storageTitle": "Browser storage",
-    "storage": "With your choice to use the form, a draft is stored locally on this device to preserve progress. It is cleared after successful submission or when you select clear saved progress. Avoid using shared devices. Admin cookies are essential for secure authentication; no analytics or advertising cookies are installed. After a Coohosty Score, the private link to your last result is kept on your device for 30 days so you can come back to it.",
-    "advertisingTitle": "Advertising measurement (Meta, TikTok)",
-    "advertising": "We use the Meta pixel (Facebook and Instagram) to measure how well our ads perform: page views, estimate requests and clicks to WhatsApp. Meta may set cookies and process this data under its own privacy policy. You can manage your ad preferences in your Facebook or Instagram account settings, or block third-party cookies in your browser. An ad link may carry the name of the ad: we keep it with your request to know which ad works. If you test your listing without leaving your details, we only keep the listing link and its analysis. The TikTok pixel may measure the same actions for our TikTok ads, under TikTok’s own privacy policy."
+    "storage": "A form draft is kept on your device so you do not lose your answers. It is cleared after you submit or when you use the clear button. After a Coohosty Score, the private link to your last result stays there for 30 days. Your cookie choice stays there for up to six months. Avoid shared devices. Admin cookies are used only for our team to sign in.",
+    "advertisingTitle": "Advertising cookies (Meta, TikTok)",
+    "advertising": "These cookies are used only if you accept them. They tell us which ads bring visitors: pages viewed, score displayed, number left (not the number itself) and clicks to WhatsApp. Meta (Facebook and Instagram), and TikTok when we advertise there, receive this information with technical data such as your IP address and process it under their own rules, including outside Morocco. You can change your mind at any time with “Manage cookies” at the bottom of every page. Even without cookies, the ad name carried by the link is kept with your request.",
+    "cndpTitle": "CNDP notification",
+    "cndp": "This processing has been notified to the CNDP under reference {reference}."
   },
   "errors": {
     "title": "Something went wrong.",
@@ -792,7 +795,7 @@
       "description": "Description",
       "open": "See all 5 improvements",
       "benefits": "12 criteria",
-      "benchmark": "198 Casablanca listings surveyed",
+      "benchmark": "Over 300 Casablanca listings surveyed",
       "gallery": "Up to 10 photos analysed",
       "follow": "Free 30-day follow-up",
       "process": "How does it work?",
@@ -1125,5 +1128,12 @@
       "three": "A complete description instead of one sentence",
       "four": "A new cover photo and 15 photos put in order"
     }
+  },
+  "consent": {
+    "title": "Advertising cookies",
+    "text": "COOHOSTY would like to use advertising cookies ({names}) to see which ads work. The site works the same way if you decline.",
+    "more": "Learn more",
+    "refuse": "Decline",
+    "accept": "Accept"
   }
 }

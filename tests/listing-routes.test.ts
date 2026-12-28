@@ -2,8 +2,9 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { listingCriteria } from '@/lib/audit-tools';
 import { buildAudit, listingAuditSchema } from '@/lib/listing-audit';
 
-const mocks = vi.hoisted(() => ({ rateLimit: vi.fn(), store: vi.fn(), save: vi.fn(), evaluate: vi.fn(), read: vi.fn(), resolve: vi.fn(), emails: vi.fn() }));
-vi.mock('@/server/rate-limit', () => ({ rateLimit: mocks.rateLimit, dailyAuditLimit: () => 60 }));
+const mocks = vi.hoisted(() => ({ rateLimit: vi.fn(), store: vi.fn(), save: vi.fn(), evaluate: vi.fn(), read: vi.fn(), resolve: vi.fn(), emails: vi.fn(), alert: vi.fn() }));
+vi.mock('@/server/rate-limit', () => ({ rateLimit: mocks.rateLimit, dailyAuditLimit: () => 60, AUDITS_PER_HOUR: 40, READS_PER_HOUR: 160 }));
+vi.mock('@/server/ai-alert', () => ({ alertAiFailure: mocks.alert }));
 vi.mock('@/server/listing-audit-service', () => ({ storeListingAudit: mocks.store, saveAudit: mocks.save, accessKey: () => 'k'.repeat(32), eligibleAudit: vi.fn(), saveFollowUp: vi.fn() }));
 vi.mock('@/server/listing-evaluation', () => ({ evaluateListing: mocks.evaluate }));
 vi.mock('@/server/listing-reader', () => ({ readListing: mocks.read, resolveRoomUrl: mocks.resolve }));
@@ -59,4 +60,17 @@ it('uses the map when the written neighbourhood is far from the listing', async 
   expect(mocks.evaluate.mock.calls[2][0]).toMatchObject({ areaOther: 'Résidence Yasmine' });
   await send({ city: 'Meknès', areaId: '', areaOther: '' });
   expect(mocks.evaluate.mock.calls[3][0]).toMatchObject({ city: 'Meknès', areaOther: '' });
+});
+
+it('warns the team when the analysis fails, and still answers the visitor', async () => {
+  mocks.evaluate.mockRejectedValue(new Error('api 400 credit'));
+  const response = await post();
+  expect(response.status).toBe(201);
+  expect(await response.json()).toMatchObject({ ok: true, manual: true });
+  expect(mocks.alert).toHaveBeenCalledWith('api 400 credit');
+});
+it('lets 40 visitors of one mobile network through in an hour, each reading the listing twice', async () => {
+  await post();
+  expect(mocks.rateLimit.mock.calls.find(([key]) => key.startsWith('listing-audit:'))?.slice(1)).toEqual([40, 3600]);
+  expect(mocks.rateLimit.mock.calls.find(([key]) => key.startsWith('listing-read:'))![1]).toBeGreaterThanOrEqual(80);
 });

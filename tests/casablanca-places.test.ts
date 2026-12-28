@@ -44,6 +44,14 @@ describe('neighbourhood from the position published by Airbnb', () => {
     expect(base('Maârif', 2).sameSizeCount).toBeUndefined();
     expect(base('El Oulfa', 2).details).toBe(12);
   });
+  it('uses local prices at Val d’Anfa, even when the title says « Racine »', () => {
+    const position = { lat: 33.5965, lng: -7.6531 };
+    expect(placeAt(position)?.name).toBe('Val d’Anfa');
+    expect(correctedPlace('Racine', position)?.name).toBe('Val d’Anfa');
+    const night = (bedrooms: number) => comparableRange({ areaId: areaFromName('Val d’Anfa')?.id ?? '', areaOther: 'Val d’Anfa', bedrooms, type: 'apartment' });
+    expect(night(1)).toMatchObject({ name: 'Val d’Anfa', base: 620, count: 23, local: true });
+    expect(night(2)).toMatchObject({ base: 710, sameSizeCount: 8, adjusted: false });
+  });
   it('separates Cheikh Khalifa from CFC and El Oulfa', () => {
     expect(studyZoneFor('', 'CFC Cheikh Khalifa')).toBe('cheikh-khalifa');
     expect(studyZoneFor('', 'CFC')).toBe('cfc');

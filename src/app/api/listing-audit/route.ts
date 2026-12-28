@@ -2,13 +2,14 @@ import { withProgress } from '@/lib/listing-progress';
 import { z } from 'zod';
 import { originalProperty } from '@/lib/listing-follow-up';
 import { NextResponse } from 'next/server';
-import { dailyAuditLimit, rateLimit } from '@/server/rate-limit';
+import { AUDITS_PER_HOUR, dailyAuditLimit, rateLimit, READS_PER_HOUR } from '@/server/rate-limit';
 import { readJson, requestIp, sameOrigin } from '@/server/security';
 import { verifyTurnstile } from '@/server/turnstile';
 import { deliverEmails } from '@/server/emails';
 import { notifyLead } from '@/server/orders';
 import { SubmissionConflict } from '@/server/audit-service';
 import { eligibleAudit, saveFollowUp, accessKey, saveAudit, storeListingAudit } from '@/server/listing-audit-service';
+import { alertAiFailure } from '@/server/ai-alert';
 import { aiEnabled } from '@/server/listing-audit-ai';
 import { translateAudit } from '@/server/listing-audit-i18n';
 import { evaluateListing, provisionalAudit } from '@/server/listing-evaluation';
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
     // Lien Airbnb : le site lit la page publique de l'annonce. Si la lecture échoue et qu'il manque le titre ou les
     // captures, on les demande au propriétaire (avant la vérification anti-robot, pour qu'il puisse renvoyer le formulaire).
     let snapshot: ListingSnapshot | null = null;
-    if (readableLink(data.listingUrl) && await rateLimit(`listing-read:${requestIp(request)}`, 60, 3600)) {
+    if (readableLink(data.listingUrl) && await rateLimit(`listing-read:${requestIp(request)}`, READS_PER_HOUR, 3600)) {
       const room = await resolveRoomUrl(data.listingUrl);
       if (room) { data = { ...data, listingUrl: room }; snapshot = await readListing(room); }
     }
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
     }
     // Les limites passent avant l'appel à Claude : chaque audit coûte des crédits. Sur un réseau mobile, beaucoup de
     // visiteurs partagent la même adresse : la limite par connexion reste large, celle du jour protège le budget.
-    if (!await rateLimit(`listing-audit:${requestIp(request)}`, 12, 3600)) return NextResponse.json({ error: 'rate' }, { status: 429, headers: { 'Retry-After': '3600' } });
+    if (!await rateLimit(`listing-audit:${requestIp(request)}`, AUDITS_PER_HOUR, 3600)) return NextResponse.json({ error: 'rate' }, { status: 429, headers: { 'Retry-After': '3600' } });
     if (!await verifyTurnstile(data.turnstileToken)) return NextResponse.json({ error: 'verification' }, { status: 400 });
     if (parent) {
       if (!aiEnabled()) return NextResponse.json({ error: 'unavailable' }, { status: 503 });
@@ -91,6 +92,7 @@ export async function POST(request: Request) {
     const previous = splitComments(saved.comments).audit;
     if (previous && !previous.provisional) return NextResponse.json({ ok: true, order, unlocked, preview: auditPreview(previous, unlocked) }, { status: 200 });
     if (created && unlocked) { await notifyLead(saved.id); try { await deliverEmails(saved.id); } catch { console.error('Listing audit notification remains in the email outbox'); } }
+    if (!aiEnabled()) await alertAiFailure('missing key');
     if (!aiEnabled()) return NextResponse.json({ ok: true, order, unlocked, preview: await savedProvisional(saved.id, data, snapshot, unlocked), manual: true }, { status: 201 });
     return await withProgress(request, async notify => {
       try {
@@ -99,7 +101,9 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: true, order, unlocked, preview: auditPreview(audit, unlocked) }, { status: 201 });
       } catch (error) {
         // La demande reste enregistrée : l'audit sera terminé à la main, avec une note provisoire si le site a pu lire l'annonce.
-        console.error('Listing audit generation failed', error instanceof Error ? error.message : 'Error');
+        const reason = error instanceof Error ? error.message : 'Error';
+        console.error('Listing audit generation failed', reason);
+        await alertAiFailure(reason);
         return NextResponse.json({ ok: true, order, unlocked, preview: await savedProvisional(saved.id, data, snapshot, unlocked), manual: true }, { status: 201 });
       }
     }, order);
