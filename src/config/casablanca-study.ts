@@ -21,6 +21,12 @@ export type StudyZone = {
   rating: number; reviews: number; photos: number; amenities: number;
   selfCheckIn: number; guestFavorite: number; superhost: number; parking?: number; outdoor: number;
   period?: string;
+  /** Annonces ouvertes une par une pour les photos et les équipements, quand elles sont moins nombreuses que les prix relevés. */
+  details?: number;
+  /** Prix relevé pour les 2 chambres du secteur : il remplace l'écart moyen de la ville. */
+  two?: { n: number; median: number; low: number; high: number };
+  /** Nombre d'annonces par taille quand le relevé les mélange : dans ces secteurs, une chambre de plus ne change presque pas le prix. */
+  mixed?: Partial<Record<1 | 2 | 3, number>>;
 };
 
 export const casablancaStudy = {
@@ -53,6 +59,16 @@ export const casablancaStudy = {
     // El Hank : relevé du 28 décembre 2026, même méthode, 22 appartements d'une chambre entre Bourgogne et Anfa Place. Les annonces y disent
     // « Corniche », mais les prix y sont proches de Bourgogne et loin d'Aïn Diab. Vérifié avec 11 annonces de 2 chambres : 905 MAD, contre 880 calculés.
     'el-hank': { name: 'El Hank', n: 22, period: 'relevé du 28 décembre 2026, 1 chambre, prix moyen week-end et semaine', night: { median: 637, low: 545, high: 710 }, rating: 4.94, reviews: 22, photos: 24, amenities: 28, selfCheckIn: 77, guestFavorite: 27, superhost: 64, parking: 91, outdoor: 18 },
+    // Relevé du 28 décembre 2026 (soir), mêmes dates : prix lus dans les résultats limités à la carte de chaque secteur (semaine et week-end),
+    // photos et équipements lus sur 12 annonces par secteur. L'outil donnait à ces quartiers les prix de toute la ville : un 2 chambres
+    // d'El Oulfa était annoncé à 760 MAD, contre 372 affichés.
+    'cheikh-khalifa': { name: 'Cheikh Khalifa', n: 19, details: 12, period: 'relevé du 28 décembre 2026, 1 chambre, prix moyen week-end et semaine', night: { median: 558, low: 509, high: 628 }, rating: 4.92, reviews: 18, photos: 20, amenities: 32, selfCheckIn: 75, guestFavorite: 67, superhost: 75, parking: 83, outdoor: 42 },
+    // CIL : 13 annonces d'une chambre ; 10 annonces de 2 chambres (843 MAD, contre 1 005 avec l'écart moyen de la ville).
+    cil: { name: 'CIL', n: 13, details: 12, period: 'relevé du 28 décembre 2026, 1 chambre, prix moyen week-end et semaine', night: { median: 728, low: 693, high: 766 }, two: { n: 10, median: 843, low: 743, high: 1281 }, rating: 4.88, reviews: 5, photos: 20, amenities: 28, selfCheckIn: 58, guestFavorite: 8, superhost: 25, parking: 100, outdoor: 50 },
+    '2-mars': { name: '2 Mars, Hermitage', n: 24, details: 12, period: 'relevé du 28 décembre 2026, 1 chambre, prix moyen week-end et semaine', night: { median: 508, low: 481, high: 535 }, rating: 4.94, reviews: 15, photos: 14, amenities: 30, selfCheckIn: 83, guestFavorite: 58, superhost: 83, parking: 92, outdoor: 25 },
+    // El Oulfa et Sidi Maârouf : surtout des 2 chambres. Les 2 et 3 chambres n'y sont pas plus chères que les 1 chambre, donc pas d'écart de taille.
+    'el-oulfa': { name: 'El Oulfa', n: 17, details: 12, mixed: { 1: 5, 2: 11, 3: 1 }, period: 'relevé du 28 décembre 2026, surtout 2 chambres, prix moyen week-end et semaine', night: { median: 372, low: 320, high: 384 }, rating: 4.79, reviews: 43, photos: 27, amenities: 31, selfCheckIn: 67, guestFavorite: 50, superhost: 42, parking: 100, outdoor: 17 },
+    'sidi-maarouf': { name: 'Sidi Maârouf, Casanearshore', n: 23, details: 12, mixed: { 1: 5, 2: 17, 3: 1 }, period: 'relevé du 28 décembre 2026, surtout 2 chambres, prix moyen week-end et semaine', night: { median: 480, low: 408, high: 562 }, rating: 4.8, reviews: 24, photos: 16, amenities: 25, selfCheckIn: 33, guestFavorite: 17, superhost: 67, parking: 100, outdoor: 25 },
     oasis: { name: 'Oasis', n: 20, night: { median: 600, low: 536, high: 684 }, rating: 4.95, reviews: 36, photos: 24, amenities: 39, selfCheckIn: 80, guestFavorite: 55, superhost: 75, parking: 100, outdoor: 25 },
     // Casa Port : recherche élargie (Casa Port, Marina, ancienne médina), 30 annonces d'une chambre dont 23 avec des avis.
     // Repère calculé sur ces 23 annonces qui louent déjà (les 30 donnent 1 041 MAD).
@@ -70,7 +86,13 @@ export type StudyZoneId = keyof typeof casablancaStudy.zones;
 
 // Quartier du formulaire (identifiant ou nom écrit) vers un secteur de l'étude.
 const zoneAliases: Record<StudyZoneId, string[]> = {
+  // « CFC Cheikh Khalifa » : l'hôpital est à 1,7 km de CFC et les prix y sont bien plus bas. Il passe donc avant CFC.
+  'cheikh-khalifa': ['cheikh khalifa', 'cheick khalifa', 'sheikh khalifa'],
   'el-hank': ['el hank', 'al hank', 'hank'],
+  cil: ['cil'],
+  '2-mars': ['2 mars', 'deux mars', 'hermitage'],
+  'el-oulfa': ['el oulfa', 'oulfa'],
+  'sidi-maarouf': ['sidi maarouf', 'casanearshore', 'casa nearshore', 'nearshore'],
   maarif: ['maarif', 'maârif', 'bd zerktouni', 'twin center'],
   racine: ['racine', 'massira', 'al massira'],
   gauthier: ['gauthier', 'waterloo'],
@@ -126,14 +148,22 @@ export function casablancaStudyBrief(input: { areaId: string; areaOther?: string
       lines.push(`- Le prix donné par le propriétaire (${input.nightlyPrice} MAD, sans doute hors frais voyageur) est à ${pct(gap)} du prix médian du secteur, qui inclut les frais. Comparez avec prudence et parlez d'une fourchette.`);
     }
   } else {
-    lines.push('- Le quartier de l\'annonce n\'est pas dans les 11 secteurs de l\'étude : servez-vous des repères de toute la ville ci-dessus.');
+    lines.push('- Le quartier de l\'annonce n\'est pas dans les 16 secteurs de l\'étude : servez-vous des repères de toute la ville ci-dessus.');
   }
-  if (input.bedrooms >= 2) lines.push(`- Pour ${input.bedrooms} chambres, l'étude a ${s.twoBedrooms.n} annonces de 2 chambres, toutes au ${s.twoBedrooms.zone} (${s.twoBedrooms.period}, frais compris) : prix médian ${s.twoBedrooms.night.median} MAD, moitié centrale ${s.twoBedrooms.night.low} à ${s.twoBedrooms.night.high} MAD, médiane de ${s.twoBedrooms.page1Median} MAD en 1re page et de ${s.twoBedrooms.page4Median} MAD en 4e page. Ailleurs, les repères par secteur ci-dessus valent surtout pour les studios et 1 chambre.`);
+  if (input.bedrooms >= 2) lines.push(`- Pour ${input.bedrooms} chambres, l'étude a ${s.twoBedrooms.n} annonces de 2 chambres, toutes au ${s.twoBedrooms.zone} (${s.twoBedrooms.period}, frais compris) : prix médian ${s.twoBedrooms.night.median} MAD, moitié centrale ${s.twoBedrooms.night.low} à ${s.twoBedrooms.night.high} MAD, médiane de ${s.twoBedrooms.page1Median} MAD en 1re page et de ${s.twoBedrooms.page4Median} MAD en 4e page. ${zone && zoneNight(zone, Math.min(input.bedrooms, 4) as 2 | 3 | 4).sameSize >= 5 ? `Pour ce secteur, prix relevé des 2 chambres : ${Math.round(zoneNight(zone, 2).median)} MAD. Il prime sur le Maârif.` : 'Ailleurs, les repères par secteur ci-dessus valent surtout pour les studios et 1 chambre.'}`);
   return lines.join('\n');
 }
 
 // Rapport de prix entre tailles, d'après AirROI (prix moyen par nuit des logements entiers de Casablanca).
 export const sizeRatio: Record<0 | 1 | 2 | 3 | 4, number> = { 0: 610 / 651, 1: 1, 2: 899 / 651, 3: 1340 / 651, 4: 1805 / 651 };
+
+/** Prix du secteur pour une taille de logement : prix relevé s'il existe, sinon prix d'une chambre multiplié par l'écart moyen de la ville. */
+export function zoneNight(zone: StudyZone, bedrooms: keyof typeof sizeRatio) {
+  const scale = (night: { median: number; low: number; high: number }, ratio: number) => ({ median: night.median * ratio, low: night.low * ratio, high: night.high * ratio });
+  if (zone.mixed) return { ...scale(zone.night, bedrooms > 3 ? sizeRatio[4] / sizeRatio[3] : 1), adjusted: bedrooms > 3 || bedrooms < 1, sameSize: zone.mixed[bedrooms as 1 | 2 | 3] ?? 0 };
+  if (zone.two && bedrooms >= 2) return { ...scale(zone.two, sizeRatio[bedrooms] / sizeRatio[2]), adjusted: bedrooms > 2, sameSize: bedrooms === 2 ? zone.two.n : 0 };
+  return { ...scale(zone.night, sizeRatio[bedrooms]), adjusted: bedrooms !== 1, sameSize: 0 };
+}
 
 /**
  * Prix de base conseillé à Casablanca : prix médian affiché par les annonces du même secteur dans l'étude
@@ -143,7 +173,7 @@ export const sizeRatio: Record<0 | 1 | 2 | 3 | 4, number> = { 0: 610 / 651, 1: 1
  */
 export function studyBasePrice(input: { areaId: string; areaOther?: string; bedrooms: number }) {
   const zoneId = studyZoneFor(input.areaId, input.areaOther);
-  const median = zoneId ? casablancaStudy.zones[zoneId].night.median : casablancaStudy.city.night.median;
   const key = Math.min(Math.max(Math.round(input.bedrooms), 0), 4) as 0 | 1 | 2 | 3 | 4;
-  return { price: Math.round(median * sizeRatio[key] / 10) * 10, zone: zoneId ? casablancaStudy.zones[zoneId].name : null };
+  const median = zoneId ? zoneNight(casablancaStudy.zones[zoneId], key).median : casablancaStudy.city.night.median * sizeRatio[key];
+  return { price: Math.round(median / 10) * 10, zone: zoneId ? casablancaStudy.zones[zoneId].name : null };
 }

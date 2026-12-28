@@ -1,4 +1,4 @@
-import { casablancaStudy, studyZoneFor, sizeRatio, type StudyZone } from '@/config/casablanca-study';
+import { casablancaStudy, studyZoneFor, sizeRatio, zoneNight, type StudyZone } from '@/config/casablanca-study';
 import { casablancaMarket, OPEN_MONTHS, OPEN_SHARE } from '@/config/casablanca-market';
 import { areaAdrFactor, areaFromName, casablancaAreas } from '@/config/casablanca-areas';
 import { cityBaselines, type EstimatorCity, type Scenarios } from './estimator';
@@ -27,15 +27,18 @@ export function comparableRange(profile: Profile) {
   const nights = sample?.night ?? published?.night ?? casablancaStudy.city.night;
   const size = profile.bedrooms as keyof typeof sizeRatio;
   const sizeData = casablancaMarket.airroi.byBedrooms[size];
-  const ratio = sizeRatio[size];
+  const own = sample ? zoneNight(sample, size) : null, ratio = own ? 1 : sizeRatio[size];
+  const range = own ?? nights;
   return {
     name: sample?.name ?? published?.area.name ?? 'Casablanca', count: sample?.n ?? published?.area.listings ?? casablancaStudy.listings,
     // Secteurs du relevé du 21 décembre 2026 : appartements d'une chambre ; sinon, ancien relevé (studios et 1 chambre).
     period: sample ? (sample.period ?? casablancaStudy.zonesPeriod) : published ? `toutes tailles, AirROI, ${published.area.period ?? 'nov. 2025 – oct. 2026'}` : `surtout studios et une chambre, ${casablancaStudy.dates}`, local: Boolean(sample), published: Boolean(published), bedrooms: size,
-    low: round10(nights.low * ratio), base: round10(nights.median * ratio), high: round10(nights.high * ratio),
+    low: round10(range.low * ratio), base: round10(range.median * ratio), high: round10(range.high * ratio),
+    // Annonces de la même taille dans ce secteur, et annonces ouvertes pour compter photos et équipements.
+    sameSizeCount: own?.sameSize || undefined, details: sample?.details ?? sample?.n,
     photos: sample?.photos ?? casablancaStudy.city.photos.median,
     amenities: sample?.amenities ?? casablancaStudy.city.amenities.median,
-    sizeCount: sizeData.listings, sizeRate: sizeData.occupancy, adjusted: size !== 1,
+    sizeCount: sizeData.listings, sizeRate: sizeData.occupancy, adjusted: own ? own.adjusted : size !== 1,
   };
 }
 
@@ -55,7 +58,7 @@ export function comparisonText(c: Comparison) {
     `${c.name} · ${c.count} annonces, ${c.period}${c.period.includes('AirROI') ? '' : ', frais voyageurs inclus'}.`,
     `Fourchette centrale ${c.adjusted ? `ajustée selon la taille (AirROI), pour ${size},` : 'observée'} de ${c.low} à ${c.high} MAD. ${c.local ? 'Médianes du groupe' : 'Médianes de la ville (relevé COOHOSTY)'} : ${c.photos} photos et ${c.amenities} équipements.`,
     `À Casablanca, AirROI indique ${c.sizeRate} % d’occupation pour la catégorie ${size} (${c.sizeCount} annonces, ${casablancaMarket.airroi.period}).`,
-    !c.local || c.bedrooms >= 2 ? 'Repère indicatif, échantillon local de même taille insuffisant.' : 'Petit échantillon, comparez les prix à frais et dates équivalents.',
+    !c.local || (c.bedrooms >= 2 && (c.sameSizeCount ?? 0) < 5) ? 'Repère indicatif, échantillon local de même taille insuffisant.' : 'Petit échantillon, comparez les prix à frais et dates équivalents.',
   ].join(' ');
 }
 

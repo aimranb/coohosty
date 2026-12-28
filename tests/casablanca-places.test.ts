@@ -29,6 +29,30 @@ describe('neighbourhood from the position published by Airbnb', () => {
     expect(Math.abs(two.base / 905 - 1)).toBeLessThan(0.05);
     expect(comparableRange({ areaId: 'anfa', bedrooms: 2, type: 'apartment' })!.base).toBeGreaterThan(1400);
   });
+  it('uses the prices surveyed on 28 December 2026 in the outer areas', () => {
+    const base = (areaOther: string, bedrooms: number) => comparableRange({ areaId: areaFromName(areaOther)?.id ?? '', areaOther, bedrooms, type: 'apartment' })!;
+    // Médianes affichées des 2 chambres : 372 à El Oulfa, 480 à Sidi Maârouf, 843 au CIL.
+    for (const [area, price] of [['El Oulfa', 370], ['الألفة', 370], ['Sidi Maarouf', 480], ['CIL', 840]] as const) {
+      expect(base(area, 2)).toMatchObject({ base: price, local: true, adjusted: false });
+      expect(base(area, 2).sameSizeCount).toBeGreaterThanOrEqual(10);
+    }
+    expect(base('CIL', 1).base).toBe(730);
+    expect(base('2 Mars', 1).base).toBe(510);
+    expect(base('Cheikh Khalifa', 1).base).toBe(560);
+    expect(base('El Oulfa', 4).base).toBeGreaterThan(base('El Oulfa', 3).base);
+    expect(base('Maârif', 2)).toMatchObject({ base: 880, adjusted: true });
+    expect(base('Maârif', 2).sameSizeCount).toBeUndefined();
+    expect(base('El Oulfa', 2).details).toBe(12);
+  });
+  it('separates Cheikh Khalifa from CFC and El Oulfa', () => {
+    expect(studyZoneFor('', 'CFC Cheikh Khalifa')).toBe('cheikh-khalifa');
+    expect(studyZoneFor('', 'CFC')).toBe('cfc');
+    expect(correctedPlace('CFC', { lat: 33.5503, lng: -7.6747 })?.name).toBe('Cheikh Khalifa');
+    expect(placeAt({ lat: 33.5505, lng: -7.6974 })?.name).toBe('El Oulfa');
+    expect(placeAt({ lat: 33.5711, lng: -7.6527 })?.name).toBe('CIL');
+    expect(placeAt({ lat: 33.5305, lng: -7.6448 })?.name).toBe('Sidi Maârouf');
+    expect(studyZoneFor('', placeAt({ lat: 33.568, lng: -7.619 })!.name)).toBe('2-mars');
+  });
   it('finds the city too', () => {
     expect(cityAt(elHank)).toEqual({ city: 'Casablanca', cityOther: '' });
     expect(cityAt({ lat: 33.52, lng: -7.82 })?.city).toBe('Casablanca');

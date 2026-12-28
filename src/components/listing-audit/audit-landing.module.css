@@ -215,7 +215,9 @@
 .waiting h2 { font-size: 24px; line-height: 1.25; letter-spacing: -.03em; font-weight: 620; margin: 6px 0 20px; outline: none; text-wrap: balance; }
 .waitingChoices { display: grid; gap: 10px; }
 .waitingChoices button { min-height: 54px; padding: 12px 18px; border: 1px solid #cfc7bd; border-radius: 14px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 550; text-align: start; cursor: pointer; }
-.waitingChoices button:hover, .waitingChoices button[data-chosen] { border-color: var(--orange); background: #fff6ec; }
+.waitingChoices button[data-chosen] { border-color: var(--orange); background: #fff6ec; }
+/* Seulement avec une souris : sur téléphone, la réponse touchée laissait la suivante colorée, comme déjà choisie. */
+@media (hover: hover) and (pointer: fine) { .waitingChoices button:hover { border-color: var(--orange); background: #fff6ec; } }
 .waiting input { width: 100%; height: 54px; padding: 0 16px !important; border: 1px solid #c8c6c2; border-radius: 14px; background: #fff; }
 .waiting .primary { margin-top: 12px; }
 .waiting .primary:disabled { opacity: .5; cursor: default; }

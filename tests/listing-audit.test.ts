@@ -244,7 +244,7 @@ describe('Casablanca study', () => {
     expect(studyZoneFor('anfa')).toBe('ain-diab');
     expect(studyZoneFor('', 'Anfa Park, CFC')).toBe('cfc');
     expect(studyZoneFor('', 'près de Casa Port')).toBe('casa-port');
-    expect(studyZoneFor('', 'Sidi Maarouf')).toBeNull();
+    expect(studyZoneFor('', 'Derb Ghallef')).toBeNull();
     expect(studyZoneFor('', 'Palmier')).toBe('palmier');
     expect(studyZoneFor('', 'près du Parc de la Ligue Arabe')).toBe('palmier');
   });
@@ -265,7 +265,7 @@ describe('Casablanca study', () => {
     expect(brief).toContain('10 % les moins appréciés');
     expect(brief).toContain('-3 %');
     expect(brief).not.toMatch(/USD|\$/);
-    expect(casablancaStudyBrief({ areaId: '', areaOther: 'Sidi Maarouf', bedrooms: 1, nightlyPrice: null })).toContain('pas dans les 11 secteurs');
+    expect(casablancaStudyBrief({ areaId: '', areaOther: 'Derb Ghallef', bedrooms: 1, nightlyPrice: null })).toContain('pas dans les 16 secteurs');
     expect(casablancaStudyBrief({ areaId: 'gauthier', bedrooms: 2, nightlyPrice: 700 })).toContain(`${casablancaStudy.twoBedrooms.n} annonces de 2 chambres`);
   });
   it('is part of the Casablanca prompt only', () => {
@@ -280,7 +280,7 @@ describe('Casablanca study', () => {
 describe('advised price and MAD gain from the Casablanca study', () => {
   it('starts the advised base price from the neighbourhood median of the study', () => {
     expect(studyBasePrice({ areaId: 'maarif', bedrooms: 1 }).price).toBe(640);
-    expect(studyBasePrice({ areaId: '', areaOther: 'Sidi Maarouf', bedrooms: 1 }).price).toBe(550);
+    expect(studyBasePrice({ areaId: '', areaOther: 'Derb Ghallef', bedrooms: 1 }).price).toBe(550);
     expect(studyBasePrice({ areaId: 'maarif', bedrooms: 2 }).price).toBe(880);
     expect(marketContext({ city: 'Casablanca', cityOther: '', areaId: 'maarif', bedrooms: 1 }).pricing?.base).toBe(640);
   });
