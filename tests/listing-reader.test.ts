@@ -51,6 +51,13 @@ describe('listing reader', () => {
     expect([snapshot.responseRate, snapshot.superhost, snapshot.guestFavorite]).toEqual(['Taux de réponse : 99 %', false, false]);
     expect(snapshot.reviewThemes[0]).toEqual({ label: 'Arrivée', count: 9, summary: 'Quelques arrivées compliquées.' });
   });
+  it('reads the position published by Airbnb, and does without it', () => {
+    expect(parseListingPage(html)!.position).toBeUndefined();
+    const located = (extra: object, pdp: object = {}) => parseListingPage(page({ data: { node: { ...node, ...extra, pdpPresentation: { ...node.pdpPresentation, ...pdp } } } }))!.position;
+    expect(located({ location: { coordinate: { latitude: 33.6044, longitude: -7.65499 } } })).toEqual({ lat: 33.6044, lng: -7.65499 });
+    expect(located({}, { location: { latitude: 33.5, longitude: -7.6 } })).toEqual({ lat: 33.5, lng: -7.6 });
+    expect(located({ location: { coordinate: { latitude: null, longitude: null } } })).toBeUndefined();
+  });
   it('gives up on pages it does not understand', () => {
     expect(parseListingPage('<html>Accès refusé</html>')).toBeNull();
     expect(parseListingPage(page({ niobeClientData: [] }))).toBeNull();

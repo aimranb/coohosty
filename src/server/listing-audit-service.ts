@@ -53,6 +53,16 @@ async function ownRequest(id: string, key: string) {
   return record?.source === LISTING_AUDIT_SOURCE ? record : null;
 }
 
+/** Une analyse dure au plus 5 minutes (limite du serveur) : au-delà, elle n'arrivera plus. */
+export const RUNNING_MS = 330_000;
+export async function findResult(id: string, key: string, now = Date.now()) {
+  if (id.length > 40 || !validKey(id, key)) return null;
+  const record = await db.auditRequest.findUnique({ where: { id }, select: { source: true, comments: true, phone: true, createdAt: true } });
+  if (record?.source !== LISTING_AUDIT_SOURCE) return null;
+  const { audit } = splitComments(record.comments);
+  return { audit, unlocked: Boolean(record.phone), state: audit ? 'ready' as const : now - record.createdAt.getTime() < RUNNING_MS ? 'running' as const : 'failed' as const };
+}
+
 /** Enregistre le numéro WhatsApp laissé après la note. Une seule fois : un lien partagé ne permet pas de remplacer le numéro. */
 export async function saveContact(id: string, key: string, contact: ListingContact) {
   const record = await ownRequest(id, key);

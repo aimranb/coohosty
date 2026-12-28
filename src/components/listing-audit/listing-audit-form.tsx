@@ -9,17 +9,21 @@ import { numberLocale } from '@/lib/number-locale';
 import { site, type Locale } from '@/config/site';
 import { savedOrigin } from '@/lib/ad-origin';
 import { estimatorCities } from '@/lib/estimator';
-import { areaFromName, searchAreas } from '@/config/casablanca-areas';
+import { areaFromName } from '@/config/casablanca-areas';
+import { correctedPlace, frenchPlace, placeLabel, searchPlaces, type Position } from '@/config/casablanca-places';
 import { studyZoneFor } from '@/config/casablanca-study';
 import { cleanListingUrl, followUpSchema, listingAuditSchema, listingTypes, notListing, readableLink, MAX_IMAGES, MAX_IMAGE_CHARS } from '@/lib/listing-audit';
-import { auditResponse, progressFormat, type AuditStage } from '@/lib/listing-progress';
+import { auditResponse, progressFormat, type AuditStage, type ProgressOrder } from '@/lib/listing-progress';
+import { saveScore } from '@/lib/saved-score';
 import { AuditProgress, LandingDetails, LandingHero } from './audit-landing';
-import { AuditOrder, type PaymentDetails, type Result } from './listing-result';
+import { AuditOrder, sendAudit, type PaymentDetails, type Result } from './listing-result';
+import { ResumeScore } from './resume-score';
+import { WaitingQuestions, waitingQuestions, type AnswerName, type Answers } from './waiting-questions';
 import ui from './audit-landing.module.css';
 import styles from './listing-audit.module.css';
 
 /** Ce que le site a lu sur l'annonce, montré au propriétaire avant l'analyse. */
-type Found = { title: string; cover: string | null; photos: number; rating: number | null; reviews: number | null };
+type Found = { title: string; cover: string | null; photos: number; rating: number | null; reviews: number | null; position: Position | null; arrival: boolean };
 type Image = { mediaType: 'image/jpeg'; data: string; url: string };
 
 const fields = { listingUrl: '', title: '', description: '', city: 'Casablanca', cityOther: '', areaId: '', areaOther: '', type: 'apartment', bedrooms: '2', nightlyPrice: '', bookedNights: '', instantBook: '', cancellation: '', minNights: '', calendarMonths: '', selfCheckin: '', rating: '', reviews: '' };
@@ -43,6 +47,19 @@ async function compress(file: File): Promise<Image> {
 
 const subscribe = () => () => {};
 
+/** La connexion a coupé pendant l'analyse (téléphone en veille) : le serveur la termine, on va chercher le résultat. */
+async function recoverResult(order: ProgressOrder): Promise<Result | null> {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    try {
+      const { status, body } = await sendAudit('result', { id: order.id, key: order.key });
+      if (body.state === 'ready') return { order, preview: body.preview ?? null, manual: !body.preview, unlocked: body.unlocked };
+      if (status === 404 || status === 400 || body.state === 'failed') return null;
+    } catch { /* encore hors ligne : on réessaie */ }
+    await new Promise(resolve => setTimeout(resolve, 4000));
+  }
+  return null;
+}
+
 type FollowUp = { id: string; key: string; initial: Partial<Fields> };
 export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale; payment: PaymentDetails; followUp?: FollowUp }) {
   const t = useTranslations('listingAudit');
@@ -59,13 +76,22 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
   const [checking, setChecking] = useState(false);
   const [found, setFound] = useState<Found | null>(null);
   const [daily, setDaily] = useState(false);
+  // Questions posées pendant l'analyse : les réponses entrent dans la note avant son affichage.
+  const [questions, setQuestions] = useState<AnswerName[]>([]);
+  const [waiting, setWaiting] = useState<Result | null>(null);
+  const replies = useRef<{ answers: Answers; seen: AnswerName[] } | null>(null);
+  const arrived = useRef<Result | null>(null);
+  const [finishing, setFinishing] = useState(false), [thanks, setThanks] = useState(false);
   const busy = stage !== null;
   const heading = useRef<HTMLHeadingElement>(null);
   const label = useTranslations('listingAudit.landing');
   const [result, setResult] = useState<Result | null>(null);
   const [areaOpen, setAreaOpen] = useState(false);
   const airbnb = readableLink(cleanListingUrl(values.listingUrl)) && failedLink !== values.listingUrl;
-  const areaSuggestions = useMemo(() => (values.areaId ? [] : searchAreas(values.areaOther)), [values.areaId, values.areaOther]);
+  const [located, setLocated] = useState('');
+  const areaSuggestions = useMemo(() => (values.areaId ? [] : searchPlaces(values.areaOther)), [values.areaId, values.areaOther]);
+  // Quartier écrit loin de la position publiée par Airbnb : le serveur prendra celui de la carte, on le dit avant.
+  const mapPlace = values.city === 'Casablanca' ? correctedPlace(values.areaOther, found?.position) : null;
   const submissionKey = useRef('');
   const token = useRef('');
   const honeypot = useRef<HTMLInputElement>(null);
@@ -140,9 +166,11 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
       const response = await fetch('/api/listing-audit/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ listingUrl: url }) });
       const body = await response.json().catch(() => ({}));
       if (response.ok) {
-        const { listing } = body as { url: string; listing: Found & { area: { id: string; name: string } | null; type: string; bedrooms: number | null } };
+        const { listing } = body as { url: string; listing: Found & { area: { id: string; name: string; located: boolean } | null; city: { city: string; cityOther: string } | null; type: string; bedrooms: number | null } };
         setFound(listing);
-        setValues(current => ({ ...current, listingUrl: body.url, type: listing.type, bedrooms: listing.bedrooms === null ? current.bedrooms : String(listing.bedrooms), ...(listing.area && !current.areaOther ? { areaId: listing.area.id, areaOther: listing.area.name } : {}) }));
+        const place = listing.area ? placeLabel(listing.area.name, locale) : '';
+        setLocated(listing.area?.located ? place : '');
+        setValues(current => ({ ...current, listingUrl: body.url, type: listing.type, bedrooms: listing.bedrooms === null ? current.bedrooms : String(listing.bedrooms), ...(listing.city ? listing.city : {}), ...(listing.city && listing.city.city !== 'Casablanca' ? { areaId: '', areaOther: '' } : listing.area ? { areaId: listing.area.id, areaOther: place } : {}) }));
       } else if (body.error === 'read') {
         setFailedLink(url);
         navigate(2);
@@ -151,6 +179,29 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
       }
     } catch { /* la lecture sera retentée au moment de l'analyse */ } finally { setChecking(false); }
     navigate(2);
+  }
+
+  /** Une seule note : l'analyse et les réponses doivent être arrivées toutes les deux. */
+  async function finish() {
+    const next = arrived.current, reply = replies.current;
+    if (!next || !reply) return;
+    arrived.current = null;
+    setFinishing(true);
+    let preview = next.preview, seen: AnswerName[] | undefined = reply.seen;
+    if (preview && Object.values(reply.answers).some(Boolean)) {
+      const completed = await sendAudit('complete', { id: next.order.id, key: next.order.key, ...reply.answers }).then(({ body }) => body.preview, () => null);
+      // Réponses non enregistrées : les questions reviennent sous la note.
+      if (completed) preview = completed; else seen = undefined;
+    }
+    saveScore({ id: next.order.id, key: next.order.key, title: found?.title || values.title, score: preview?.score ?? null });
+    setResult({ ...next, preview, seen });
+    setStage(null); setWaiting(null); setFinishing(false);
+  }
+  function answered(answers: Answers, seen: AnswerName[]) {
+    if (replies.current) return;
+    replies.current = { answers, seen };
+    setQuestions([]); setThanks(seen.length > 0);
+    void finish();
   }
 
   async function submit(event: React.FormEvent) {
@@ -165,7 +216,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
     }
     submissionKey.current ||= crypto.randomUUID();
     setError('');
-    const payload = { ...values, ...(followUp ? { followUp: { id: followUp.id, key: followUp.key } } : {}), images: images.map(({ mediaType, data }) => ({ mediaType, data })), consent, locale, origin: followUp ? '' : savedOrigin(), submissionKey: submissionKey.current, honeypot: honeypot.current?.value ?? '', turnstileToken: token.current || undefined };
+    const payload = { ...values, areaOther: frenchPlace(values.areaOther), ...(followUp ? { followUp: { id: followUp.id, key: followUp.key } } : {}), images: images.map(({ mediaType, data }) => ({ mediaType, data })), consent, locale, origin: followUp ? '' : savedOrigin(), submissionKey: submissionKey.current, honeypot: honeypot.current?.value ?? '', turnstileToken: token.current || undefined };
     const parsed = (followUp ? followUpSchema : listingAuditSchema).safeParse(payload);
     const issues: Record<string, string> = parsed.success ? {} : Object.fromEntries(
       parsed.error.issues.map(issue => [String(issue.path[0]), issue.message])
@@ -178,11 +229,17 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
     setErrors({});
     setDaily(false);
     setStage('reading');
+    const ask = followUp ? [] : waitingQuestions({ arrival: Boolean(found?.arrival), nightlyPrice: values.nightlyPrice, bookedNights: values.bookedNights, priced: values.city === 'Casablanca' });
+    setQuestions(ask); setWaiting(null); setThanks(false);
+    replies.current = ask.length ? null : { answers: {}, seen: [] };
+    arrived.current = null;
+    let order: ProgressOrder | null = null, delivered = false;
+    const deliver = (next: Result) => { delivered = true; arrived.current = next; setWaiting(next); void finish(); };
     requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: 'start' }));
     try {
       const response = await auditResponse(await fetch('/api/listing-audit', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: progressFormat }, body: JSON.stringify(payload),
-      }), setStage);
+      }), setStage, next => { order = next; saveScore({ id: next.id, key: next.key, title: found?.title || values.title, score: null }); });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
         if (body.error === 'followUp') setError(t('followUnavailable'));
@@ -199,15 +256,18 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
         window.location.reload();
         return;
       }
-      setResult({ order: body.order, preview: body.preview, manual: body.manual, unlocked: body.unlocked });
-    } catch { setError(t('errors.unavailable')); } finally { setStage(null); }
+      deliver({ order: body.order, preview: body.preview, manual: body.manual, unlocked: body.unlocked });
+    } catch {
+      const recovered = order ? await recoverResult(order) : null;
+      if (recovered) deliver(recovered); else setError(t('errors.unavailable'));
+    } finally { if (!delivered) { setStage(null); setQuestions([]); } }
   }
 
   if (result) return <div ref={resultRef} className={ui.flow}><AuditOrder locale={locale} result={result} payment={payment}/></div>;
 
   if (step === 1) return <>
     <form ref={formRef} onSubmit={submit} className={ui.start} noValidate>
-      <LandingHero>
+      <LandingHero before={<ResumeScore locale={locale}/>}>
         <div className={ui.entry}>
           <label htmlFor="la-url">{t('fields.listingUrl')}</label>
           <div><Link2 size={20} aria-hidden="true"/>
@@ -223,14 +283,14 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
     <LandingDetails start={() => navigate(1)}/>
   </>;
 
-  const cityField = <div className={styles.field}><label htmlFor="la-city">{t('fields.city')}</label><select id="la-city" value={values.city} onChange={event => { const city = event.target.value; clearErrors('city', 'areaId', 'areaOther', 'cityOther'); setValues(current => ({ ...current, city, areaId: '', areaOther: '' })); }}>{estimatorCities.map(city => <option key={city} value={city}>{city}</option>)}<option value="other">{t('fields.otherCity')}</option></select></div>;
+  const cityField = <div className={styles.field}><label htmlFor="la-city">{t('fields.city')}</label><select id="la-city" value={values.city} onChange={event => { const city = event.target.value; clearErrors('city', 'areaId', 'areaOther', 'cityOther'); setValues(current => ({ ...current, city, areaId: '', areaOther: '' })); }}>{estimatorCities.map(city => <option key={city} value={city}>{placeLabel(city, locale)}</option>)}<option value="other">{t('fields.otherCity')}</option></select></div>;
   const areaField = values.city === 'Casablanca' && <div className={styles.field}>
           <label htmlFor="la-area">{t('fields.area')}</label>
           <div className={styles.areaBox}><input id="la-area" role="combobox" aria-autocomplete="list" aria-expanded={areaOpen} aria-controls="la-area-list" autoComplete="off" placeholder={t('fields.areaPlaceholder')} value={values.areaOther} maxLength={80}
             onFocus={() => setAreaOpen(true)} onBlur={() => setTimeout(() => setAreaOpen(false), 150)} onKeyDown={event => { if (event.key === 'Escape') setAreaOpen(false); }}
             onChange={event => { const text = event.target.value; setAreaOpen(true); if (text.trim()) clearErrors('areaId', 'areaOther'); setValues(current => ({ ...current, areaOther: text, areaId: areaFromName(text)?.id ?? '' })); }} {...aria('areaId')}/>
-          {areaOpen && areaSuggestions.length > 0 && <ul id="la-area-list" role="listbox" className={styles.suggestions}>{areaSuggestions.map(area => <li key={area.id} role="option" aria-selected={values.areaId === area.id}><button type="button" onMouseDown={event => event.preventDefault()} onClick={() => { clearErrors('areaId', 'areaOther'); setValues(current => ({ ...current, areaId: area.id, areaOther: area.name })); setAreaOpen(false); }}>{area.name}</button></li>)}</ul>}</div>
-          <p className={styles.hint}>{values.areaId || studyZoneFor('', values.areaOther) ? t('fields.areaKnown') : values.areaOther.trim().length >= 2 ? t('fields.areaUnknownData') : t('fields.areaHelp')}</p>{fieldError('areaId')}
+          {areaOpen && areaSuggestions.length > 0 && <ul id="la-area-list" role="listbox" className={styles.suggestions}>{areaSuggestions.map(place => <li key={place.name} role="option" aria-selected={false}><button type="button" onMouseDown={event => event.preventDefault()} onClick={() => { clearErrors('areaId', 'areaOther'); setValues(current => ({ ...current, areaId: areaFromName(place.name)?.id ?? '', areaOther: placeLabel(place.name, locale) })); setAreaOpen(false); }}>{placeLabel(place.name, locale)}</button></li>)}</ul>}</div>
+          <p className={styles.hint} role="status">{mapPlace && values.areaOther.trim() ? t('fields.areaMap', { place: placeLabel(mapPlace.name, locale) }) : located && values.areaOther === located ? t(studyZoneFor(values.areaId, values.areaOther) ? 'fields.areaLocated' : 'fields.areaLocatedCity') : values.areaId || studyZoneFor('', values.areaOther) ? t('fields.areaKnown') : values.areaOther.trim().length >= 2 ? t('fields.areaUnknownData') : t('fields.areaHelp')}</p>{fieldError('areaId')}
         </div>;
   const sizeFields = <>
         {values.city === 'other' && <div className={styles.field}><label htmlFor="la-city-other">{t('fields.cityOther')}</label><input id="la-city-other" value={values.cityOther} onChange={set('cityOther')} maxLength={80} {...aria('cityOther')}/>{fieldError('cityOther')}</div>}
@@ -239,7 +299,9 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
   </>;
 
   return <form ref={formRef} className={ui.flow} onSubmit={submit} noValidate>
-    {stage && <AuditProgress stage={stage}/>}
+    {stage && (questions.length > 0
+      ? <WaitingQuestions questions={questions} stage={stage} ready={waiting !== null} busy={finishing} onDone={answered}/>
+      : <AuditProgress stage={waiting ? 'report' : stage} thanks={thanks}/>)}
     <div hidden={busy}>
     {!followUp && <header className={ui.stepHead}>
       <button type="button" onClick={() => navigate(step - 1)} disabled={uploading}><ArrowLeft size={18}/>{label('back')}</button>
@@ -280,7 +342,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
       </fieldset>
       {/* L'annonce a été lue : ville, type et taille sont déjà remplis et restent modifiables. */}
       {found && <details className={styles.more} open={Boolean(errors.cityOther) || values.city !== 'Casablanca' || undefined}>
-        <summary>{values.city === 'other' ? t('fields.otherCity') : values.city} · {t(`types.${values.type}`)}{values.type === 'studio' && values.bedrooms === '0' ? '' : ` · ${t('flow.rooms', { count: Number(values.bedrooms) })}`} <u>{t('flow.edit')}</u></summary>
+        <summary>{values.city === 'other' ? values.cityOther || t('fields.otherCity') : placeLabel(values.city, locale)} · {t(`types.${values.type}`)}{values.type === 'studio' && values.bedrooms === '0' ? '' : ` · ${t('flow.rooms', { count: Number(values.bedrooms) })}`} <u>{t('flow.edit')}</u></summary>
         <div className={styles.grid} style={{ marginTop: 14 }}>{cityField}{sizeFields}</div>
       </details>}
       <div className={styles.grid} style={{ marginTop: 16 }}>

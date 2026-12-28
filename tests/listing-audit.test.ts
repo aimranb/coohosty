@@ -265,7 +265,7 @@ describe('Casablanca study', () => {
     expect(brief).toContain('10 % les moins appréciés');
     expect(brief).toContain('-3 %');
     expect(brief).not.toMatch(/USD|\$/);
-    expect(casablancaStudyBrief({ areaId: '', areaOther: 'Sidi Maarouf', bedrooms: 1, nightlyPrice: null })).toContain('pas dans les 10 secteurs');
+    expect(casablancaStudyBrief({ areaId: '', areaOther: 'Sidi Maarouf', bedrooms: 1, nightlyPrice: null })).toContain('pas dans les 11 secteurs');
     expect(casablancaStudyBrief({ areaId: 'gauthier', bedrooms: 2, nightlyPrice: 700 })).toContain(`${casablancaStudy.twoBedrooms.n} annonces de 2 chambres`);
   });
   it('is part of the Casablanca prompt only', () => {

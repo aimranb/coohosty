@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { suggestArea } from '@/config/casablanca-areas';
+import { areaFromName, suggestArea } from '@/config/casablanca-areas';
+import { cityAt, placeAt } from '@/config/casablanca-places';
 import { cleanListingUrl, readableLink } from '@/lib/listing-audit';
+import { arrivalSignal } from '@/lib/listing-signals';
 import { coverUrl, listingBasics, readListing, resolveRoomUrl } from '@/server/listing-reader';
 import { rateLimit } from '@/server/rate-limit';
 import { readJson, requestIp, sameOrigin } from '@/server/security';
@@ -20,10 +22,15 @@ export async function POST(request: Request) {
     const room = await resolveRoomUrl(url);
     const snapshot = room ? await readListing(room) : null;
     if (!room || !snapshot) return NextResponse.json({ error: 'read' }, { status: 422 });
-    // Quartier proposé seulement quand le titre le nomme sans ambiguïté (« Anfa » désigne plusieurs secteurs).
-    const named = suggestArea(snapshot.title.replace(/[|·•,–—/()]/g, ' '));
-    const area = named && ['maarif', 'racine', 'gauthier', 'bourgogne'].includes(named.id) ? named : null;
-    return NextResponse.json({ url: room, listing: { title: snapshot.title, cover: coverUrl(snapshot.photoUrls[0]), photos: snapshot.photos, rating: snapshot.rating, reviews: snapshot.reviews, area: area ? { id: area.id, name: area.name } : null, ...listingBasics(snapshot) } });
+    // La position publiée par Airbnb situe la ville et le quartier. Sans elle, le quartier est proposé seulement quand le titre
+    // le nomme sans ambiguïté (« Anfa » désigne plusieurs secteurs).
+    const place = snapshot.position ? placeAt(snapshot.position) : null;
+    const named = snapshot.position ? null : suggestArea(snapshot.title.replace(/[|·•,–—/()]/g, ' '));
+    const area = place ? { id: areaFromName(place.name)?.id ?? '', name: place.name, located: true }
+      : named && ['maarif', 'racine', 'gauthier', 'bourgogne'].includes(named.id) ? { id: named.id, name: named.name, located: false } : null;
+    return NextResponse.json({ url: room, listing: { title: snapshot.title, cover: coverUrl(snapshot.photoUrls[0]), photos: snapshot.photos, rating: snapshot.rating, reviews: snapshot.reviews, area, city: snapshot.position ? cityAt(snapshot.position) : null, position: snapshot.position ?? null,
+      // Arrivée autonome déjà lisible sur la page : on ne pose pas la question au propriétaire.
+      arrival: arrivalSignal([...snapshot.amenities, ...snapshot.rules, ...snapshot.highlights], snapshot.missing) !== null, ...listingBasics(snapshot) } });
   } catch {
     return NextResponse.json({ error: 'unavailable' }, { status: 503 });
   }

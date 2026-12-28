@@ -1,5 +1,7 @@
 import 'server-only';
 
+import type { Position } from '@/config/casablanca-places';
+
 // Lecture de la page publique d'une annonce Airbnb, à partir du lien que le propriétaire colle dans le formulaire.
 // Une seule page, celle de son annonce, lue comme un voyageur la verrait. Si Airbnb refuse ou si la page change de
 // format, la lecture renvoie null et le formulaire demande les captures d'écran à la place.
@@ -27,6 +29,8 @@ export type ListingSnapshot = {
   rules: string[];
   safety: string[];
   capacity: number | null;
+  // Position publiée par Airbnb (à quelques centaines de mètres près), absente si la page ne la donne pas.
+  position?: Position;
   // Couchages déclarés pièce par pièce : « Chambre 1 : 2 lits doubles » (absent si la page ne les donne pas).
   beds?: string[];
 };
@@ -191,6 +195,9 @@ export function parseListingPage(html: string): ListingSnapshot | null {
   }
   const groups = (value: unknown) => arr(at(value, 'groupItems')).flatMap(group => arr(at(group, 'items')).map(item => str(at(item, 'title')).trim()).filter(Boolean));
 
+  const coordinate = [at(node, 'location', 'coordinate'), at(pdp, 'location')].map(value => ({ lat: Number(at(value, 'latitude') ?? NaN), lng: Number(at(value, 'longitude') ?? NaN) }))
+    .find(value => Number.isFinite(value.lat) && Number.isFinite(value.lng) && Math.abs(value.lat) <= 90 && Math.abs(value.lng) <= 180 && (value.lat || value.lng));
+
   return {
     title,
     description: plainText(written(at(pdp, 'descriptions', 'longDescriptionHtml'))).slice(0, 6000),
@@ -212,6 +219,7 @@ export function parseListingPage(html: string): ListingSnapshot | null {
     responseTime: str(at(pdp, 'hostInfo', 'responseTimeText')),
     rules: groups(pdp.rules), safety: groups(pdp.safetyAndProperty),
     beds: arr(at(pdp, 'sleepingArrangements', 'stops')).map(stop => ({ room: str(at(stop, 'name')), text: arr(at(stop, 'description', 'descriptions')).map(item => str(at(item, 'text'))).filter(Boolean).join(', ') })).filter(item => item.text).map(item => `${item.room || 'Pièce'} : ${item.text}`),
+    ...(coordinate ? { position: coordinate } : {}),
     capacity: Number.isFinite(Number(pdp.personCapacity ?? node.personCapacity)) ? Number(pdp.personCapacity ?? node.personCapacity) : null,
   };
 }

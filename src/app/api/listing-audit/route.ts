@@ -12,6 +12,8 @@ import { eligibleAudit, saveFollowUp, accessKey, saveAudit, storeListingAudit } 
 import { aiEnabled } from '@/server/listing-audit-ai';
 import { translateAudit } from '@/server/listing-audit-i18n';
 import { evaluateListing, provisionalAudit } from '@/server/listing-evaluation';
+import { areaFromName, casablancaAreas } from '@/config/casablanca-areas';
+import { correctedPlace } from '@/config/casablanca-places';
 import { readListing, resolveRoomUrl, type ListingSnapshot } from '@/server/listing-reader';
 import { auditPreview, listingAuditSchema, notListing, orderNumber, readableLink, splitComments, LISTING_AUDIT_PRICE, type ListingAuditData } from '@/lib/listing-audit';
 
@@ -20,6 +22,8 @@ export const maxDuration = 300;
 
 // Les captures sont envoyées compressées par le navigateur : la limite de Vercel est de 4,5 Mo par requête.
 const BODY_LIMIT = 4_300_000;
+
+const areaName = (id: string) => casablancaAreas.find(area => area.id === id)?.name ?? '';
 
 /** Calcule et enregistre la note provisoire. Un échec ici ne doit jamais faire perdre la demande. */
 async function savedProvisional(id: string, data: ListingAuditData, snapshot: ListingSnapshot | null, unlocked: boolean) {
@@ -61,6 +65,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'validation', read: 'failed', fields: { ...(data.title.length < 3 ? { title: 'required' } : {}), ...(data.images.length === 0 ? { images: 'readFailed' } : {}) } }, { status: 422 });
     }
     if (snapshot) data = { ...data, title: data.title || snapshot.title.slice(0, 200), description: data.description || snapshot.description.slice(0, 8000), rating: data.rating ?? snapshot.rating, reviews: data.reviews ?? snapshot.reviews };
+    // Quartier écrit loin de la position publiée par Airbnb : la position décide, sinon le prix et le revenu sont faux.
+    // Un suivi garde le quartier du premier rapport, pour comparer les deux dates avec les mêmes repères.
+    if (snapshot && !parent && data.city === 'Casablanca') {
+      const place = correctedPlace(data.areaOther || areaName(data.areaId), snapshot.position);
+      if (place) data = { ...data, areaId: areaFromName(place.name)?.id ?? '', areaOther: place.name };
+    }
     // Les limites passent avant l'appel à Claude : chaque audit coûte des crédits. Sur un réseau mobile, beaucoup de
     // visiteurs partagent la même adresse : la limite par connexion reste large, celle du jour protège le budget.
     if (!await rateLimit(`listing-audit:${requestIp(request)}`, 12, 3600)) return NextResponse.json({ error: 'rate' }, { status: 429, headers: { 'Retry-After': '3600' } });
@@ -92,7 +102,7 @@ export async function POST(request: Request) {
         console.error('Listing audit generation failed', error instanceof Error ? error.message : 'Error');
         return NextResponse.json({ ok: true, order, unlocked, preview: await savedProvisional(saved.id, data, snapshot, unlocked), manual: true }, { status: 201 });
       }
-    });
+    }, order);
   } catch (error) {
     if (error instanceof SubmissionConflict) return NextResponse.json({ error: 'conflict' }, { status: 409 });
     console.error('Listing audit unavailable', error instanceof Error ? error.name : 'Error');

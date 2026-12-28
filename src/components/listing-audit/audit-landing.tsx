@@ -32,10 +32,11 @@ function SampleCard() {
   </aside>;
 }
 
-export function LandingHero({ children }: { children: ReactNode }) {
+export function LandingHero({ children, before }: { children: ReactNode; before?: ReactNode }) {
   const t = useTranslations('listingAudit.landing');
   return <div className={ui.hero}>
     <div className={ui.lead}>
+      {before}
       <div className={ui.brand}><ChartNoAxesCombined size={21}/>Coohosty Score</div>
       <h1>{t('title')}</h1>
       <p>{t('intro')}</p>
@@ -129,12 +130,12 @@ export function LandingDetails({ start }: { start: () => void }) {
   </>;
 }
 
-export function AuditProgress({ stage }: { stage: AuditStage }) {
-  const t = useTranslations('listingAudit.landing');
+export function AuditProgress({ stage, thanks }: { stage: AuditStage; thanks?: boolean }) {
+  const t = useTranslations('listingAudit.landing'), flow = useTranslations('listingAudit.flow');
   const index = { reading: 0, photos: 1, analysis: 2, report: 3 }[stage];
   return <section className={ui.progress}>
     <div className={ui.brand}><Clock3 size={18}/>{t('duration')}</div>
-    <h2>{t('processing')}</h2>
+    <h2>{thanks ? flow('waitThanks') : t('processing')}</h2>
     <ol aria-live="polite">
       {['reading', 'photos', 'analysis', 'advice', 'report'].map((name, i) => {
         const n = [0, 1, 2, 2, 3][i];
