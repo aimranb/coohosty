@@ -48,3 +48,15 @@ it('asks for a screenshot when the listing cannot be read', async () => {
   expect(response.status).toBe(422);
   expect(await response.json()).toMatchObject({ read: 'failed', fields: { images: 'readFailed' } });
 });
+it('uses the map when the written neighbourhood is far from the listing', async () => {
+  mocks.read.mockResolvedValue({ title: 'Vue mer', description: '', rating: 4.66, reviews: 115, position: { lat: 33.6044, lng: -7.65499 } });
+  const send = (body: object) => POST(new Request('http://localhost/api/listing-audit', { method: 'POST', headers: { origin: 'http://localhost', 'content-type': 'application/json' }, body: JSON.stringify({ ...input, ...body }) }));
+  await send({ areaId: 'anfa', areaOther: 'Corniche' });
+  expect(mocks.evaluate.mock.calls[0][0]).toMatchObject({ areaId: '', areaOther: 'El Hank' });
+  await send({ areaId: 'anfa', areaOther: '' });
+  expect(mocks.store.mock.calls[1][0]).toMatchObject({ areaOther: 'El Hank' });
+  await send({ areaId: '', areaOther: 'Résidence Yasmine' });
+  expect(mocks.evaluate.mock.calls[2][0]).toMatchObject({ areaOther: 'Résidence Yasmine' });
+  await send({ city: 'Meknès', areaId: '', areaOther: '' });
+  expect(mocks.evaluate.mock.calls[3][0]).toMatchObject({ city: 'Meknès', areaOther: '' });
+});

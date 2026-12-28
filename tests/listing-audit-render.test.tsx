@@ -1,3 +1,4 @@
+import { placeLabel } from '@/config/casablanca-places';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
@@ -83,7 +84,7 @@ describe('listing audit pages', () => {
           payment={{ beneficiary: 'Test', bank: 'Bank', rib: '000 111 222' }}/>
       </NextIntlClientProvider>
     );
-    expect(html).toContain(preview.comparison!.name);
+    expect(html).toContain(placeLabel(preview.comparison!.name, locale));
     expect(html).toContain(messages.listingAudit.landing.indicative);
     expect(html).toContain(label + '</span><strong>AUD-XYZ123</strong>');
     expect(html).not.toContain('listingAudit.');

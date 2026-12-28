@@ -77,7 +77,7 @@ export function evidenceKey(data: ListingAuditData, snapshot: ListingSnapshot | 
   return digest(JSON.stringify([
     'score-4', airbnbRoomUrl(data.listingUrl) ?? data.listingUrl, data.city, data.cityOther, data.areaId,
     data.areaOther, data.city === 'Casablanca' ? null : data.nightlyPrice, data.type, data.bedrooms, data.title, data.description, data.rating, data.reviews,
-    snapshot && { ...snapshot, photoUrls: snapshot.photoUrls.map(url => url.split('?')[0]) },
+    snapshot && { ...snapshot, position: undefined, photoUrls: snapshot.photoUrls.map(url => url.split('?')[0]) },
     gallery.map(p => [p.number, digest(p.data)]), data.images.map(image => digest(image.data)),
   ]));
 }

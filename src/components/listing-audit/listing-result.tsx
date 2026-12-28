@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowRight, Check, LoaderCircle, Lock } from 'lucide-react';
 import { trackAdEvent } from '@/components/analytics/meta-pixel';
@@ -8,15 +8,18 @@ import { site, type Locale } from '@/config/site';
 import { contactSchema, REVIEW_LIMIT, type AuditPreview } from '@/lib/listing-audit';
 import { OPEN_MONTHS } from '@/config/casablanca-market';
 import { numberLocale } from '@/lib/number-locale';
+import { placeLabel } from '@/config/casablanca-places';
+import { updateSaved } from '@/lib/saved-score';
 import { Offer } from './audit-landing';
+import { choices, useChoiceLabel, type AnswerName, type Answers, type ChoiceName } from './waiting-questions';
 import ui from './audit-landing.module.css';
 import styles from './listing-audit.module.css';
 
 export type PaymentDetails = { beneficiary: string; bank: string; rib: string } | null;
 export type Order = { id: string; key: string; number: string; amount: number };
-export type Result = { order: Order; preview: AuditPreview | null; manual?: boolean; unlocked?: boolean };
+export type Result = { order: Order; preview: AuditPreview | null; manual?: boolean; unlocked?: boolean; /** Questions déjà posées pendant l'analyse : elles ne reviennent pas sous la note. */ seen?: AnswerName[] };
 
-async function send(path: string, body: object): Promise<{ status: number; body: { preview?: AuditPreview | null; fields?: Record<string, string> } }> {
+export async function sendAudit(path: string, body: object): Promise<{ status: number; body: { preview?: AuditPreview | null; fields?: Record<string, string>; state?: 'ready' | 'running' | 'failed'; unlocked?: boolean } }> {
   const response = await fetch(`/api/listing-audit/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return { status: response.status, body: await response.json().catch(() => ({})) };
 }
@@ -28,6 +31,9 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
   const number = (value: number) => value.toLocaleString(numberLocale(locale), { maximumFractionDigits: 1 });
   const [preview, setPreview] = useState(result.preview);
   const [unlocked, setUnlocked] = useState(result.unlocked !== false);
+  const score = preview?.score ?? null;
+  useEffect(() => { updateSaved(order.id, score); }, [order.id, score]);
+  const ask = (preview?.ask ?? []).filter(id => !(id === 'price' ? ['nightlyPrice' as const] : id === 'nights' ? ['bookedNights' as const] : asked[id]).every(name => result.seen?.includes(name)));
   const link = `/${locale}/audit-annonce/${order.id}?k=${order.key}`;
   const whatsapp = `${site.whatsapp}?text=${encodeURIComponent(t('whatsappMessage', { amount: order.amount, order: order.number }))}`;
   const first = preview?.fixIds[0];
@@ -51,12 +57,12 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
           {preview.gain && preview.gain.high > 0 && <div><dt>{t(preview.income ? 'gainLabel' : 'flow.gainMarket')}</dt><dd><b>{t('gainValue', { low: number(preview.gain.low), high: number(preview.gain.high) })}</b></dd></div>}
         </dl>
         {preview.gain && preview.gain.high > 0 && <p className={styles.hint}>{preview.income ? t('flow.gainOwn', { value: number(preview.income.reference) }) : t('gainNote')}</p>}
-        <Evidence preview={preview}/>
+        <Evidence preview={preview} locale={locale}/>
         {unlocked && preview.topFix?.fix && first && <div className={styles.free}><strong>{t('topFix')} · {firstLabel}</strong><p dir="auto">{preview.topFix.fix}</p></div>}
       </> : <><h2>{t('manualTitle')}</h2><p className={styles.help} style={{ marginBottom: 0 }}>{unlocked ? t('manualText') : t('flow.manualContact')}</p></>}
       {!unlocked && <ContactGate order={order} fix={firstLabel} onDone={next => { if (next) setPreview(next); setUnlocked(true); }}/>}
     </section>
-    {preview && preview.ask.length > 0 && <QuickQuestions order={order} ask={preview.ask} onDone={setPreview}/>}
+    {preview && ask.length > 0 && <QuickQuestions order={order} ask={ask} onDone={setPreview}/>}
     {preview && <section className={styles.card}>
       {preview.fixIds.length > 1 && <div className={styles.lockedList} style={{ marginTop: 0 }}><strong>{t('lockedTitle')}</strong>
         <ul>{preview.fixIds.slice(1).map((id, index) => <li key={id}><Lock size={15} aria-hidden="true"/><span>{t(`criteria.${id}`)}</span><b><bdi>+{number(preview.fixGains[index + 1])}</bdi> {t('flow.points')}</b></li>)}</ul>
@@ -68,7 +74,7 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
         {preview.rates && preview.base && <p className={styles.hint}>{preview.rates.low === preview.rates.high
           ? t('singleRate', { price: preview.base, rate: preview.rates.low })
           : t('assumptions', { price: preview.base, low: preview.rates.low, high: preview.rates.high })}{preview.prudent && <> {t('flow.prudent', { basis: preview.prudent, months: OPEN_MONTHS })}</>}</p>}
-        {preview.comparison && <p className={styles.hint}>{t('marketReference', preview.comparison)}</p>}
+        {preview.comparison && <p className={styles.hint}>{t('marketReference', { ...preview.comparison, name: placeLabel(preview.comparison.name, locale) })}</p>}
         <div className={ui.confidence} data-level={preview.confidence}>
           <strong>{t('landing.' + preview.confidence)}</strong>
           <span>{t('landing.' + preview.confidence + 'Help')}</span>
@@ -84,7 +90,7 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
 }
 
 /** La photo du propriétaire avec ce qu'il faut y corriger, puis son annonce face à celles de son quartier. */
-function Evidence({ preview }: { preview: AuditPreview }) {
+function Evidence({ preview, locale }: { preview: AuditPreview; locale: Locale }) {
   const t = useTranslations('listingAudit.flow');
   const [broken, setBroken] = useState(false);
   const { cover, versus } = preview;
@@ -99,11 +105,11 @@ function Evidence({ preview }: { preview: AuditPreview }) {
       <figcaption><strong data-level={cover.level}>{t(`cover_${cover.level}`)}</strong><p dir="auto">{cover.observation}</p></figcaption>
     </figure>}
     {rows.length > 0 && versus && <div className={styles.versus}>
-      <h3>{t('versusTitle', { name: versus.name })}</h3>
+      <h3>{t('versusTitle', { name: placeLabel(versus.name, locale) })}</h3>
       <dl>{rows.map(row => { const max = Math.max(row.own, row.area); return <div key={row.id}>
         <dt>{t(row.id)}</dt>
         <dd data-own data-low={row.own < row.area || undefined}><span>{t('you')}</span><i><i style={{ width: `${row.own / max * 100}%` }}/></i><b>{row.own}</b></dd>
-        <dd><span>{versus.wholeCity ? versus.name : t('area')}</span><i><i style={{ width: `${row.area / max * 100}%` }}/></i><b>{row.area}</b></dd>
+        <dd><span>{versus.wholeCity ? placeLabel(versus.name, locale) : t('area')}</span><i><i style={{ width: `${row.area / max * 100}%` }}/></i><b>{row.area}</b></dd>
       </div>; })}</dl>
       <p className={styles.hint}>{t('versusNote', { count: versus.count })}</p>
     </div>}
@@ -127,7 +133,7 @@ function ContactGate({ order, fix, onDone }: { order: Order; fix: string | null;
     if (!contact.success) { setErrors(Object.fromEntries(contact.error.issues.map(issue => [String(issue.path[0]), issue.message]))); return; }
     setBusy(true); setFailed(false);
     try {
-      const response = await send('contact', { id: order.id, key: order.key, ...contact.data });
+      const response = await sendAudit('contact', { id: order.id, key: order.key, ...contact.data });
       if (response.status === 422 && response.body.fields) setErrors(response.body.fields);
       else if (response.status !== 200) setFailed(true);
       else { trackAdEvent('Lead', { content_name: 'listing-audit' }); onDone(response.body.preview ?? null); return; }
@@ -148,18 +154,14 @@ function ContactGate({ order, fix, onDone }: { order: Order; fix: string | null;
 }
 
 type Ask = AuditPreview['ask'][number];
-const choices = {
-  instantBook: ['yes', 'no'], selfCheckin: ['yes', 'no'],
-  calendarMonths: ['1', '3', '6', '12'], minNights: ['1', '2', '3'], cancellation: ['flexible', 'moderate', 'strict'],
-} as const;
-const asked: Record<Exclude<Ask, 'price' | 'nights'>, (keyof typeof choices)[]> = { instant: ['instantBook'], selfcheckin: ['selfCheckin'], calendar: ['calendarMonths', 'minNights'], cancellation: ['cancellation'] };
+const asked: Record<Exclude<Ask, 'price' | 'nights'>, ChoiceName[]> = { instant: ['instantBook'], selfcheckin: ['selfCheckin'], calendar: ['calendarMonths', 'minNights'], cancellation: ['cancellation'] };
 
 /** Réglages qu'Airbnb ne montre pas : une réponse d'un geste, et la note est recalculée tout de suite. */
 function QuickQuestions({ order, ask, onDone }: { order: Order; ask: readonly Ask[]; onDone: (preview: AuditPreview) => void }) {
   const t = useTranslations('listingAudit');
-  const [answers, setAnswers] = useState<Partial<Record<keyof typeof choices | 'nightlyPrice' | 'bookedNights', string>>>({});
+  const [answers, setAnswers] = useState<Answers>({});
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
-  const label = (name: keyof typeof choices, value: string) => name === 'instantBook' || name === 'selfCheckin' ? t(`flow.${value}`) : t(`fields.${name}_${value}`);
+  const label = useChoiceLabel();
   const questions = ask.flatMap(id => id === 'price' || id === 'nights' ? [] : asked[id]);
   const answered = Object.values(answers).some(Boolean);
   async function submit(event: React.FormEvent) {
@@ -167,7 +169,7 @@ function QuickQuestions({ order, ask, onDone }: { order: Order; ask: readonly As
     if (busy || !answered) return;
     setBusy(true); setFailed(false);
     try {
-      const response = await send('complete', { id: order.id, key: order.key, ...answers });
+      const response = await sendAudit('complete', { id: order.id, key: order.key, ...answers });
       if (response.status === 200 && response.body.preview) { onDone(response.body.preview); setBusy(false); return; }
     } catch { /* message ci-dessous */ }
     setFailed(true); setBusy(false);

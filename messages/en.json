@@ -539,7 +539,7 @@
     "retentionTitle": "Retention and rights",
     "retention": "The default retention policy is {retentionDays} days after the last update, unless a service relationship or legal obligation requires longer retention. Contact us to request access, correction or deletion, or to withdraw consent. The operator must review applicable Moroccan data protection requirements and CNDP formalities before launch.",
     "storageTitle": "Browser storage",
-    "storage": "With your choice to use the form, a draft is stored locally on this device to preserve progress. It is cleared after successful submission or when you select clear saved progress. Avoid using shared devices. Admin cookies are essential for secure authentication; no analytics or advertising cookies are installed.",
+    "storage": "With your choice to use the form, a draft is stored locally on this device to preserve progress. It is cleared after successful submission or when you select clear saved progress. Avoid using shared devices. Admin cookies are essential for secure authentication; no analytics or advertising cookies are installed. After a Coohosty Score, the private link to your last result is kept on your device for 30 days so you can come back to it.",
     "advertisingTitle": "Advertising measurement (Meta, TikTok)",
     "advertising": "We use the Meta pixel (Facebook and Instagram) to measure how well our ads perform: page views, estimate requests and clicks to WhatsApp. Meta may set cookies and process this data under its own privacy policy. You can manage your ad preferences in your Facebook or Instagram account settings, or block third-party cookies in your browser. An ad link may carry the name of the ad: we keep it with your request to know which ad works. If you test your listing without leaving your details, we only keep the listing link and its analysis. The TikTok pixel may measure the same actions for our TikTok ads, under TikTok’s own privacy policy."
   },
@@ -925,7 +925,10 @@
       "calendarMonths_1": "1 month",
       "calendarMonths_3": "3 months",
       "calendarMonths_6": "6 months",
-      "calendarMonths_12": "12 months"
+      "calendarMonths_12": "12 months",
+      "areaLocated": "✓ Found from your listing’s location. You can change it.",
+      "areaLocatedCity": "✓ Found from your listing’s location. No local prices for this neighbourhood yet: we will use figures for all of Casablanca.",
+      "areaMap": "On Airbnb, your place is located in {place}: we will use that neighbourhood for your score."
     },
     "types": {
       "apartment": "Apartment",
@@ -1099,7 +1102,19 @@
       "incomeValue": "{value} MAD",
       "gainMarket": "Potential of a comparable home",
       "gainOwn": "Based on your real income. Reference income for comparable homes: {value} MAD per month. An estimate, with no guarantee.",
-      "cleaning": "Cleanliness"
+      "cleaning": "Cleanliness",
+      "resume": "Back to my result",
+      "resumeUntitled": "Your last listing",
+      "resumeForget": "Remove this result from my device",
+      "waitReady": "Your analysis is ready",
+      "waitCount": "Question {index} of {total}",
+      "waitNext": "Next",
+      "waitBack": "Previous question",
+      "waitSkip": "See my score without answering",
+      "waitWhy": "Airbnb does not show these settings. Your answers make your score more accurate.",
+      "waitThanks": "Thank you, your score is on its way",
+      "runningTitle": "Your analysis is running",
+      "runningText": "This page updates by itself. It takes 1 to 2 minutes."
     },
     "proof": {
       "place": "El Oulfa, Casablanca",

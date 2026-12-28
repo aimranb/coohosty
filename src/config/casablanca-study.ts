@@ -13,6 +13,8 @@
  * Les deux périodes donnent presque le même prix (écart médian 0 %, 155 annonces trouvées aux deux dates).
  * Les repères de toute la ville (city, ranking) restent ceux du relevé du 19 décembre 2026, studios compris.
  */
+import { foldPlace, frenchPlace } from './casablanca-places';
+
 export type StudyZone = {
   name: string; n: number;
   night: { median: number; low: number; high: number };
@@ -48,6 +50,9 @@ export const casablancaStudy = {
     bourgogne: { name: 'Bourgogne', n: 20, night: { median: 605, low: 531, high: 685 }, rating: 4.95, reviews: 40, photos: 25, amenities: 43, selfCheckIn: 90, guestFavorite: 70, superhost: 80, parking: 95, outdoor: 50 },
     cfc: { name: 'Casa Finance City (CFC, Anfa Park, Princesses)', n: 20, night: { median: 860, low: 718, high: 1026 }, rating: 4.91, reviews: 41, photos: 30, amenities: 45, selfCheckIn: 85, guestFavorite: 65, superhost: 75, parking: 100, outdoor: 60 },
     'ain-diab': { name: 'Aïn Diab, Corniche, Anfa Place', n: 20, night: { median: 1098, low: 958, high: 1301 }, rating: 4.83, reviews: 30, photos: 20, amenities: 36, selfCheckIn: 60, guestFavorite: 25, superhost: 25, parking: 100, outdoor: 55 },
+    // El Hank : relevé du 28 décembre 2026, même méthode, 22 appartements d'une chambre entre Bourgogne et Anfa Place. Les annonces y disent
+    // « Corniche », mais les prix y sont proches de Bourgogne et loin d'Aïn Diab. Vérifié avec 11 annonces de 2 chambres : 905 MAD, contre 880 calculés.
+    'el-hank': { name: 'El Hank', n: 22, period: 'relevé du 28 décembre 2026, 1 chambre, prix moyen week-end et semaine', night: { median: 637, low: 545, high: 710 }, rating: 4.94, reviews: 22, photos: 24, amenities: 28, selfCheckIn: 77, guestFavorite: 27, superhost: 64, parking: 91, outdoor: 18 },
     oasis: { name: 'Oasis', n: 20, night: { median: 600, low: 536, high: 684 }, rating: 4.95, reviews: 36, photos: 24, amenities: 39, selfCheckIn: 80, guestFavorite: 55, superhost: 75, parking: 100, outdoor: 25 },
     // Casa Port : recherche élargie (Casa Port, Marina, ancienne médina), 30 annonces d'une chambre dont 23 avec des avis.
     // Repère calculé sur ces 23 annonces qui louent déjà (les 30 donnent 1 041 MAD).
@@ -65,6 +70,7 @@ export type StudyZoneId = keyof typeof casablancaStudy.zones;
 
 // Quartier du formulaire (identifiant ou nom écrit) vers un secteur de l'étude.
 const zoneAliases: Record<StudyZoneId, string[]> = {
+  'el-hank': ['el hank', 'al hank', 'hank'],
   maarif: ['maarif', 'maârif', 'bd zerktouni', 'twin center'],
   racine: ['racine', 'massira', 'al massira'],
   gauthier: ['gauthier', 'waterloo'],
@@ -72,7 +78,7 @@ const zoneAliases: Record<StudyZoneId, string[]> = {
   cfc: ['cfc', 'casa finance city', 'casablanca finance city', 'anfa park', 'princesses', 'les princesses'],
   'ain-diab': ['ain diab', 'aïn diab', 'corniche', 'anfa place'],
   oasis: ['oasis', 'beausejour', 'beauséjour'],
-  'casa-port': ['casa port', 'casaport', 'medina', 'médina', 'ancienne medina', 'ancienne médina'],
+  'casa-port': ['casa port', 'casaport', 'marina', 'medina', 'médina', 'ancienne medina', 'ancienne médina'],
   palmier: ['palmier', 'ligue arabe', 'parc de la ligue arabe'],
   centre: ['centre ville', 'centre-ville', 'sidi belyout', 'mohammed v'],
 };
@@ -82,12 +88,12 @@ const areaIdToZone: Record<string, StudyZoneId> = {
   maarif: 'maarif', racine: 'racine', gauthier: 'gauthier', bourgogne: 'bourgogne', anfa: 'ain-diab',
   'sidi-belyout': 'centre',
 };
-const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-']/g, ' ').replace(/\s+/g, ' ').trim();
+const fold = foldPlace;
 
 /** Secteur de l'étude pour un quartier choisi ou écrit, ou null si le quartier n'est pas couvert. */
 export function studyZoneFor(areaId: string, areaOther = ''): StudyZoneId | null {
   if (areaIdToZone[areaId]) return areaIdToZone[areaId];
-  const text = ` ${fold(areaOther)} `;
+  const text = ` ${fold(frenchPlace(areaOther))} `;
   if (!text.trim()) return null;
   for (const [zone, aliases] of Object.entries(zoneAliases) as [StudyZoneId, string[]][]) {
     if (aliases.some(alias => text.includes(` ${fold(alias)} `))) return zone;
@@ -120,7 +126,7 @@ export function casablancaStudyBrief(input: { areaId: string; areaOther?: string
       lines.push(`- Le prix donné par le propriétaire (${input.nightlyPrice} MAD, sans doute hors frais voyageur) est à ${pct(gap)} du prix médian du secteur, qui inclut les frais. Comparez avec prudence et parlez d'une fourchette.`);
     }
   } else {
-    lines.push('- Le quartier de l\'annonce n\'est pas dans les 10 secteurs de l\'étude : servez-vous des repères de toute la ville ci-dessus.');
+    lines.push('- Le quartier de l\'annonce n\'est pas dans les 11 secteurs de l\'étude : servez-vous des repères de toute la ville ci-dessus.');
   }
   if (input.bedrooms >= 2) lines.push(`- Pour ${input.bedrooms} chambres, l'étude a ${s.twoBedrooms.n} annonces de 2 chambres, toutes au ${s.twoBedrooms.zone} (${s.twoBedrooms.period}, frais compris) : prix médian ${s.twoBedrooms.night.median} MAD, moitié centrale ${s.twoBedrooms.night.low} à ${s.twoBedrooms.night.high} MAD, médiane de ${s.twoBedrooms.page1Median} MAD en 1re page et de ${s.twoBedrooms.page4Median} MAD en 4e page. Ailleurs, les repères par secteur ci-dessus valent surtout pour les studios et 1 chambre.`);
   return lines.join('\n');
