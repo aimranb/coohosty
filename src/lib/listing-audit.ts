@@ -465,7 +465,7 @@ export function auditPreview(audit: ListingAudit, unlocked = true) {
     // La photo du propriétaire avec ce qu'il faut y corriger, puis son annonce face à celles de son quartier.
     cover: audit.facts?.cover && cover && cover.level !== 'unknown' ? { url: audit.facts.cover, level: cover.level, observation: tr(cover.observation) } : null,
     // Hors de notre relevé, les médianes de photos et d'équipements restent celles de toute la ville.
-    versus: audit.facts && zone ? { name: zone.local ? zone.name : audit.listing.city, wholeCity: !zone.local, count: zone.local ? zone.count : casablancaStudy.listings, photos: [audit.facts.photos, zone.photos] as const, amenities: [audit.facts.amenities, zone.amenities] as const } : null,
+    versus: audit.facts && zone ? { name: zone.local ? zone.name : audit.listing.city, wholeCity: !zone.local, count: zone.local ? zone.details ?? zone.count : casablancaStudy.listings, photos: [audit.facts.photos, zone.photos] as const, amenities: [audit.facts.amenities, zone.amenities] as const } : null,
     ask: [
       ...quickCriteria.filter(id => audit.criteria.some(item => item.id === id && item.level === 'unknown') && (id !== 'price' || (zone && audit.settings?.city === 'Casablanca' && audit.listing.nightlyPrice === null))),
       // Sans les nuits réservées, le gain affiché reste celui d'un logement comparable, pas le sien.

@@ -30,7 +30,7 @@ describe('comparison sentence', () => {
     const { comparableRange, comparisonText } = await import('@/lib/listing-market');
     expect(comparisonText(comparableRange({ areaId: 'maarif', bedrooms: 1 })!)).toContain('Maârif · 20 annonces, relevé du 21 décembre 2026, 1 chambre, prix moyen week-end et semaine');
     expect(comparisonText(comparableRange({ areaId: '', areaOther: 'Casa Port', bedrooms: 1 })!)).toContain('23 annonces, relevé du 21 décembre 2026, zone élargie, 1 chambre avec avis');
-    expect(comparisonText(comparableRange({ areaId: '', areaOther: 'Sidi Maarouf', bedrooms: 1 })!)).toContain('surtout studios et une chambre, 2 nuits mi-janvier 2027');
+    expect(comparisonText(comparableRange({ areaId: '', areaOther: 'Derb Ghallef', bedrooms: 1 })!)).toContain('surtout studios et une chambre, 2 nuits mi-janvier 2027');
   });
 });
 
