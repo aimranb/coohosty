@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 
 const mocks = vi.hoisted(() => ({ readListing: vi.fn(), saveAudit: vi.fn(), store: vi.fn() }));
-vi.mock('@/server/rate-limit', () => ({ rateLimit: async () => true, dailyAuditLimit: () => 100 }));
+vi.mock('@/server/ai-alert', () => ({ alertAiFailure: vi.fn() }));
+vi.mock('@/server/rate-limit', () => ({ rateLimit: async () => true, dailyAuditLimit: () => 100, AUDITS_PER_HOUR: 40, READS_PER_HOUR: 160 }));
 vi.mock('@/server/turnstile', () => ({ verifyTurnstile: async () => true }));
 vi.mock('@/server/emails', () => ({ deliverEmails: async () => undefined }));
 vi.mock('@/server/listing-reader', async original => ({ ...await original<object>(), readListing: mocks.readListing, listingPhotos: async () => [] }));

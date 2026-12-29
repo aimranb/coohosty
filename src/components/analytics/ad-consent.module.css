@@ -1,0 +1,9 @@
+.banner{position:fixed;z-index:40;inset-inline:12px;bottom:12px;max-width:680px;margin-inline:auto;display:flex;align-items:center;gap:18px;padding:14px 16px;background:#fff;color:#111;border:1px solid #11111129;border-radius:12px;box-shadow:0 12px 40px #1111112e}
+.banner p{flex:1;margin:0;font-size:13px;line-height:1.5;color:#111}
+.banner a{text-decoration:underline;white-space:nowrap}
+.banner div{display:flex;gap:8px;flex:none}
+/* Même taille et même poids : refuser doit être aussi simple qu'accepter. */
+.banner button{min-height:44px;min-width:104px;padding:0 16px;border:1px solid #111;border-radius:8px;background:#fff;color:#111;font-size:14px;font-weight:600}
+@media(hover:hover){.banner button:hover{background:#111;color:#fff}}
+.reopen{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start}
+@media(max-width:620px){.banner{flex-direction:column;align-items:stretch;gap:12px}.banner button{flex:1}}

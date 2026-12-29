@@ -145,7 +145,11 @@ export async function generateAudit(data: ListingAuditData, listing: { snapshot:
     await new Promise(resolve => setTimeout(resolve, 2000));
     response = await send();
   }
-  if (!response.ok) throw new AuditGenerationError(`api ${response.status}`);
+  if (!response.ok) {
+    // Crédit épuisé : Claude répond 400 avec « credit balance is too low ». Seule cette cause est gardée, jamais le texte complet.
+    const credit = response.status < 500 && /credit balance/i.test(await response.text().catch(() => ''));
+    throw new AuditGenerationError(`api ${response.status}${credit ? ' credit' : ''}`);
+  }
   const body = await response.json() as {
     model?: string; stop_reason?: string; content?: { type: string; text?: string }[];
     usage?: { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number };

@@ -502,7 +502,8 @@
     "legal": "Mentions légales",
     "privacy": "Confidentialité",
     "rights": "Tous droits réservés.",
-    "back": "Retour en haut"
+    "back": "Retour en haut",
+    "cookies": "Gérer les cookies"
   },
   "legal": {
     "companyFields": {
@@ -517,31 +518,33 @@
     "publisherTitle": "Éditeur",
     "publisher": "COOHOSTY exploite le site coohosty.com. Contact : {email} · {phone}.",
     "companyTitle": "Informations sur l’entreprise",
-    "company": "La raison sociale, l’adresse du siège et les identifiants d’immatriculation et fiscaux seront complétés par l’exploitant avant le lancement commercial. Aucun identifiant n’est revendiqué ici.",
+    "company": "Pour recevoir les informations légales de l’éditeur, écrivez à {email}.",
     "hostingTitle": "Hébergement",
-    "hosting": "L’application est conçue pour être hébergée par Vercel. Les informations de l’hébergement de production seront confirmées lors du déploiement.",
+    "hosting": "Le site est hébergé par Vercel Inc., États-Unis (vercel.com).",
     "contentTitle": "Services et contenu",
     "content": "Ce site présente des services de co-hosting et d’optimisation des revenus. Le périmètre et les tarifs sont confirmés par un accord individuel. Aucun résultat de revenus ou d’occupation n’est garanti.",
     "brandsTitle": "Marques tierces",
-    "brands": "Airbnb et PriceLabs sont mentionnés uniquement à titre de compatibilité et d’information sur les outils. COOHOSTY ne revendique aucune affiliation ni approbation."
+    "brands": "Airbnb, Booking.com, Vrbo, PriceLabs et AirROI sont cités pour expliquer nos outils et nos sources. COOHOSTY n’est ni affiliée à ces entreprises, ni approuvée par elles. Le Coohosty Score est notre propre note."
   },
   "privacy": {
     "title": "Politique de confidentialité",
     "intro": "Comment nous traitons les informations que vous nous confiez.",
     "controllerTitle": "Contact et responsabilité",
-    "controller": "COOHOSTY est responsable des informations transmises via ce site. Contact confidentialité : {email}. Les informations complètes sur l’entité juridique doivent être renseignées avant le lancement commercial.",
+    "controller": "COOHOSTY est responsable des informations transmises via ce site. Pour toute question sur vos données : {email} ou {phone}.",
     "dataTitle": "Données collectées",
-    "data": "Nous collectons les coordonnées, les informations sur le bien, sa situation, les autorisations, les objectifs, les photos facultatives, le consentement horodaté et le statut de la demande. Les sessions administrateur et les identifiants de limitation de sécurité sont également enregistrés.",
+    "data": "Demande d’accompagnement : vos coordonnées, les informations sur votre bien, vos objectifs, les photos que vous ajoutez, la date de votre accord et le suivi de la demande. Coohosty Score : le lien de votre annonce, son contenu public (textes, photos, note, avis résumés), vos réponses (prix, nuits réservées, réglages) et les captures que vous ajoutez, puis votre prénom et votre numéro WhatsApp si vous choisissez de les laisser. Pour limiter les abus, nous gardons aussi un identifiant technique calculé à partir de votre adresse IP. Il est effacé après son expiration, en général sous deux jours.",
     "purposeTitle": "Finalités et consentement",
-    "purpose": "Vos informations servent à étudier votre bien, répondre à votre demande et fournir les services sollicités. L’envoi nécessite votre consentement. Nous ne vendons pas vos données.",
+    "purpose": "Vos informations servent à noter votre annonce, étudier votre bien, répondre à votre demande et fournir les services demandés. Nous vous contactons seulement si vous nous laissez vos coordonnées avec votre accord. Nous ne vendons pas vos données.",
     "providersTitle": "Prestataires",
-    "providers": "PostgreSQL stocke les demandes. Cloudinary conserve les photos facultatives avec accès restreint. Resend envoie les e-mails. Vercel peut héberger l’application. Ces prestataires peuvent traiter des données hors du Maroc ; les formalités de transfert et réglementaires doivent être examinées avant le lancement. Lorsque le service est activé, PriceLabs traite l’adresse du logement et le nombre de chambres pour établir un repère de revenus locatifs ; vos coordonnées ne sont pas transmises à PriceLabs.",
+    "providers": "Ces prestataires traitent des données pour nous : Vercel (hébergement), notre hébergeur de base de données (demandes et résultats) et Anthropic, dont l’IA Claude analyse les annonces. Anthropic reçoit le contenu public de l’annonce, ses photos, vos réponses et vos captures ; nous ne lui envoyons ni votre nom ni votre numéro. Évitez donc les captures qui montrent des informations personnelles. Nous échangeons avec vous sur WhatsApp. D’autres services peuvent être activés : Resend (e-mails), Cloudinary (photos ajoutées à une demande), Cloudflare (blocage des robots) et PriceLabs (estimation de revenu, à partir de l’adresse du bien et du nombre de chambres, jamais de vos coordonnées). Ces prestataires peuvent traiter des données hors du Maroc.",
     "retentionTitle": "Conservation et droits",
-    "retention": "La durée de conservation par défaut est de {retentionDays} jours après la dernière modification, sauf relation de service ou obligation légale justifiant une durée supérieure. Contactez-nous pour accéder, rectifier ou supprimer vos données, ou retirer votre consentement. L’exploitant doit examiner les exigences marocaines de protection des données et les formalités CNDP avant le lancement.",
+    "retention": "Nous gardons vos informations {retentionDays} jours au plus après la dernière modification, sauf si une prestation en cours ou une obligation légale demande plus longtemps. Selon la loi 09-08, vous pouvez demander à voir, corriger ou supprimer vos données, vous opposer à leur utilisation ou retirer votre accord : écrivez à {email}. Vous pouvez aussi vous adresser à la CNDP, l’autorité marocaine de protection des données (cndp.ma).",
     "storageTitle": "Stockage sur votre appareil",
-    "storage": "Lorsque vous utilisez le formulaire, un brouillon est conservé localement pour préserver votre progression. Il est effacé après l’envoi réussi ou via le bouton d’effacement. Évitez les appareils partagés. Les cookies administrateur servent uniquement à l’authentification ; aucun cookie publicitaire ou analytique n’est installé. Après un Coohosty Score, le lien privé de votre dernier résultat est gardé 30 jours sur votre appareil pour vous permettre de le reprendre.",
-    "advertisingTitle": "Mesure publicitaire (Meta, TikTok)",
-    "advertising": "Nous utilisons le pixel Meta (Facebook et Instagram) pour mesurer l’efficacité de nos publicités : pages vues, demandes d’estimation et clics vers WhatsApp. Meta peut déposer des cookies et traiter ces données selon sa propre politique de confidentialité. Vous pouvez gérer vos préférences publicitaires dans les paramètres de votre compte Facebook ou Instagram, ou bloquer les cookies tiers dans votre navigateur. Le lien d’une publicité peut contenir son nom : nous le gardons avec votre demande pour savoir quelle publicité fonctionne. Si vous testez votre annonce sans laisser vos coordonnées, nous gardons seulement le lien et l’analyse de l’annonce. Le pixel TikTok peut mesurer les mêmes actions pour nos publicités TikTok, selon les règles de confidentialité de TikTok."
+    "storage": "Le brouillon d’un formulaire est gardé sur votre appareil pour ne pas perdre vos réponses. Il est effacé après l’envoi ou avec le bouton d’effacement. Après un Coohosty Score, le lien privé de votre dernier résultat y reste 30 jours. Votre choix sur les cookies y reste six mois au plus. Évitez les appareils partagés. Les cookies d’administration servent seulement à la connexion de notre équipe.",
+    "advertisingTitle": "Cookies publicitaires (Meta, TikTok)",
+    "advertising": "Ces cookies ne sont utilisés que si vous les acceptez. Ils nous disent quelles publicités amènent des visiteurs : pages vues, note affichée, numéro laissé (sans le numéro lui-même) et clic vers WhatsApp. Meta (Facebook et Instagram), et TikTok quand nous y faisons de la publicité, reçoivent ces informations avec des données techniques comme votre adresse IP, et les traitent selon leurs propres règles, y compris hors du Maroc. Vous pouvez changer d’avis à tout moment avec « Gérer les cookies », en bas de chaque page. Même sans cookies, le nom de la publicité présent dans le lien est gardé avec votre demande.",
+    "cndpTitle": "Déclaration CNDP",
+    "cndp": "Ce traitement a été notifié à la CNDP sous la référence {reference}."
   },
   "errors": {
     "title": "Un problème est survenu.",
@@ -792,7 +795,7 @@
       "description": "Description",
       "open": "Voir les 5 améliorations",
       "benefits": "12 critères",
-      "benchmark": "198 annonces relevées à Casablanca",
+      "benchmark": "Plus de 300 annonces relevées à Casablanca",
       "gallery": "Jusqu’à 10 photos analysées",
       "follow": "Suivi gratuit à 30 jours",
       "process": "Comment ça marche ?",
@@ -1125,5 +1128,12 @@
       "three": "Une description complète au lieu d’une phrase",
       "four": "Une nouvelle photo de couverture et 15 photos classées"
     }
+  },
+  "consent": {
+    "title": "Cookies publicitaires",
+    "text": "COOHOSTY souhaite utiliser des cookies publicitaires ({names}) pour savoir quelles publicités fonctionnent. Le site marche de la même façon si vous refusez.",
+    "more": "En savoir plus",
+    "refuse": "Refuser",
+    "accept": "Accepter"
   }
 }

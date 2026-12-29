@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     if (!order.success) return NextResponse.json({ error: 'invalid' }, { status: 400 });
     const contact = contactSchema.safeParse(raw);
     if (!contact.success) return NextResponse.json({ error: 'validation', fields: Object.fromEntries(contact.error.issues.map(issue => [String(issue.path[0]), issue.message])) }, { status: 422 });
-    if (!await rateLimit(`listing-contact:${requestIp(request)}`, 30, 3600)) return NextResponse.json({ error: 'rate' }, { status: 429 });
+    if (!await rateLimit(`listing-contact:${requestIp(request)}`, 60, 3600)) return NextResponse.json({ error: 'rate' }, { status: 429 });
     const { id, key } = order.data;
     const saved = await saveContact(id, key, contact.data);
     if (!saved) return NextResponse.json({ error: 'invalid' }, { status: 404 });

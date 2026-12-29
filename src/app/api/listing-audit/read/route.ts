@@ -5,7 +5,7 @@ import { cityAt, placeAt } from '@/config/casablanca-places';
 import { cleanListingUrl, readableLink } from '@/lib/listing-audit';
 import { arrivalSignal } from '@/lib/listing-signals';
 import { coverUrl, listingBasics, readListing, resolveRoomUrl } from '@/server/listing-reader';
-import { rateLimit } from '@/server/rate-limit';
+import { rateLimit, READS_PER_HOUR } from '@/server/rate-limit';
 import { readJson, requestIp, sameOrigin } from '@/server/security';
 
 export const runtime = 'nodejs';
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const body = z.object({ listingUrl: z.string().max(3000) }).safeParse(await readJson(request).catch(() => null));
     const url = body.success ? cleanListingUrl(body.data.listingUrl) : '';
     if (!readableLink(url)) return NextResponse.json({ error: 'invalid' }, { status: 400 });
-    if (!await rateLimit(`listing-read:${requestIp(request)}`, 60, 3600)) return NextResponse.json({ error: 'rate' }, { status: 429 });
+    if (!await rateLimit(`listing-read:${requestIp(request)}`, READS_PER_HOUR, 3600)) return NextResponse.json({ error: 'rate' }, { status: 429 });
     const room = await resolveRoomUrl(url);
     const snapshot = room ? await readListing(room) : null;
     if (!room || !snapshot) return NextResponse.json({ error: 'read' }, { status: 422 });

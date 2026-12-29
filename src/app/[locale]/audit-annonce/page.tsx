@@ -1,7 +1,7 @@
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { isLocale, site } from '@/config/site';
+import { isLocale, locales, site } from '@/config/site';
 import { ListingAuditForm } from '@/components/listing-audit/listing-audit-form';
 import { paymentDetails } from '@/server/payment';
 import styles from '@/components/listing-audit/listing-audit.module.css';
@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = await getTranslations({ locale, namespace: 'listingAudit' });
-  return { title: t('metaTitle'), description: t('metaDescription'), alternates: { canonical: `${site.url}/${locale}/audit-annonce` } };
+  return { title: t('metaTitle'), description: t('metaDescription'), alternates: { canonical: `${site.url}/${locale}/audit-annonce`, languages: { ...Object.fromEntries(locales.map(language => [language, `${site.url}/${language}/audit-annonce`])), 'x-default': `${site.url}/${site.seo.defaultLocale}/audit-annonce` } } };
 }
 
 export default async function ListingAuditPage({ params }: { params: Promise<{ locale: string }> }) {

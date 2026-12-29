@@ -59,6 +59,9 @@ export const casablancaStudy = {
     // El Hank : relevé du 28 décembre 2026, même méthode, 22 appartements d'une chambre entre Bourgogne et Anfa Place. Les annonces y disent
     // « Corniche », mais les prix y sont proches de Bourgogne et loin d'Aïn Diab. Vérifié avec 11 annonces de 2 chambres : 905 MAD, contre 880 calculés.
     'el-hank': { name: 'El Hank', n: 22, period: 'relevé du 28 décembre 2026, 1 chambre, prix moyen week-end et semaine', night: { median: 637, low: 545, high: 710 }, rating: 4.94, reviews: 22, photos: 24, amenities: 28, selfCheckIn: 77, guestFavorite: 27, superhost: 64, parking: 91, outdoor: 18 },
+    // Val d'Anfa : relevé du 28 décembre 2026 (nuit), à moins de 550 m du centre du quartier et plus près de lui que des quartiers voisins.
+    // Les annonces y disent souvent « Racine » ou « Bourgogne ». 8 annonces de 2 chambres : 710 MAD, contre 850 avec l'écart moyen de la ville.
+    'val-d-anfa': { name: 'Val d’Anfa', n: 23, details: 12, period: 'relevé du 28 décembre 2026, 1 chambre, prix moyen week-end et semaine', night: { median: 615, low: 542, high: 688 }, two: { n: 8, median: 710, low: 684, high: 731 }, rating: 4.87, reviews: 37, photos: 26, amenities: 45, selfCheckIn: 83, guestFavorite: 42, superhost: 83, parking: 100, outdoor: 50 },
     // Relevé du 28 décembre 2026 (soir), mêmes dates : prix lus dans les résultats limités à la carte de chaque secteur (semaine et week-end),
     // photos et équipements lus sur 12 annonces par secteur. L'outil donnait à ces quartiers les prix de toute la ville : un 2 chambres
     // d'El Oulfa était annoncé à 760 MAD, contre 372 affichés.
@@ -89,6 +92,7 @@ const zoneAliases: Record<StudyZoneId, string[]> = {
   // « CFC Cheikh Khalifa » : l'hôpital est à 1,7 km de CFC et les prix y sont bien plus bas. Il passe donc avant CFC.
   'cheikh-khalifa': ['cheikh khalifa', 'cheick khalifa', 'sheikh khalifa'],
   'el-hank': ['el hank', 'al hank', 'hank'],
+  'val-d-anfa': ['val d anfa', 'val anfa'],
   cil: ['cil'],
   '2-mars': ['2 mars', 'deux mars', 'hermitage'],
   'el-oulfa': ['el oulfa', 'oulfa'],
@@ -148,7 +152,7 @@ export function casablancaStudyBrief(input: { areaId: string; areaOther?: string
       lines.push(`- Le prix donné par le propriétaire (${input.nightlyPrice} MAD, sans doute hors frais voyageur) est à ${pct(gap)} du prix médian du secteur, qui inclut les frais. Comparez avec prudence et parlez d'une fourchette.`);
     }
   } else {
-    lines.push('- Le quartier de l\'annonce n\'est pas dans les 16 secteurs de l\'étude : servez-vous des repères de toute la ville ci-dessus.');
+    lines.push('- Le quartier de l\'annonce n\'est pas dans les 17 secteurs de l\'étude : servez-vous des repères de toute la ville ci-dessus.');
   }
   if (input.bedrooms >= 2) lines.push(`- Pour ${input.bedrooms} chambres, l'étude a ${s.twoBedrooms.n} annonces de 2 chambres, toutes au ${s.twoBedrooms.zone} (${s.twoBedrooms.period}, frais compris) : prix médian ${s.twoBedrooms.night.median} MAD, moitié centrale ${s.twoBedrooms.night.low} à ${s.twoBedrooms.night.high} MAD, médiane de ${s.twoBedrooms.page1Median} MAD en 1re page et de ${s.twoBedrooms.page4Median} MAD en 4e page. ${zone && zoneNight(zone, Math.min(input.bedrooms, 4) as 2 | 3 | 4).sameSize >= 5 ? `Pour ce secteur, prix relevé des 2 chambres : ${Math.round(zoneNight(zone, 2).median)} MAD. Il prime sur le Maârif.` : 'Ailleurs, les repères par secteur ci-dessus valent surtout pour les studios et 1 chambre.'}`);
   return lines.join('\n');
