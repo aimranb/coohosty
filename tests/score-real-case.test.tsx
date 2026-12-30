@@ -9,7 +9,7 @@ import { auditPreview, buildAudit, completeAudit, fixStage, listingAuditSchema, 
 import { bedConflict, cleaningIssue, titleSignal } from '@/lib/listing-signals';
 import { priceLabsSettings } from '@/lib/pricelabs';
 import { userPrompt } from '@/server/listing-audit-ai';
-import { translateAudit } from '@/server/listing-audit-i18n';
+import { hasDialect, translateAudit } from '@/server/listing-audit-i18n';
 import { publishable, stableOutput } from '@/server/listing-evaluation';
 import { parseListingPage, snapshotBrief } from '@/server/listing-reader';
 
@@ -115,6 +115,21 @@ it('7. TikTok is loaded only with a valid pixel number, and receives the events'
 });
 
 describe('8. the report speaks the owner’s language', () => {
+  it('asks again, once, for the Arabic sentences written in Darija', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test');
+    const audit = await build(), calls: number[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: { body: string }) => {
+      const sent = JSON.parse(JSON.parse(init.body).messages[0].content) as { n: number; text: string }[];
+      calls.push(sent.length);
+      return new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ texts: sent.map(({ n }) => ({ n, text: calls.length === 1 && n < 2 ? 'الصورة كتبين الصالون، مضيء بزاف' : 'صورة مضيئة جدًا' })) }) }] }));
+    }));
+    const arabic = await translateAudit(audit, 'ar');
+    expect(calls).toEqual([auditTexts(audit).length, 2]);
+    expect(Object.values(arabic.i18n!.texts).some(hasDialect)).toBe(false);
+    // Phrases vues en ligne le 30 décembre 2026, puis de l'arabe standard qui ne doit pas être pris pour de la darija.
+    for (const mixed of ['خلي شي واحد يدوز بلائحة مراقبة', 'قرا التقييمات الخمسة باش تعرف', 'الصورة 1 كتبين الصالون']) expect(hasDialect(mixed)).toBe(true);
+    for (const clean of ['اقرأ التقييمات الخمسة لكي تعرف سبب خيبة الضيوف', 'وضّح كتابةً كيفية الوصول', 'كيلومتران من الشاطئ، وكتاب ترحيب', 'اكتب شيئًا عن الحي', 'الأشياء كثيرة في كتالوج جاهز']) expect(hasDialect(clean)).toBe(false);
+  });
   it('translates every sentence of the listing, and keeps French when the service fails', async () => {
     vi.stubEnv('ANTHROPIC_API_KEY', 'test');
     const audit = await build();

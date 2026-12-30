@@ -42,9 +42,9 @@ export function orderMessage(state: OrderState, locale: string, { name, number, 
     if (state === 'check') return `${hello} شكراً. نتحقق الآن من تحويلك للطلب ${number}. هل يمكنك أن ترسل لنا وصل التحويل هنا؟`;
     if (state === 'todo') return `${hello} توصلنا بدفعتك (${number}). ${complete ? `هذا تقريرك الكامل: ${link}` : 'فريقنا يُنهي تقريرك وسنرسله لك هنا.'} لنبدأ التصحيحات، أضف COOHOSTY كمضيف مشارك على Airbnb، دون أن تعطينا كلمة مرورك.`;
     if (state === 'done') return `${hello} انتهينا من تصحيح إعلانك (${number}). يمكنك مراجعته الآن على Airbnb. تقريرك هنا: ${link}`;
-    if (state === 'followup') return `${hello} مرّ 30 يوماً على تقريرك (${number}). أعد الاختبار مجاناً لترى نقطتك الجديدة: ${link}`;
+    if (state === 'followup') return `${hello} مرّ 30 يوماً على تقريرك (${number}). أعد الاختبار مجاناً لترى تقييمك الجديد: ${link}`;
     if (refused) return `${hello} لم يصلنا بعد تحويل ${price} درهم للطلب ${number}. هل يمكنك أن ترسل لنا وصل التحويل؟ معلومات الحساب هنا: ${link}`;
-    return `${hello} شكراً لأنك جربت Coohosty Score. ${score === null ? 'نتيجتك هنا' : `نقطة إعلانك هي ${score}/100. نتيجتك هنا`}: ${link}\nهل تريد أن ينجز فريقنا التصحيحات بدلاً منك مقابل ${price} درهماً؟`;
+    return `${hello} شكراً لأنك جربت Coohosty Score. ${score === null ? 'نتيجتك هنا' : `تقييم إعلانك هو ${score}/100. نتيجتك هنا`}: ${link}\nهل تريد أن ينجز فريقنا التصحيحات بدلاً منك مقابل ${price} درهماً؟`;
   }
   if (locale === 'en') {
     const hello = `Hello ${name},`;
