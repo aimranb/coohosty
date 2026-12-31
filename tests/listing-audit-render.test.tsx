@@ -40,8 +40,9 @@ describe('listing audit pages', () => {
     );
     const copy = messages.listingAudit.landing;
     for (const text of [copy.start, copy.title, copy.faq, copy.credit, copy.follow, '0 MAD', '490 MAD', 'id="la-url"', 'id="audit-example"', 'id="audit-offer"']) expect(html).toContain(text);
-    // Le guide vidéo montre l'ancien parcours (numéro avant la note) : masqué jusqu'au prochain tournage.
-    expect(html).not.toContain('/videos/guide-coohosty-score');
+    // Démo tournée le 31 décembre 2026 sur le parcours actuel : français et anglais. Elle n'est téléchargée qu'au clic.
+    expect(html.includes(`/videos/guide-coohosty-score-${locale}-v2.mp4`)).toBe(locale !== 'ar');
+    if (locale !== 'ar') expect(html).toContain('preload="none"');
     expect(html).toContain(copy.applied);
     for (const field of ['la-phone', 'la-name', 'la-area', 'la-images']) expect(html).not.toContain('id="' + field + '"');
     expect(html.match(/<tbody>[\s\S]*?<\/tbody>/)?.[0].match(/<tr>/g)).toHaveLength(9);
