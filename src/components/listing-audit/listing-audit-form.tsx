@@ -96,7 +96,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
   const token = useRef('');
   const honeypot = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (result) { trackAdEvent('ViewContent', { content_name: 'listing-score' }); resultRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [result]);
+  useEffect(() => { if (result) { trackAdEvent('ViewContent', { content_name: 'Coohosty Score' }); resultRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [result]);
   const onToken = useCallback((value: string) => { token.current = value; }, []);
 
   // Efface le message d'un champ dès qu'il est corrigé, sans redéplacer le focus.

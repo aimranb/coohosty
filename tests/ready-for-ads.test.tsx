@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 
 const mocks = vi.hoisted(() => ({ rateLimit: vi.fn(), push: vi.fn(), email: vi.fn() }));
 vi.mock('@/server/rate-limit', () => ({ rateLimit: mocks.rateLimit }));
@@ -58,6 +58,11 @@ describe('advertising cookies need consent', () => {
     expect(readFileSync('src/components/analytics/meta-pixel.tsx', 'utf8')).toMatch(/'1201158839276033'[\s\S]*'autoConfig',false/);
     expect(['/fr/audit-annonce/cmy123', '/ar/audit-annonce', '/fr'].map(isPrivatePage)).toEqual([true, false, false]);
   });
+});
+
+it('sends a Lead to the ad pixels only from Coohosty Score', () => {
+  const senders = globSync('src/**/*.tsx').filter(file => /trackAdEvent\('Lead'/.test(readFileSync(file, 'utf8')));
+  expect(senders.map(file => file.replaceAll('\\', '/'))).toEqual(['src/components/listing-audit/listing-result.tsx']);
 });
 
 it('publishes finished legal texts in the three languages', () => {
