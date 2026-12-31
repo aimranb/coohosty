@@ -190,10 +190,18 @@
     "password": "Password",
     "signIn": "Sign in",
     "signingIn": "Signing in…",
-    "loginError": "Invalid credentials or sign-in unavailable.",
+    "loginError": "Wrong email or password. Tap the eye to check the password.",
     "statusNEW": "New",
     "statusIN_PROGRESS": "In progress",
-    "statusAUDIT_SENT": "Audit sent"
+    "statusAUDIT_SENT": "Audit sent",
+    "loginBlocked": "Too many attempts. Wait 15 minutes, then try again.",
+    "loginDown": "Sign-in isn’t possible right now. Check your connection, then try again.",
+    "showPassword": "Show password",
+    "useCode": "Sign in with a code",
+    "usePassword": "Sign in with the password",
+    "code": "8-digit code",
+    "codeHelp": "On your computer, open Commandes, then “Connecter un téléphone”.",
+    "codeError": "This code is wrong or expired. Get a new one on your computer."
   },
   "meta": {
     "title": "COOHOSTY — Co-hosting & revenue management in Morocco",

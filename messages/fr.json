@@ -190,10 +190,18 @@
     "password": "Mot de passe",
     "signIn": "Se connecter",
     "signingIn": "Connexion…",
-    "loginError": "Identifiants invalides ou connexion indisponible.",
+    "loginError": "E-mail ou mot de passe incorrect. Appuyez sur l’œil pour vérifier le mot de passe.",
     "statusNEW": "Nouvelle",
     "statusIN_PROGRESS": "En cours",
-    "statusAUDIT_SENT": "Audit envoyé"
+    "statusAUDIT_SENT": "Audit envoyé",
+    "loginBlocked": "Trop d’essais. Attendez 15 minutes, puis réessayez.",
+    "loginDown": "Connexion impossible pour le moment. Vérifiez votre réseau, puis réessayez.",
+    "showPassword": "Afficher le mot de passe",
+    "useCode": "Se connecter avec un code",
+    "usePassword": "Se connecter avec le mot de passe",
+    "code": "Code à 8 chiffres",
+    "codeHelp": "Sur votre ordinateur, ouvrez Commandes, puis « Connecter un téléphone ».",
+    "codeError": "Ce code est faux ou expiré. Demandez-en un nouveau sur votre ordinateur."
   },
   "meta": {
     "title": "COOHOSTY — Co-hosting et gestion de revenus au Maroc",

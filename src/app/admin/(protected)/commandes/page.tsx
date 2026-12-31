@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { OrderActions } from '@/components/admin/order-actions';
+import { LoginCode } from '@/components/admin/login-code';
 import { PhoneSetup } from '@/components/admin/phone-setup';
 import { DeleteOrders } from '@/components/admin/delete-orders';
 import { LiveOrders } from '@/components/admin/live-orders';
@@ -55,6 +56,7 @@ export default async function OrdersPage() {
     <header className={styles.heading}><h1>Commandes</h1><p>{todo ? `${todo} chose${todo > 1 ? 's' : ''} à faire` : 'Rien à faire pour le moment'}</p></header>
     {!tracking || !phones ? <p className={styles.notice} role="alert">Le suivi n’est pas encore prêt dans la base de données. Relancez le déploiement dans Vercel, puis rouvrez cette page.</p>
       : <PhoneSetup publicKey={pushKeys().publicKey} devices={phones}/>}
+    <LoginCode/>
     {!orders.length && <p className={styles.empty}>Les clients qui laissent leur numéro après leur note apparaîtront ici.</p>}
     {sections.map(({ state, title, help, closed }) => {
       const rows = orders.filter(order => order.state === state);
