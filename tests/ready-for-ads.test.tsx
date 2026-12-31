@@ -9,6 +9,7 @@ import sitemap from '@/app/sitemap';
 import { listingAuditSchema } from '@/lib/listing-audit';
 import { aiFailure, alertAiFailure } from '@/server/ai-alert';
 import { generateAudit } from '@/server/listing-audit-ai';
+import { isPrivatePage } from '@/components/analytics/ad-consent';
 import { readConsent, saveConsent } from '@/lib/consent';
 import fr from '../messages/fr.json'; import en from '../messages/en.json'; import ar from '../messages/ar.json';
 
@@ -52,8 +53,10 @@ describe('advertising cookies need consent', () => {
   it('loads the ad codes only from the consent component', () => {
     const layout = readFileSync('src/app/[locale]/layout.tsx', 'utf8');
     expect(layout).toContain('<AdConsent'); expect(layout).not.toMatch(/MetaPixel|TikTokPixel/);
-    expect(readFileSync('src/components/analytics/ad-consent.tsx', 'utf8')).toContain("consent === 'yes' && <><MetaPixel/>");
+    expect(readFileSync('src/components/analytics/ad-consent.tsx', 'utf8')).toContain("consent === 'yes' && !isPrivatePage(pathname) && <><MetaPixel/>");
     expect(readFileSync('src/components/analytics/meta-pixel.tsx', 'utf8')).not.toContain('noscript');
+    expect(readFileSync('src/components/analytics/meta-pixel.tsx', 'utf8')).toMatch(/'1201158839276033'[\s\S]*'autoConfig',false/);
+    expect(['/fr/audit-annonce/cmy123', '/ar/audit-annonce', '/fr'].map(isPrivatePage)).toEqual([true, false, false]);
   });
 });
 
