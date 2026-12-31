@@ -64,3 +64,6 @@
 .removable [data-locked] strong { color: #66615a; }
 .failed { flex-basis: 100%; font-size: 14px; color: #962617; margin: 0; }
 @media (max-width: 480px) { .primary, .whatsapp { flex: 1 1 100%; } .quiet { flex: 1 1 auto; } }
+.setup .codeSteps { color: #3b3732; margin: 12px 0 14px; }
+.setup[data-quiet] .code { font-size: 38px; font-weight: 700; letter-spacing: 3px; line-height: 1.2; color: #171717; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.setup[data-quiet] .codeSteps + .actions, .setup .setupMessage + .actions { margin-top: 14px; }
