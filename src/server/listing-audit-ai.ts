@@ -81,6 +81,9 @@ export function marketBrief(data: ListingAuditData) {
     const start = startPricing(market.pricing, data.nightlyPrice, data.reviews);
     lines.push(start?.kind === 'steps' ? `Objectif de prix : ${market.pricing.base} MAD par nuit, à atteindre par paliers. À régler aujourd'hui : prix de base ${start.base} MAD, minimum ${start.min} MAD. Ne citez pas d'autre minimum.`
       : `Prix de base conseillé par nos données : ${market.pricing.base} MAD par nuit (plancher ${start?.min ?? market.pricing.min}, week-end ${start?.weekend ?? market.pricing.weekend}).`);
+    const { cut, reference, kept } = market.pricing;
+    if (cut) lines.push(`La note (${data.rating}/5, ${data.reviews} avis) est sous 4,7 : ce prix de base est déjà ${cut} % sous le repère du secteur (${reference} MAD). Dans pricingAdvice, citez ${market.pricing.base} MAD comme prix de base conseillé, pas ${reference} MAD, et dites de revenir vers ${reference} MAD par paliers de 12 % au plus quand la note remonte à 4,7.`);
+    if (kept) lines.push('La note est sous 4,7, mais le calendrier se remplit bien : ne conseillez pas de baisser le prix.');
     const launch = launchPrice(market.pricing.launch, data.nightlyPrice);
     lines.push(!needsLaunchPrice(data.reviews) ? `L'annonce a déjà ${data.reviews} avis : ne proposez pas de prix de lancement.`
       : launch.keepCurrent ? `Annonce avec peu ou pas d'avis : le prix actuel (${launch.price} MAD) sert déjà de prix de lancement. Ne proposez pas de prix de lancement plus haut que le prix actuel ; gardez ${launch.price} MAD jusqu'aux 5 premiers avis.`

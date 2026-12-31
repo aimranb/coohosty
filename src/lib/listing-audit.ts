@@ -6,7 +6,7 @@ import { locales } from '@/config/site';
 import { estimatorCities, cityBaselines, type EstimatorCity, type Scenarios } from './estimator';
 import { listingCriteria, scoreListing, monthlyProjection, pricingPlan, defaultPricing, type Level } from './audit-tools';
 import { auditTranslator } from './audit-i18n';
-import { titleSignal } from './listing-signals';
+import { demandSignal, titleSignal } from './listing-signals';
 import { comparableRange, marketConfidence, listingScenarios, type Comparison } from './listing-market';
 import { casablancaMarket } from '@/config/casablanca-market';
 import { casablancaStudy } from '@/config/casablanca-study';
@@ -149,7 +149,7 @@ export type MarketContext = {
   rates?: { low: number; typical: number; high: number };
   // Revenu au tarif de référence avec l'occupation du meilleur quart des annonces (absent des anciens audits).
   top?: { occupancy: number | null; revenue: number } | null;
-  scenarios: Scenarios | null; pricing: ReturnType<typeof pricingPlan> | null; months: ReturnType<typeof monthlyProjection> | null;
+  scenarios: Scenarios | null; pricing: PersonalPricing | null; months: ReturnType<typeof monthlyProjection> | null;
 };
 /** Meilleur quart des annonces, observé par AirROI : ce que font déjà 1 annonce sur 4, pas un objectif commercial. */
 function topQuarter(city: EstimatorCity, base: number) {
@@ -160,7 +160,7 @@ function topQuarter(city: EstimatorCity, base: number) {
   const revenue = cityBaselines[city].topQuartile;
   return revenue ? { occupancy: null, revenue } : null;
 }
-export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther' | 'areaId' | 'bedrooms'> & { areaOther?: string; nightlyPrice?: number | null; type?: string }): MarketContext {
+export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther' | 'areaId' | 'bedrooms'> & { areaOther?: string; nightlyPrice?: number | null; type?: string; rating?: number | null; reviews?: number | null; bookedNights?: number | null }): MarketContext {
   if (input.city === 'other') return { city: input.cityOther, marketCity: null, areaName: null, area: null, scenarios: null, pricing: null, months: null };
   const city = input.city;
   // Quartier choisi dans les suggestions, sinon reconnu dans le nom écrit ; un quartier inconnu garde son nom mais prend les chiffres de la ville.
@@ -175,9 +175,28 @@ export function marketContext(input: Pick<ListingAuditData, 'city' | 'cityOther'
     // Toujours en dirhams : un prix en dollars recopié tel quel finissait dans le rapport (« 63 USD »).
     area: area && source ? { adr: areaAdrMad(area), occupancy: area.occupancy, listings: area.listings, currency: 'MAD', source: source.name, period: area.period ?? source.period } : null,
     top: base ? topQuarter(city, base) : null,
-    scenarios: projection?.scenarios ?? null, pricing: base ? pricingPlan(defaultPricing(base)) : null,
+    scenarios: projection?.scenarios ?? null, pricing: base ? personalPricing(base, input) : null,
     months: city === 'Casablanca' && projection ? monthlyProjection(projection.scenarios.mid) : null,
   };
+}
+
+type Reputation = { rating?: number | null; reviews?: number | null; bookedNights?: number | null };
+/**
+ * Baisse du prix de base, en %, quand la note est sous 4,7 : le voyageur ne paie pas le prix médian pour un logement moins
+ * bien noté que ses voisins (médiane autour de 4,9 dans notre relevé). Rien avant 5 avis (le prix de lancement s'en charge),
+ * ni quand le calendrier se remplit bien : les voyageurs acceptent déjà le prix. Règle prudente de COOHOSTY, pas une mesure.
+ */
+export function ratingCut({ rating, reviews, bookedNights }: Reputation): number {
+  if (!rating || rating >= 4.7 || needsLaunchPrice(reviews ?? null) || demandSignal(bookedNights)?.kind === 'high') return 0;
+  return rating >= 4.5 ? 5 : rating >= 4.2 ? 10 : 15;
+}
+/** reference et cut : prix du marché et baisse appliquée. kept : la note est faible mais le calendrier plein justifie le prix du marché. */
+export type PersonalPricing = ReturnType<typeof pricingPlan> & { reference?: number; cut?: number; kept?: true };
+/** Prix conseillés pour cette annonce. Les prix mois par mois restent ceux d'un logement comparable bien noté. */
+export function personalPricing(base: number, reputation: Reputation): PersonalPricing {
+  const market = pricingPlan(defaultPricing(base)), cut = ratingCut(reputation);
+  if (cut) return { ...pricingPlan(defaultPricing(base * (1 - cut / 100))), months: market.months, reference: market.base, cut };
+  return ratingCut({ ...reputation, bookedNights: null }) ? { ...market, kept: true } : market;
 }
 
 /** Prix de lancement : jamais au-dessus du prix actuel (sinon on garde le prix actuel jusqu'aux 5 premiers avis). */
@@ -344,6 +363,9 @@ export function completeAudit(audit: ListingAudit, answers: QuickAnswers): Listi
   const settings = audit.settings;
   const nightlyPrice = audit.listing.nightlyPrice ?? answers.nightlyPrice;
   const listing = { ...audit.listing, nightlyPrice, bookedNights: audit.listing.bookedNights ?? answers.bookedNights ?? null };
+  // Nuits indiquées après coup : un calendrier plein annule la baisse liée à la note.
+  const { pricing } = audit.market;
+  const market = pricing?.cut && pricing.reference && !ratingCut(listing) ? { ...audit.market, pricing: personalPricing(pricing.reference, listing) } : audit.market;
   const comparison = audit.market.comparison;
   const price = missing.has('price') && settings ? priceGrade({ city: settings.city, bedrooms: audit.listing.bedrooms, nightlyPrice, reviews: audit.listing.reviews }, comparison) : null;
   if (price) levels.set('price', price);
@@ -354,7 +376,7 @@ export function completeAudit(audit: ListingAudit, answers: QuickAnswers): Listi
     return { id: item.id, label: item.label, points: item.points, level: given.level, observation: given.observation, fix, ...(given.measured === undefined ? {} : { measured: Math.min(1, Math.max(0, given.measured)) }) };
   });
   return {
-    ...audit, criteria, listing,
+    ...audit, criteria, listing, market,
     ...(settings ? { settings: { ...settings, instantBook: answers.instantBook || settings.instantBook, selfCheckin: answers.selfCheckin || settings.selfCheckin, calendarMonths: answers.calendarMonths || settings.calendarMonths, minNights: answers.minNights || settings.minNights, cancellation: answers.cancellation || settings.cancellation } } : {}),
     ...scoreCriteria(criteria, listing, audit.market),
   };
