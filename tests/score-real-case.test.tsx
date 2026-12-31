@@ -115,6 +115,20 @@ it('7. TikTok is loaded only with a valid pixel number, and receives the events'
 });
 
 describe('8. the report speaks the owner’s language', () => {
+  it('gives a full calendar its market price back when the nights come after the audit', () => {
+    const weak = { ...data, rating: 4.3 };
+    const audit = buildAudit(weak, model, 'test'), base = audit.market.pricing!;
+    expect(base).toMatchObject({ cut: 10 });
+    const answers = (bookedNights: number) => completeAudit(audit, quickAnswersSchema.parse({ bookedNights })).market.pricing;
+    expect(answers(24)).toMatchObject({ base: base.reference, kept: true });
+    expect(answers(5)).toEqual(base);
+    expect(userPrompt(weak)).toContain('sous 4,7');
+    for (const locale of ['fr', 'en', 'ar'] as const) {
+      const html = renderToStaticMarkup(<ListingAuditReport audit={completeAudit(audit, quickAnswersSchema.parse({ bookedNights: 5 }))} order="AUD-X" locale={locale}/>);
+      expect(html).toContain('10');
+      expect(html).not.toMatch(/undefined|NaN|\[object/);
+    }
+  });
   it('asks again, once, for the Arabic sentences written in Darija', async () => {
     vi.stubEnv('ANTHROPIC_API_KEY', 'test');
     const audit = await build(), calls: number[] = [];

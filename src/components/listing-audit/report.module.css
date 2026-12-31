@@ -147,6 +147,13 @@
 .settings dd strong { display: block; }
 .settings dd span { color: var(--muted); }
 .settings + .note { margin-top: 10px; }
+.report .intro { background: #fff3e6; border-radius: 12px; padding: 13px 16px; margin: 12px 0 6px; font-size: 14px; line-height: 1.55; }
+/* Prix payé par le voyageur, prix à saisir et montant reçu : jamais confondus. */
+.report .fees { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px 14px; margin: 2px 0 10px; }
+.fees li { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; border-inline-start: 3px solid #efe6da; padding-inline-start: 10px; }
+.fees li[data-main] { border-color: var(--orange); }
+.fees small { display: block; font-size: 12px; line-height: 1.35; color: var(--muted); }
+.fees b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .bars { display: flex; flex-direction: column; gap: 14px; }
 .bars li { display: grid; grid-template-columns: 220px minmax(0, 1fr) 84px; gap: 18px; align-items: center; }

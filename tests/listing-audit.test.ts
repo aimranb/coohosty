@@ -62,7 +62,8 @@ describe('listing audit result', () => {
   });
   it('projects at the size-adjusted reference rate and separates the management target', () => {
     expect(audit.market.areaName).toBe('Racine');
-    expect(audit.market.pricing?.base).toBe(930);
+    // Note de 4,6 sur l’exemple : prix de base 5 % sous le repère de 930 MAD. Les revenus restent ceux d’un logement comparable.
+    expect(audit.market.pricing).toMatchObject({ base: 880, reference: 930, cut: 5 });
     expect(audit.market.scenarios?.low).toBeCloseTo(930 * 0.35 * 30.4 * OPEN_SHARE, 0);
     expect(audit.market.scenarios?.mid).toBeCloseTo(930 * 0.47 * 30.4, 0);
     expect(audit.market.scenarios?.high).toBeCloseTo(930 * 0.47 * 30.4, 0);

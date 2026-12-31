@@ -9,7 +9,7 @@ import { currentRevenue, fixStage, launchPrice, prudentBasis, needsLaunchPrice, 
 import { demandSignal } from '@/lib/listing-signals';
 import { OPEN_MONTHS } from '@/config/casablanca-market';
 import { numberLocale } from '@/lib/number-locale';
-import { priceLabsSettings } from '@/lib/pricelabs';
+import { fromCurrentPrice, priceLabsIntro, priceLabsSettings } from '@/lib/pricelabs';
 import { CopyButton } from './copy-button';
 import { DoneCheck, Tabs } from './report-controls';
 import styles from './report.module.css';
@@ -65,6 +65,7 @@ export function ListingAuditReport({ audit, order, actions, locale = 'fr' }: { a
   const launching = needsLaunchPrice(listing.reviews);
   const launch = market.pricing ? launchPrice(market.pricing.launch, listing.nightlyPrice) : null;
   const start = market.pricing ? startPricing(market.pricing, listing.nightlyPrice, listing.reviews) : null;
+  const airbnb = listing.platform === 'Airbnb';
   const cleaning = audit.criteria.find(item => item.urgent);
   const totalGain = totalMadGain(audit.fixes);
   const current = currentRevenue(listing);
@@ -111,7 +112,7 @@ export function ListingAuditReport({ audit, order, actions, locale = 'fr' }: { a
         {totalGain && totalGain.high > 0 && <div data-accent><dt>{c.potential}</dt><dd>{c.range(number(totalGain.low), number(totalGain.high))}</dd><dd>{current !== null ? c.potentialOwn : c.potentialMarket}</dd></div>}
         {current !== null ? <div><dt>{c.last30}</dt><dd>{money(current)}</dd><dd>{c.nights(listing.bookedNights!)}</dd></div>
           : market.scenarios && <div><dt>{c.reference}</dt><dd>{money(hundred(market.scenarios.mid))}</dd><dd>{prudent ? c.referenceOpen : c.referenceHint}</dd></div>}
-        {market.pricing && <div><dt>{c.nightPrice}</dt><dd>{listing.nightlyPrice !== null && <>{number(listing.nightlyPrice)} <ArrowRight size={17} aria-label={c.then} className={styles.arrow}/> </>}{money(market.pricing.base)}</dd><dd>{listing.nightlyPrice !== null ? c.nowThen : c.marketRef}</dd></div>}
+        {market.pricing && <div><dt>{c.nightPrice}</dt><dd>{listing.nightlyPrice !== null && <>{number(listing.nightlyPrice)} <ArrowRight size={17} aria-label={c.then} className={styles.arrow}/> </>}{money(market.pricing.base)}</dd><dd>{market.pricing.cut ? c.ratedRef : listing.nightlyPrice !== null ? c.nowThen : c.marketRef}</dd></div>}
         <div><dt>{c.rated}</dt><dd>{c.ratedValue(rated.length, audit.criteria.length)}</dd><dd>{audit.photosChecked ? c.photosSeen(audit.photosChecked) : rated.length < audit.criteria.length ? c.provisional : c.complete}</dd></div>
       </dl>
       <div className={styles.heroActions}>{actions}<a className={styles.ghost} href={listing.url} target="_blank" rel="noopener noreferrer">{c.viewListing}</a></div>
@@ -177,12 +178,15 @@ export function ListingAuditReport({ audit, order, actions, locale = 'fr' }: { a
         <p dir="auto">{tr(ai.pricingAdvice)}</p>
         {demand && <p className={styles.demand}><strong>{c.filled(demand.occupancy)}</strong> {tr(demand.advice)}</p>}
         {market.pricing && <>
+          {market.pricing.cut && market.pricing.reference && listing.rating !== null ? <p className={styles.demand}>{c.ratingCut(pts(listing.rating), market.pricing.cut, money(market.pricing.reference))}</p>
+            : market.pricing.kept && listing.rating !== null ? <p className={styles.demand}>{c.ratingKept(pts(listing.rating), money(market.pricing.base))}</p> : null}
           {steps && listing.nightlyPrice !== null && <>
             <ol className={styles.steps}>{[listing.nightlyPrice, ...steps].map((price, index) => <li key={index}><span>{index ? c.step(index) : launching ? c.until5 : c.today}</span><strong>{money(price)}</strong></li>)}</ol>
             <p className={styles.small}>{c.stepNote}</p></>}
           {launching && launch && !launch.keepCurrent && <p>{c.launch} <strong>{money(launch.price)}</strong>.</p>}
           {start && start.kind === 'steps' && <h4 className={styles.sub}>{c.setNow}</h4>}
           <Prices c={c} money={money} values={start ?? market.pricing}/>
+          <p className={styles.small}>{c.guestPrices}</p>
           {start && start.kind === 'steps' && <>
             <p className={styles.small}>{c.startWarning(money(start.min))}</p>
             <p>{c.target} : <strong>{money(market.pricing.base)}</strong>.</p></>}
@@ -190,7 +194,11 @@ export function ListingAuditReport({ audit, order, actions, locale = 'fr' }: { a
         {market.comparison && <p className={styles.small}><strong>{c.confidence[marketConfidence(market.comparison)]}.</strong> {tr(comparisonText(market.comparison))}</p>}
       </div>
       {market.pricing && <details className={styles.more}><summary>{c.priceLabs}</summary>
-        <dl className={styles.settings}>{priceLabsSettings({ pricing: market.pricing, city: market.city, start, locale }).map(row => <div key={row.setting}><dt>{row.setting}</dt><dd><strong>{row.value}</strong><span>{row.why}</span></dd></div>)}</dl>
+        <p className={styles.intro}>{priceLabsIntro(listing.bookedNights, locale)}</p>
+        <dl className={styles.settings}>{priceLabsSettings({ pricing: market.pricing, city: market.city, start, bookedNights: listing.bookedNights, airbnb, locale }).map(row => <div key={row.setting}><dt>{row.setting}</dt><dd>
+          {row.fees ? <ul className={styles.fees}>{([[c.pl.guest, row.fees.guest], [c.pl.enter, row.fees.enter], [c.pl.enterSplit, row.fees.enterSplit], [c.pl.receive, row.fees.receive]] as const).map(([name, value], index) => value === null ? null : <li key={name} data-main={index === 1 || undefined}><small>{name}</small><b>{money(value)}</b></li>)}</ul> : <strong>{row.value}</strong>}
+          <span>{row.why}</span></dd></div>)}</dl>
+        {airbnb && <p className={styles.note}>{fromCurrentPrice(market.pricing, start) ? c.pl.feesCurrent : c.pl.fees}</p>}
         <p className={styles.note}>{c.priceLabsNote}</p>
       </details>}
     </section>}
@@ -200,6 +208,7 @@ export function ListingAuditReport({ audit, order, actions, locale = 'fr' }: { a
       <Bars rows={revenue} number={number}/>
       {gap !== null && <p className={styles.demand}>{gap > 0 ? <><strong>{c.gap(money(hundred(gap)))}</strong> {c.gapText}</> : <><strong>{c.above}</strong> {c.aboveText}</>}</p>}
       {year && <><h4 className={styles.sub}>{c.monthly}</h4>
+        {market.pricing?.cut ? <p className={styles.note}>{c.monthlyCut(market.pricing.cut)}</p> : null}
         <ol className={styles.year}>
           <li aria-hidden="true"><span>{c.month}</span><span/><span>{c.nightPrice}</span><span>{c.income}</span></li>
           {year.map(month => <li key={month.month}><span>{month.month}</span><span className={styles.barTrack}><i style={{ width: `${month.revenue / yearMax * 100}%` }}/></span><span>{money(month.price)}</span><b>{money(hundred(month.revenue))}</b></li>)}
