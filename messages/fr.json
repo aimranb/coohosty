@@ -542,7 +542,7 @@
     "storageTitle": "Stockage sur votre appareil",
     "storage": "Le brouillon d’un formulaire est gardé sur votre appareil pour ne pas perdre vos réponses. Il est effacé après l’envoi ou avec le bouton d’effacement. Après un Coohosty Score, le lien privé de votre dernier résultat y reste 30 jours. Votre choix sur les cookies y reste six mois au plus. Évitez les appareils partagés. Les cookies d’administration servent seulement à la connexion de notre équipe.",
     "advertisingTitle": "Cookies publicitaires (Meta, TikTok)",
-    "advertising": "Ces cookies ne sont utilisés que si vous les acceptez. Ils nous disent quelles publicités amènent des visiteurs : pages vues, note affichée, numéro laissé (sans le numéro lui-même) et clic vers WhatsApp. Meta (Facebook et Instagram), et TikTok quand nous y faisons de la publicité, reçoivent ces informations avec des données techniques comme votre adresse IP, et les traitent selon leurs propres règles, y compris hors du Maroc. Vous pouvez changer d’avis à tout moment avec « Gérer les cookies », en bas de chaque page. Même sans cookies, le nom de la publicité présent dans le lien est gardé avec votre demande.",
+    "advertising": "Ces cookies ne sont utilisés que si vous les acceptez. Ils nous disent quelles publicités amènent des visiteurs : pages vues, lien d’annonce envoyé (sans le lien lui-même), note affichée, numéro laissé (sans le numéro lui-même) et clic vers WhatsApp. Meta (Facebook et Instagram), et TikTok quand nous y faisons de la publicité, reçoivent ces informations avec des données techniques comme votre adresse IP, et les traitent selon leurs propres règles, y compris hors du Maroc. Vous pouvez changer d’avis à tout moment avec « Gérer les cookies », en bas de chaque page. Même sans cookies, le nom de la publicité présent dans le lien est gardé avec votre demande.",
     "cndpTitle": "Déclaration CNDP",
     "cndp": "Ce traitement a été notifié à la CNDP sous la référence {reference}."
   },
@@ -798,6 +798,7 @@
       "benchmark": "Plus de 300 annonces relevées à Casablanca",
       "gallery": "Jusqu’à 10 photos analysées",
       "follow": "Suivi gratuit à 30 jours",
+      "video": "La démo en 40 secondes",
       "process": "Comment ça marche ?",
       "step1": "Collez votre lien",
       "step1Body": "Un lien partagé depuis l’application Airbnb fonctionne aussi. Pour Booking.com ou Vrbo, ajoutez le titre et une capture à l’étape suivante.",

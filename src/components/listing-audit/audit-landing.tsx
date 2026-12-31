@@ -1,11 +1,11 @@
 'use client';
 
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
-import { useState, type ReactNode } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight, ChartNoAxesCombined, Check, ChevronDown, Circle, CircleCheck,
-  Clock3, Camera, ClipboardCheck, LoaderCircle, MapPin, Minus, RotateCcw,
+  Clock3, Camera, ClipboardCheck, LoaderCircle, MapPin, Minus, Play, RotateCcw,
 } from 'lucide-react';
 import type { AuditStage } from '@/lib/listing-progress';
 import ui from './audit-landing.module.css';
@@ -108,15 +108,35 @@ export function Offer() {
   </section>;
 }
 
+// La démo existe en français (avec voix) et en anglais (sous-titres). Rien n'est téléchargé avant le clic, sauf l'image.
+const guides: Record<string, string> = { fr: '/videos/guide-coohosty-score-fr-v2', en: '/videos/guide-coohosty-score-en-v2' };
+
+function Guide({ src }: { src: string }) {
+  const t = useTranslations('listingAudit.landing');
+  const video = useRef<HTMLVideoElement>(null);
+  const [started, setStarted] = useState(false);
+  return <figure className={ui.video}>
+    <div>
+      <video ref={video} src={`${src}.mp4`} poster={`${src}.webp`} preload="none" playsInline controls={started} aria-label={t('video')} onPlay={() => setStarted(true)}/>
+      {!started && <button type="button" aria-label={t('video')} onClick={() => { setStarted(true); void video.current?.play().catch(() => {}); }}><span><Play size={30} fill="currentColor" aria-hidden="true"/></span></button>}
+    </div>
+    <figcaption>{t('video')}</figcaption>
+  </figure>;
+}
+
 export function LandingDetails({ start }: { start: () => void }) {
   const t = useTranslations('listingAudit.landing');
+  const guide = guides[useLocale()];
   return <>
     <ul className={ui.benefits}>
       {[ClipboardCheck, MapPin, Camera, RotateCcw].map((Icon, i) => <li key={i}><Icon size={22}/>{t(['benefits','benchmark','gallery','follow'][i])}</li>)}
     </ul>
     <section className={ui.how}>
       <h2>{t('process')}</h2>
-      <ol>{[1, 2, 3].map(n => <li key={n}><span>0{n}</span><h3>{t('step' + n)}</h3><p>{t('step' + n + 'Body')}</p></li>)}</ol>
+      <div className={guide ? ui.guided : undefined}>
+        {guide && <Guide src={guide}/>}
+        <ol>{[1, 2, 3].map(n => <li key={n}><span>0{n}</span><h3>{t('step' + n)}</h3><p>{t('step' + n + 'Body')}</p></li>)}</ol>
+      </div>
     </section>
     <Proof/>
     <Example/>

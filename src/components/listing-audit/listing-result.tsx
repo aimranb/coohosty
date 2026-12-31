@@ -136,7 +136,7 @@ function ContactGate({ order, fix, onDone }: { order: Order; fix: string | null;
       const response = await sendAudit('contact', { id: order.id, key: order.key, ...contact.data });
       if (response.status === 422 && response.body.fields) setErrors(response.body.fields);
       else if (response.status !== 200) setFailed(true);
-      else { trackAdEvent('Lead', { content_name: 'listing-audit' }); onDone(response.body.preview ?? null); return; }
+      else { trackAdEvent('CompleteRegistration', { content_name: 'Coohosty Score' }); onDone(response.body.preview ?? null); return; }
     } catch { setFailed(true); }
     setBusy(false);
   }
