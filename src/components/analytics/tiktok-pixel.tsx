@@ -10,8 +10,10 @@ const valid = (id: string) => /^[A-Z0-9]{12,40}$/i.test(id);
 type Ttq = { page: () => void; track: (event: string, params?: Record<string, unknown>) => void };
 declare global { interface Window { ttq?: Ttq } }
 
-/** Mêmes événements que Meta : ViewContent (note vue), Lead (numéro laissé), Contact (clic WhatsApp). Aucune donnée personnelle. */
-export function trackTikTok(event: 'Lead' | 'Contact' | 'ViewContent', params?: Record<string, unknown>) {
+export type AdEvent = 'Lead' | 'ViewContent' | 'CompleteRegistration' | 'Contact';
+
+/** Mêmes événements que Meta : Lead (lien d'annonce envoyé), ViewContent (note vue), CompleteRegistration (numéro laissé), Contact (clic WhatsApp). Aucune donnée personnelle. */
+export function trackTikTok(event: AdEvent, params?: Record<string, unknown>) {
   if (typeof window !== 'undefined' && typeof window.ttq?.track === 'function') window.ttq.track(event, params);
 }
 

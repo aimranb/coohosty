@@ -93,6 +93,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
   // Quartier écrit loin de la position publiée par Airbnb : le serveur prendra celui de la carte, on le dit avant.
   const mapPlace = values.city === 'Casablanca' ? correctedPlace(values.areaOther, found?.position) : null;
   const submissionKey = useRef('');
+  const leadSent = useRef(false);
   const token = useRef('');
   const honeypot = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -211,6 +212,8 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
       const url = listingAuditSchema.shape.listingUrl.safeParse(values.listingUrl);
       if (!url.success) { focusErrors.current = true; setErrors({ listingUrl: 'url' }); return; }
       if (notListing(url.data)) { focusErrors.current = true; setErrors({ listingUrl: 'notListing' }); return; }
+      // Lead publicitaire : un lien d'annonce valide est envoyé. Une seule fois par visite de la page, et sans le lien lui-même.
+      if (!leadSent.current) { leadSent.current = true; trackAdEvent('Lead', { content_name: 'Coohosty Score' }); }
       await readLink(url.data);
       return;
     }

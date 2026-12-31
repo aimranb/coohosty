@@ -62,7 +62,11 @@ describe('advertising cookies need consent', () => {
 
 it('sends a Lead to the ad pixels only from Coohosty Score', () => {
   const senders = globSync('src/**/*.tsx').filter(file => /trackAdEvent\('Lead'/.test(readFileSync(file, 'utf8')));
-  expect(senders.map(file => file.replaceAll('\\', '/'))).toEqual(['src/components/listing-audit/listing-result.tsx']);
+  expect(senders.map(file => file.replaceAll('\\', '/'))).toEqual(['src/components/listing-audit/listing-audit-form.tsx']);
+  const form = readFileSync('src/components/listing-audit/listing-audit-form.tsx', 'utf8');
+  // Après la vérification du lien, avant sa lecture, et une seule fois.
+  expect(form).toMatch(/notListing\(url\.data\)[\s\S]*!leadSent\.current[\s\S]*trackAdEvent\('Lead'[\s\S]*await readLink/);
+  expect(readFileSync('src/components/listing-audit/listing-result.tsx', 'utf8')).toContain("trackAdEvent('CompleteRegistration'");
 });
 
 it('publishes finished legal texts in the three languages', () => {

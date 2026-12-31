@@ -26,7 +26,7 @@ export function EstimateBar({ locale, completion = false, initialProperty, fixed
   const [step, setStep] = useState(initialProperty ? 1 : 0);
   const [error, setError] = useState('');
   const [result, setResult] = useState<Result | null>(null);
-  // Pas de Lead publicitaire ici : pour Meta et TikTok, un Lead est seulement un numéro laissé dans Coohosty Score.
+  // Pas de Lead publicitaire ici : pour Meta et TikTok, un Lead est seulement un lien d'annonce envoyé dans Coohosty Score.
   useEffect(() => {
     if (!result) return;
     // Bring the confirmation into view (on mobile it was hidden under the sticky header).
