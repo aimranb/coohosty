@@ -97,3 +97,27 @@ export function demandSignal(nights: number | null | undefined): DemandSignal | 
   if (occupancy < 34) return { nights, occupancy, kind: 'low', advice: 'Votre calendrier se remplit moins que l’annonce médiane : corrigez d’abord l’annonce. Ne montez pas le prix avant de voir les réservations revenir.' };
   return { nights, occupancy, kind: 'average', advice: 'Votre remplissage est dans la moyenne : gardez votre prix pendant les corrections, puis ajustez-le par petits paliers.' };
 }
+
+// Équipements que le texte promet. Un voyageur filtre sur les cases cochées : un équipement cité mais non coché ne sort pas dans ses résultats.
+const PROMISED: { name: string; text: RegExp; amenity: RegExp }[] = [
+  { name: 'Parking', text: /(?:parking|garage|place de stationnement)/, amenity: /parking|garage|stationnement/ },
+  { name: 'Climatisation', text: /(?:climatisations?|climatisee?s?|air[- ]?condition(?:ing|ed))/, amenity: /climatis|air ?condition|\bac\b/ },
+  { name: 'Lave-linge', text: /(?:lave[- ]linge|machine a laver|washing machine|washer)/, amenity: /lave[- ]linge|machine a laver|washer|washing machine/ },
+  { name: 'Ascenseur', text: /(?:ascenseur|elevator)/, amenity: /ascenseur|elevator/ },
+  { name: 'Balcon ou terrasse', text: /(?:balcons?|terrasses?|balcony|terrace|patio)/, amenity: /balcon|terrasse|balcony|terrace|patio/ },
+  { name: 'Espace de travail', text: /(?:espace de travail|coin bureau|workspace|work space)/, amenity: /espace de travail|workspace|bureau/ },
+  { name: 'Chauffage', text: /(?:chauffage|heating)/, amenity: /chauffage|heating/ },
+  { name: 'Wifi', text: /(?:wi-?fi|fibre optique)/, amenity: /wi-?fi|internet/ },
+  { name: 'Télévision', text: /(?:smart ?tv|television|televiseur|netflix)/, amenity: /\btv\b|televis/ },
+];
+const NEGATED = /(?:\b(?:pas|sans|aucune?|ni|no|not|without)(?: (?:de|d|the|a|any|un|une))?|n y a pas(?: de| d)?) $/;
+/** Équipements cités dans le titre ou la description, mais absents des cases cochées. Vide si la liste n'a pas pu être lue. */
+export function untickedAmenities(text: string, amenities: string[]) {
+  if (amenities.length < 5) return [];
+  const words = fold(text).replace(/\s+/g, ' '), ticked = amenities.map(item => fold(item));
+  return PROMISED.filter(({ text: pattern, amenity }) => {
+    if (ticked.some(item => amenity.test(item))) return false;
+    return [...words.matchAll(new RegExp(`(?<![a-z])${pattern.source}(?![a-z])`, 'g'))].some(match => !NEGATED.test(words.slice(Math.max(0, match.index - 24), match.index)));
+  }).map(item => item.name);
+}
+export const untickedText = (name: string) => `${name} : votre texte en parle, mais ce n’est pas coché dans les équipements. Cochez-le si le logement l’a vraiment, sinon retirez-le du texte.`;

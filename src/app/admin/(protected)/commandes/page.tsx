@@ -15,15 +15,26 @@ import { pushKeys } from '@/server/push';
 
 export const metadata: Metadata = { title: 'Commandes · COOHOSTY' };
 
-const sections: { state: OrderState; title: string; help: string; closed?: true }[] = [
+const sections: { state: OrderState | 'reminder'; title: string; help: string; closed?: true }[] = [
   { state: 'check', title: 'Virements à vérifier', help: 'Le client dit avoir payé. Regardez votre banque avant de confirmer.' },
   { state: 'new', title: 'Nouveaux clients', help: 'Écrivez-leur vite : ils viennent de voir leur note.' },
   { state: 'todo', title: 'Payées, à faire', help: '7 jours pour finir, comptés depuis le paiement.' },
   { state: 'followup', title: 'Suivi à 30 jours', help: 'Le deuxième test est gratuit pour eux. Proposez-le.' },
+  { state: 'reminder', title: 'À relancer aujourd’hui', help: 'Ils ont vu leur note, mais n’ont pas payé. Deux relances au plus.' },
   { state: 'waiting', title: 'En attente de paiement', help: 'Vous leur avez écrit. Le virement n’est pas arrivé.' },
   { state: 'done', title: 'Terminées', help: '', closed: true },
   { state: 'archived', title: 'Classées', help: '', closed: true },
 ];
+
+/** Ce que le site a vu en relisant l'annonce d'un client, une fois par semaine. */
+function Watch({ watch }: { watch: NonNullable<OrderCardData['watch']> }) {
+  return <div className={styles.watch} data-alert={watch.alert ? true : undefined}>
+    <strong>{watch.alert ?? `Annonce relue ${since(new Date(watch.checkedAt))}`}</strong>
+    {watch.news.length > 0 && <p>{watch.news.join(' · ')}</p>}
+    {watch.done.length > 0 && <p>Corrigé : {watch.done.join(', ')}</p>}
+    {watch.left.length > 0 && <p>Reste à faire : {watch.left.join(', ')}</p>}
+  </div>;
+}
 
 function Deadline({ days }: { days: number | null }) {
   if (days === null) return null;
@@ -36,7 +47,8 @@ function OrderCard({ order }: { order: OrderCardData }) {
     <div className={styles.top}><h3>{order.name}</h3>{order.refused ? <span className={styles.deadline} data-late>Virement non reçu</span> : <Deadline days={order.daysLeft}/>}</div>
     <p className={styles.meta}>{[order.number, since(order.since), order.score === null ? 'Note à terminer' : `Note ${order.score}/100`].join(' · ')}</p>
     {(order.title || order.place) && <p className={styles.listing}>{order.title}{order.title && order.place ? ' · ' : ''}{order.place}</p>}
-    <OrderActions id={order.id} state={order.state} phone={order.phone} message={order.message} doneMessage={order.doneMessage}/>
+    {order.watch && order.state !== 'archived' && <Watch watch={order.watch}/>}
+    <OrderActions id={order.id} state={order.state} phone={order.phone} message={order.message} doneMessage={order.doneMessage} reminder={order.reminder} reminderText={order.reminderText}/>
     <p className={styles.links}><Link href={`/admin/requests/${order.id}`}>Fiche et rapport</Link>{order.url && <a href={order.url} target="_blank" rel="noopener noreferrer">Annonce<ExternalLink size={13} aria-hidden="true"/></a>}<a href={order.link} target="_blank" rel="noopener noreferrer">Page du client<ExternalLink size={13} aria-hidden="true"/></a></p>
   </li>;
 }
@@ -50,7 +62,7 @@ export default async function OrdersPage() {
   const user = await requireAdmin();
   const [{ orders, tracking }, phones] = await Promise.all([listOrders(), devices(user.id)]);
   const removable = tracking ? await listRemovable() : [];
-  const todo = orders.filter(order => ['check', 'new', 'todo', 'followup'].includes(order.state)).length;
+  const todo = orders.filter(order => order.reminder || ['check', 'new', 'todo', 'followup'].includes(order.state)).length;
   return <div className={styles.page}>
     <LiveOrders/>
     <header className={styles.heading}><h1>Commandes</h1><p>{todo ? `${todo} chose${todo > 1 ? 's' : ''} à faire` : 'Rien à faire pour le moment'}</p></header>
@@ -59,7 +71,7 @@ export default async function OrdersPage() {
     <LoginCode/>
     {!orders.length && <p className={styles.empty}>Les clients qui laissent leur numéro après leur note apparaîtront ici.</p>}
     {sections.map(({ state, title, help, closed }) => {
-      const rows = orders.filter(order => order.state === state);
+      const rows = orders.filter(order => (order.reminder ? 'reminder' : order.state) === state);
       if (!rows.length) return null;
       // La plus ancienne d'abord pour le travail à finir ; la plus récente d'abord pour les clients.
       if (state === 'todo' || state === 'check') rows.sort((a, b) => a.since.getTime() - b.since.getTime());

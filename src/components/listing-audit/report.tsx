@@ -10,7 +10,9 @@ import { demandSignal } from '@/lib/listing-signals';
 import { OPEN_MONTHS } from '@/config/casablanca-market';
 import { numberLocale } from '@/lib/number-locale';
 import { fromCurrentPrice, priceLabsIntro, priceLabsSettings } from '@/lib/pricelabs';
+import { moroccoDay, priceStages } from '@/lib/price-calendar';
 import { CopyButton } from './copy-button';
+import { PricePlan } from './price-plan';
 import { DoneCheck, Tabs } from './report-controls';
 import styles from './report.module.css';
 
@@ -43,7 +45,7 @@ function Prices({ c, money, values }: { c: ReportCopy; money: (value: number) =>
   return <dl className={styles.numbers}>{([[c.base, values.base], [c.min, values.min], [c.weekend, values.weekend], [c.high, values.max]] as const).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{money(value)}</dd></div>)}</dl>;
 }
 
-export function ListingAuditReport({ audit, order, actions, locale = 'fr' }: { audit: ListingAudit; order: string; actions?: ReactNode; locale?: Locale }) {
+export function ListingAuditReport({ audit, order, actions, locale = 'fr', now }: { audit: ListingAudit; order: string; actions?: ReactNode; locale?: Locale; now?: Date }) {
   const { listing, market, ai } = audit;
   const c = reportCopy(locale), tr = auditTranslator(audit, locale);
   const number = (value: number) => Math.round(value).toLocaleString(numberLocale(locale));
@@ -201,6 +203,13 @@ export function ListingAuditReport({ audit, order, actions, locale = 'fr' }: { a
         {airbnb && <p className={styles.note}>{fromCurrentPrice(market.pricing, start) ? c.pl.feesCurrent : c.pl.fees}</p>}
         <p className={styles.note}>{c.priceLabsNote}</p>
       </details>}
+    </section>}
+
+    {market.pricing && <section className={styles.wrap} id={`${key}-nuits`}>
+      <PricePlan locale={locale} today={moroccoDay(now ?? new Date(audit.createdAt))} casablanca={casablanca} areaId={audit.settings?.areaId ?? ''} bookedNights={listing.bookedNights ?? null}
+        stages={priceStages(market.pricing, start, steps, listing.nightlyPrice)} advised={{ base: market.pricing.base, min: market.pricing.min }} fromCurrent={Boolean(start && start.kind === 'steps')}
+        monthFactor={casablanca ? market.pricing.months.map(month => month.price / (market.pricing!.reference ?? market.pricing!.base)) : null}
+        usualNights={market.rates ? Math.round(market.rates.typical * 0.3) : null}/>
     </section>}
 
     {revenue.length > 0 && <section className={styles.wrap} id={`${key}-revenus`}>
