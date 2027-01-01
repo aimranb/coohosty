@@ -56,7 +56,7 @@ const fr = {
     label: 'VOS PRIX', title: 'Prix des 60 prochaines nuits', intro: 'Copiez ces prix dans le calendrier de votre annonce, pour les nuits encore libres.', refresh: 'Rouvrez votre lien chaque lundi : les dates et les prix se mettent à jour.',
     booked: 'Nuits réservées sur les 30 derniers jours', stage: 'Votre étape', advised: 'Prix conseillé', stepFull: 'Votre calendrier se remplit bien : après 2 semaines à ce prix, passez à l’étape suivante.',
     nights: 'Nuits', price: 'Prix', why: 'Pourquoi', count: (n: number) => `${n} nuit${n > 1 ? 's' : ''}`, minStay: (n: number) => `${n} nuits minimum`, atMin: 'votre prix minimum', approx: 'dates à confirmer',
-    reasons: { soon: (cut: string, _raise: number) => `Dernière minute : -${cut} %`, base: () => 'Votre prix de base', season: () => 'Prix de la saison', ramadan: () => 'Ramadan : pas de hausse', eid: (_cut: string, raise: number) => `Aïd al-Fitr : +${raise} %`, fair: (_cut: string, raise: number) => `Salon à la Foire internationale : +${raise} %` } as Record<'soon' | 'base' | 'season' | 'ramadan' | 'eid' | 'fair', (cut: string, raise: number) => string>,
+    reasons: { soon: (cut: string) => `Dernière minute : -${cut} %`, base: () => 'Votre prix de base', season: () => 'Prix de la saison', ramadan: () => 'Ramadan : pas de hausse', eid: (_cut: string, raise: number) => `Aïd al-Fitr : +${raise} %`, fair: (_cut: string, raise: number) => `Salon à la Foire internationale : +${raise} %` } as Record<'soon' | 'base' | 'season' | 'ramadan' | 'eid' | 'fair', (cut: string, raise: number) => string>,
     note: 'Calculé avec les règles de ce rapport, pas avec les réservations de vos voisins en direct. C’est un point de départ à ajuster, sans garantie de réservation.',
   },
   cost: {
