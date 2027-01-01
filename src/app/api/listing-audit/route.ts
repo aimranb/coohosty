@@ -6,7 +6,7 @@ import { AUDITS_PER_HOUR, dailyAuditLimit, rateLimit, READS_PER_HOUR } from '@/s
 import { readJson, requestIp, sameOrigin } from '@/server/security';
 import { verifyTurnstile } from '@/server/turnstile';
 import { deliverEmails } from '@/server/emails';
-import { notifyLead } from '@/server/orders';
+import { notifyAnalysis, notifyLead } from '@/server/orders';
 import { SubmissionConflict } from '@/server/audit-service';
 import { eligibleAudit, saveFollowUp, accessKey, saveAudit, storeListingAudit } from '@/server/listing-audit-service';
 import { alertAiFailure } from '@/server/ai-alert';
@@ -98,6 +98,7 @@ export async function POST(request: Request) {
       try {
         const audit = await translateAudit(await evaluateListing(data, snapshot, notify), data.locale);
         await saveAudit(saved.id, data, audit);
+        if (!unlocked) await notifyAnalysis(saved.id, audit);
         return NextResponse.json({ ok: true, order, unlocked, preview: auditPreview(audit, unlocked) }, { status: 201 });
       } catch (error) {
         // La demande reste enregistrée : l'audit sera terminé à la main, avec une note provisoire si le site a pu lire l'annonce.

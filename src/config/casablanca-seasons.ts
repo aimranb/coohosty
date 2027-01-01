@@ -64,3 +64,16 @@ export function seasonsBrief(city: string) {
     ...periods.map(line),
   ].join('\n');
 }
+
+/**
+ * Périodes datées, pour les prix nuit par nuit du rapport. Première et dernière nuit comprises.
+ * Seules les périodes dont les dates sont connues y figurent ; celles qui dépendent du croissant portent « approx ».
+ * Les hausses restent celles des conseils ci-dessus (10 % au plus). À compléter quand de nouvelles dates sont annoncées.
+ */
+export type DatedPeriod = { id: 'ramadan' | 'eid' | 'fair'; from: string; to: string; percent: number; minStay?: number; approx?: true; areas?: string[]; casablancaOnly?: true };
+export const datedPeriods: DatedPeriod[] = [
+  { id: 'ramadan', from: '2027-02-08', to: '2027-03-08', percent: 0, approx: true },
+  { id: 'eid', from: '2027-03-09', to: '2027-03-12', percent: 10, minStay: 2, approx: true },
+  // Solaire Expo, du 16 au 18 mars 2027, à la Foire internationale : seulement les quartiers à côté.
+  { id: 'fair', from: '2027-03-15', to: '2027-03-17', percent: 10, minStay: 2, areas: ['bourgogne', 'sidi-belyout'], casablancaOnly: true },
+];

@@ -8,6 +8,7 @@ import { listingCriteria, scoreListing, monthlyProjection, pricingPlan, defaultP
 import { auditTranslator } from './audit-i18n';
 import { demandSignal, titleSignal } from './listing-signals';
 import { comparableRange, marketConfidence, listingScenarios, type Comparison } from './listing-market';
+import type { ListingWatch } from './listing-watch';
 import { casablancaMarket } from '@/config/casablanca-market';
 import { casablancaStudy } from '@/config/casablanca-study';
 import { casablancaAreas, areaSources, areaAdrMad, areaFromName } from '@/config/casablanca-areas';
@@ -255,6 +256,8 @@ export type ListingAudit = {
   // Avis graves (moins de 4,5 ou alerte « 10 % les moins appréciés ») : la note est plafonnée tant qu'ils ne sont pas corrigés.
   reviewLimit?: true;
   followUp?: ListingAudit;
+  // Dernière relecture automatique de l'annonce d'un client qui a payé.
+  watch?: ListingWatch;
   // Phrases de l'audit dans la langue du propriétaire (arabe ou anglais), à côté du texte français.
   i18n?: { locale: string; texts: Record<string, string> };
   createdAt: string; model: string;

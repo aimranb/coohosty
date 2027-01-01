@@ -32,6 +32,37 @@ export function daysLeft(activities: { action: string; createdAt: Date }[], now 
   return paid ? WORK_DAYS - Math.floor((now.getTime() - paid.getTime()) / DAY) : null;
 }
 
+/** Jours d'attente avant d'écrire de nouveau à un client qui n'a pas payé : deux relances, puis on le laisse tranquille. */
+export const REMINDER_DAYS = [3, 7] as const;
+export const REMINDER_ACTION = 'Relance envoyée';
+/** Un contact plus vieux ne se souvient plus de sa note : le relancer ressemblerait à de la publicité. */
+const REMINDER_LIMIT = 30;
+/**
+ * Numéro de la relance à envoyer aujourd'hui (1 ou 2), ou null. Le délai part du dernier message : le premier contact
+ * (statut passé de « NEW » à « IN_PROGRESS »), puis chaque relance notée. Sans date connue, on ne relance pas.
+ */
+export function reminderDue(state: OrderState, activities: { action: string; createdAt: Date }[], createdAt: Date, now = new Date()): 1 | 2 | null {
+  if (state !== 'waiting' || now.getTime() - createdAt.getTime() > REMINDER_LIMIT * DAY) return null;
+  const sent = activities.filter(item => item.action === REMINDER_ACTION);
+  if (sent.length >= REMINDER_DAYS.length) return null;
+  const contacts = (sent.length ? sent : activities.filter(item => item.action.startsWith('NEW → '))).map(item => item.createdAt.getTime());
+  if (!contacts.length || now.getTime() - Math.max(...contacts) < REMINDER_DAYS[sent.length] * DAY) return null;
+  return sent.length ? 2 : 1;
+}
+
+/** Message de relance, court et sans pression. La deuxième relance est toujours la dernière, et elle le dit. */
+export function reminderMessage(step: 1 | 2, locale: string, { name, link, score, fix }: { name: string; link: string; score: number | null; fix: string }) {
+  if (locale === 'ar') return step === 1
+    ? `مرحباً ${name}، هل تمكنت من الاطلاع على نتيجة إعلانك؟ ${score === null ? '' : `تقييمه ${score}/100. `}التصحيح الأول مجاني، وهو هنا: ${link}\nإذا كان لديك سؤال، فأنا هنا للإجابة.`
+    : `مرحباً ${name}، هذه رسالتي الأخيرة بخصوص إعلانك. نتيجتك ما زالت متاحة هنا: ${link}\nإذا أردت أن ننجز التصحيحات بدلاً منك مقابل ${price} درهماً، فيكفي أن تجيبني بـ«نعم». وإلا فلن أراسلك مجدداً بهذا الشأن.`;
+  if (locale === 'en') return step === 1
+    ? `Hello ${name}, did you have time to look at your listing result? ${score === null ? '' : `It scored ${score}/100. `}The first fix is free and it is here: ${link}\nIf you have a question, I am happy to answer.`
+    : `Hello ${name}, this is my last message about your listing. Your result is still here: ${link}\nIf you would like us to make the fixes for you for ${price} MAD, just reply “yes”. Otherwise I will not write to you about it again.`;
+  return step === 1
+    ? `Bonjour ${name}, avez-vous eu le temps de regarder le résultat de votre annonce ? ${score === null ? '' : `Sa note est de ${score}/100. `}La première correction est gratuite${fix ? ` (${fix.toLowerCase()})` : ''}, elle est ici : ${link}\nSi vous avez une question, je vous réponds avec plaisir.`
+    : `Bonjour ${name}, c’est mon dernier message au sujet de votre annonce. Votre résultat est toujours ici : ${link}\nSi vous voulez que nous fassions les corrections à votre place pour ${price} MAD, répondez simplement « oui ». Sinon, je ne vous écrirai plus à ce sujet.`;
+}
+
 type Message = { name: string; number: string; link: string; score: number | null; complete: boolean; refused: boolean };
 const price = LISTING_AUDIT_PRICE;
 

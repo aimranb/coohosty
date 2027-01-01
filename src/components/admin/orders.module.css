@@ -67,3 +67,7 @@
 .setup .codeSteps { color: #3b3732; margin: 12px 0 14px; }
 .setup[data-quiet] .code { font-size: 38px; font-weight: 700; letter-spacing: 3px; line-height: 1.2; color: #171717; margin: 6px 0; font-variant-numeric: tabular-nums; }
 .setup[data-quiet] .codeSteps + .actions, .setup .setupMessage + .actions { margin-top: 14px; }
+.watch { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #f5efe6; font-size: 14px; line-height: 1.5; }
+.watch strong { font-weight: 600; }
+.watch[data-alert] { background: #fdecea; }
+.watch[data-alert] strong { color: #7a1d12; }

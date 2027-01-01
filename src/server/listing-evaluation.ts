@@ -2,7 +2,7 @@ import type { Progress } from '@/lib/listing-progress';
 import 'server-only';
 import { db } from '@/lib/db';
 import { listingCriteria } from '@/lib/audit-tools';
-import { arrivalSignal, bedConflict, cleaningIssue, descriptionSignal, responseSignal, titleSignal, type Signal } from '@/lib/listing-signals';
+import { arrivalSignal, bedConflict, cleaningIssue, descriptionSignal, responseSignal, titleSignal, untickedAmenities, untickedText, type Signal } from '@/lib/listing-signals';
 import { buildAudit, marketContext, ownerLevels, priceFixText, priceGrade, type ListingAuditData, type ModelOutput } from '@/lib/listing-audit';
 import { airbnbRoomUrl, coverUrl, listingPhotos, type ListingSnapshot } from './listing-reader';
 import { auditModel, generateAudit } from './listing-audit-ai';
@@ -49,9 +49,10 @@ export function observedGrades(data: ListingAuditData, snapshot: ListingSnapshot
     if (n && (n < 25 || !gallery.length)) set('photos', n < 15 ? 'ko' : n < 25 ? 'mid' : 'unknown', `${n} photos publiées, ${gallery.length} vues analysées. La couverture est évaluée séparément.`, { measured: n / 25 * 0.9 });
     const amenities = new Set(snapshot.amenities);
     if (amenities.size) {
+      const unticked = untickedAmenities(`${data.title || snapshot.title} ${data.description || snapshot.description}`, snapshot.amenities);
       const smoke = snapshot.missing.some(a => /fumée|smoke alarm/i.test(a));
       set('amenities', amenities.size < 25 ? 'ko' : amenities.size < 35 || smoke ? 'mid' : 'ok',
-        `${amenities.size} équipements cochés.${smoke ? ' Détecteur de fumée indiqué absent.' : ''}`, { measured: Math.min(1, amenities.size / 35) - (smoke ? 0.15 : 0) });
+        `${amenities.size} équipements cochés.${smoke ? ' Détecteur de fumée indiqué absent.' : ''}${unticked.length ? ` Cités dans votre texte mais non cochés : ${unticked.join(', ').toLowerCase()}.` : ''}`, { measured: Math.min(1, amenities.size / 35) - (smoke ? 0.15 : 0) });
     }
     signal('selfcheckin', arrivalSignal([...snapshot.amenities, ...snapshot.rules, ...snapshot.highlights], snapshot.missing));
     signal('response', responseSignal(snapshot.responseTime, snapshot.responseRate));
@@ -154,6 +155,9 @@ export async function evaluateListing(data: ListingAuditData, snapshot: ListingS
   notify?.('analysis');
   const output = await generateAudit(data, snapshot ? { snapshot, photos: gallery } : null);
   notify?.('report');
+  // Cohérence entre le texte et les cases cochées : vérifiée par le site, en tête de la liste.
+  const unticked = snapshot ? untickedAmenities(`${data.title || snapshot.title} ${data.description || snapshot.description}`, snapshot.amenities) : [];
+  output.amenitiesToAdd = [...unticked.map(untickedText), ...output.amenitiesToAdd.filter(item => !unticked.some(name => item.toLowerCase().includes(name.toLowerCase())))];
   const graded = await stableOutput(data, snapshot, gallery, output);
   const audit = buildAudit(data, graded, auditModel());
   if (snapshot) {

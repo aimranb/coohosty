@@ -7,10 +7,10 @@ import type { OrderState } from '@/lib/orders';
 import styles from './orders.module.css';
 import { whatsappNumber } from '@/lib/whatsapp-number';
 
-type Action = 'contacted' | 'refused' | 'done' | 'reopen' | 'followup' | 'archive' | 'restore';
+type Action = 'contacted' | 'reminded' | 'refused' | 'done' | 'reopen' | 'followup' | 'archive' | 'restore';
 type Ask = 'paid' | 'refused' | 'done' | null;
 
-export function OrderActions({ id, state, phone, message, doneMessage }: { id: string; state: OrderState; phone: string; message: string; doneMessage: string }) {
+export function OrderActions({ id, state, phone, message, doneMessage, reminder = null, reminderText = '' }: { id: string; state: OrderState; phone: string; message: string; doneMessage: string; reminder?: 1 | 2 | null; reminderText?: string }) {
   const router = useRouter();
   const [ask, setAsk] = useState<Ask>(null), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
   async function run(action: Action | 'paid') {
@@ -33,6 +33,7 @@ export function OrderActions({ id, state, phone, message, doneMessage }: { id: s
   else if (ask === 'refused') content = <><p className={styles.question}>La commande retourne dans « En attente de paiement ». Vous pourrez demander le reçu sur WhatsApp.</p>{button('Oui, rien reçu', () => run('refused'), styles.primary)}{cancel}</>;
   else if (ask === 'done') content = <><p className={styles.question}>Toutes les corrections sont faites sur l’annonce ?</p>{whatsapp('Terminer et prévenir le client', doneMessage, 'done')}{button('Terminer sans message', () => run('done'))}{cancel}</>;
   else if (state === 'check') content = <>{button('Paiement reçu', () => setAsk('paid'), styles.primary)}{button('Pas reçu', () => setAsk('refused'))}{whatsapp('Demander le reçu', message, undefined, true)}</>;
+  else if (reminder) content = <>{whatsapp(reminder === 1 ? 'Envoyer la relance' : 'Envoyer la dernière relance', reminderText, 'reminded')}{button('Paiement reçu', () => setAsk('paid'))}{button('Déjà relancé', () => run('reminded'))}{button('Classer', () => run('archive'))}</>;
   else if (state === 'new' || state === 'waiting') content = <>{whatsapp('Écrire sur WhatsApp', message, state === 'new' ? 'contacted' : undefined)}{button('Paiement reçu', () => setAsk('paid'))}{button('Classer', () => run('archive'))}</>;
   else if (state === 'todo') content = <>{button('Corrections finies', () => setAsk('done'), styles.primary)}{whatsapp('Écrire au client', message, undefined, true)}{button('Classer', () => run('archive'))}</>;
   else if (state === 'followup') content = <>{whatsapp('Proposer le suivi gratuit', message, 'followup')}{button('Déjà proposé', () => run('followup'))}</>;
