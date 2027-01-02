@@ -109,7 +109,7 @@ export function Offer() {
 }
 
 // La démo existe en français (avec voix) et en anglais (sous-titres). Rien n'est téléchargé avant le clic, sauf l'image.
-const guides: Record<string, string> = { fr: '/videos/guide-coohosty-score-fr-v2', en: '/videos/guide-coohosty-score-en-v2' };
+const guides: Record<string, string> = { fr: '/videos/guide-coohosty-score-fr-v3', en: '/videos/guide-coohosty-score-en-v3' };
 
 function Guide({ src }: { src: string }) {
   const t = useTranslations('listingAudit.landing');

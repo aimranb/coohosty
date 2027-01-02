@@ -80,8 +80,7 @@ describe('route', () => {
     const response = await send();
     const body = await response.json();
     expect(response.status).toBe(201);
-    expect(body).toMatchObject({ ok: true, manual: true, preview: { provisional: true } });
-    expect(body.preview.score).toBeGreaterThan(0);
+    expect(body).toMatchObject({ ok: true, manual: true, preview: null, teaser: { fixes: expect.any(Number) } });
     expect(mocks.saveAudit).toHaveBeenCalledWith('clxxxxxxxxabc123', expect.anything(), expect.objectContaining({ provisional: true }));
   });
   it('keeps the request when even the provisional score cannot be saved', async () => {

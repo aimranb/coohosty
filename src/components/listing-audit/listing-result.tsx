@@ -1,11 +1,11 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowRight, Check, LoaderCircle, Lock } from 'lucide-react';
 import { trackAdEvent } from '@/components/analytics/meta-pixel';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
 import { site, type Locale } from '@/config/site';
-import { contactSchema, REVIEW_LIMIT, type AuditPreview } from '@/lib/listing-audit';
+import { contactSchema, REVIEW_LIMIT, type AuditPreview, type AuditTeaser } from '@/lib/listing-audit';
 import { OPEN_MONTHS } from '@/config/casablanca-market';
 import { numberLocale } from '@/lib/number-locale';
 import { placeLabel } from '@/config/casablanca-places';
@@ -17,21 +17,29 @@ import styles from './listing-audit.module.css';
 
 export type PaymentDetails = { beneficiary: string; bank: string; rib: string } | null;
 export type Order = { id: string; key: string; number: string; amount: number };
-export type Result = { order: Order; preview: AuditPreview | null; manual?: boolean; unlocked?: boolean; /** Questions déjà posées pendant l'analyse : elles ne reviennent pas sous la note. */ seen?: AnswerName[] };
+export type Result = { order: Order; preview: AuditPreview | null; /** Analyse prête, note retenue jusqu'au numéro WhatsApp. */ teaser?: AuditTeaser | null; manual?: boolean; unlocked?: boolean; /** Questions déjà posées pendant l'analyse : elles ne reviennent pas sous la note. */ seen?: AnswerName[] };
 
-export async function sendAudit(path: string, body: object): Promise<{ status: number; body: { preview?: AuditPreview | null; fields?: Record<string, string>; state?: 'ready' | 'running' | 'failed'; unlocked?: boolean } }> {
+export async function sendAudit(path: string, body: object): Promise<{ status: number; body: { preview?: AuditPreview | null; teaser?: AuditTeaser | null; fields?: Record<string, string>; state?: 'ready' | 'running' | 'failed'; unlocked?: boolean } }> {
   const response = await fetch(`/api/listing-audit/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return { status: response.status, body: await response.json().catch(() => ({})) };
 }
 
-/** Résultat gratuit : la note d'abord, puis le numéro WhatsApp pour voir la première correction. */
+/** Résultat gratuit : le prénom et le numéro WhatsApp d'abord, puis la note et la première correction. */
 export function AuditOrder({ locale, result, payment }: { locale: Locale; result: Result; payment: PaymentDetails }) {
   const t = useTranslations('listingAudit');
   const { order } = result;
   const number = (value: number) => value.toLocaleString(numberLocale(locale), { maximumFractionDigits: 1 });
   const [preview, setPreview] = useState(result.preview);
   const [unlocked, setUnlocked] = useState(result.unlocked !== false);
+  const teaser = !unlocked && !preview ? result.teaser ?? null : null;
   const score = preview?.score ?? null;
+  const top = useRef<HTMLElement>(null);
+  // Le numéro est laissé : la note prend la place du formulaire, en haut de l'écran.
+  const show = (next: AuditPreview | null) => {
+    if (next) { setPreview(next); trackAdEvent('ViewContent', { content_name: 'Coohosty Score' }); }
+    setUnlocked(true);
+    requestAnimationFrame(() => { top.current?.focus({ preventScroll: true }); top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+  };
   useEffect(() => { updateSaved(order.id, score); }, [order.id, score]);
   const ask = (preview?.ask ?? []).filter(id => !(id === 'price' ? ['nightlyPrice' as const] : id === 'nights' ? ['bookedNights' as const] : asked[id]).every(name => result.seen?.includes(name)));
   const link = `/${locale}/audit-annonce/${order.id}?k=${order.key}`;
@@ -39,7 +47,7 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
   const first = preview?.fixIds[0];
   const firstLabel = first ? preview?.cleaning && first === 'reviews' ? t('flow.cleaning') : t(`criteria.${first}`) : null;
   return <div>
-    <section className={styles.card}>
+    <section className={styles.card} ref={top} tabIndex={-1}>
       {preview ? <>
         <div className={styles.result}>
           <div className={styles.gauge} dir="ltr" style={{ '--score': preview.score ?? 0 } as React.CSSProperties}><div><strong aria-live="polite">{preview.score ?? '—'}</strong><span>{t('outOf')}</span></div></div>
@@ -58,16 +66,23 @@ export function AuditOrder({ locale, result, payment }: { locale: Locale; result
         </dl>
         {preview.gain && preview.gain.high > 0 && <p className={styles.hint}>{preview.income ? t('flow.gainOwn', { value: number(preview.income.reference) }) : t('gainNote')}</p>}
         <Evidence preview={preview} locale={locale}/>
-        {unlocked && preview.topFix?.fix && first && <div className={styles.free}><strong>{t('topFix')} · {firstLabel}</strong><p dir="auto">{preview.topFix.fix}</p></div>}
-      </> : <><h2>{t('manualTitle')}</h2><p className={styles.help} style={{ marginBottom: 0 }}>{unlocked ? t('manualText') : t('flow.manualContact')}</p></>}
-      {!unlocked && <ContactGate order={order} fix={firstLabel} onDone={next => { if (next) setPreview(next); setUnlocked(true); }}/>}
+        {preview.topFix?.fix && first && <div className={styles.free}><strong>{t('topFix')} · {firstLabel}</strong><p dir="auto">{preview.topFix.fix}</p></div>}
+      </> : teaser ? <div className={styles.result}>
+        <div className={`${styles.gauge} ${styles.gaugeLocked}`}><div><Lock size={34} aria-hidden="true"/><span dir="ltr">{t('outOf')}</span></div></div>
+        <div>
+          <p className={styles.resultLabel}>{t('previewTitle')}</p>
+          <h2 className={styles.resultVerdict}>{t('flow.gateReady')}</h2>
+          <p>{[teaser.fixes > 0 && t('fixesFound', { count: teaser.fixes }), teaser.photos > 0 && t('photosChecked', { count: teaser.photos })].filter(Boolean).join(' · ')}</p>
+        </div>
+      </div> : <><h2>{t('manualTitle')}</h2><p className={styles.help} style={{ marginBottom: 0 }}>{unlocked ? t('manualText') : t('flow.manualContact')}</p></>}
+      {!unlocked && <ContactGate order={order} ready={teaser !== null} onDone={show}/>}
     </section>
     {preview && ask.length > 0 && <QuickQuestions order={order} ask={ask} onDone={setPreview}/>}
     {preview && <section className={styles.card}>
       {preview.fixIds.length > 1 && <div className={styles.lockedList} style={{ marginTop: 0 }}><strong>{t('lockedTitle')}</strong>
         <ul>{preview.fixIds.slice(1).map((id, index) => <li key={id}><Lock size={15} aria-hidden="true"/><span>{t(`criteria.${id}`)}</span><b><bdi>+{number(preview.fixGains[index + 1])}</bdi> {t('flow.points')}</b></li>)}</ul>
         <p className={styles.hint}>{t('includes')}</p>
-        {unlocked && <a className={ui.primary} href="#audit-order">{t('orderTitle')} · {t('amountValue', { amount: order.amount })}<ArrowRight size={18}/></a>}
+        <a className={ui.primary} href="#audit-order">{t('orderTitle')} · {t('amountValue', { amount: order.amount })}<ArrowRight size={18}/></a>
       </div>}
       {preview.revenue && <details className={styles.more}><summary>{t('landing.q2')}</summary>
         <p className={styles.hint}>{preview.revenue.low === preview.revenue.high ? t('singleRevenue', { value: number(preview.revenue.low) }) : t('revenue', { low: number(preview.revenue.low), high: number(preview.revenue.high) })}</p>
@@ -116,13 +131,13 @@ function Evidence({ preview, locale }: { preview: AuditPreview; locale: Locale }
   </div>;
 }
 
-function ContactGate({ order, fix, onDone }: { order: Order; fix: string | null; onDone: (preview: AuditPreview | null) => void }) {
+function ContactGate({ order, ready, onDone }: { order: Order; ready: boolean; onDone: (preview: AuditPreview | null) => void }) {
   const t = useTranslations('listingAudit');
   const [values, setValues] = useState({ fullName: '', phone: '' });
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
-  const message = (name: string) => errors[name] && <p className={styles.error} id={`${name}-error`}>{t(`errors.${['required', 'phone', 'consent'].includes(errors[name]) ? errors[name] : 'invalid'}`)}</p>;
+  const message = (name: string) => errors[name] && <p className={styles.error} id={`${name}-error`}>{errors[name] === 'consent' ? t('flow.gateConsent') : t(`errors.${['required', 'phone'].includes(errors[name]) ? errors[name] : 'invalid'}`)}</p>;
   const aria = (name: string) => ({ 'aria-invalid': Boolean(errors[name]), 'aria-describedby': errors[name] ? `${name}-error` : undefined });
   const forget = (name: string) => setErrors(current => Object.fromEntries(Object.entries(current).filter(([key]) => key !== name)));
   const input = (name: 'fullName' | 'phone') => ({ value: values[name], onChange: (event: React.ChangeEvent<HTMLInputElement>) => { const value = event.target.value; forget(name); setValues(current => ({ ...current, [name]: value })); }, ...aria(name) });
@@ -141,14 +156,15 @@ function ContactGate({ order, fix, onDone }: { order: Order; fix: string | null;
     setBusy(false);
   }
   return <form className={styles.gate} onSubmit={submit} noValidate>
-    <h3>{fix ? t('flow.gateTitle') : t('flow.gateManual')}</h3>
-    {fix && <p>{t('flow.gateText', { fix })}</p>}
+    <h3>{ready ? t('flow.gateTitle') : t('flow.gateManual')}</h3>
+    {ready && <p>{t('flow.gateText')}</p>}
     <div className={styles.grid}>
       <div className={styles.field}><label htmlFor="la-name">{t('flow.name')}</label><input id="la-name" autoComplete="given-name" {...input('fullName')}/>{message('fullName')}</div>
       <div className={styles.field}><label htmlFor="la-phone">{t('fields.phone')}</label><input id="la-phone" type="tel" autoComplete="tel" placeholder="+212 6…" {...input('phone')}/>{message('phone')}</div>
     </div>
     <label className={styles.consent}><input type="checkbox" checked={consent} onChange={event => { setConsent(event.target.checked); forget('consent'); }} {...aria('consent')}/>{t('flow.consent')}</label>{message('consent')}
-    <button className={ui.primary} type="submit" disabled={busy}>{busy ? <LoaderCircle className="spinner" size={18}/> : null}{fix ? t('flow.gateSubmit') : t('flow.gateManualSubmit')}<ArrowRight size={18}/></button>
+    <button className={ui.primary} type="submit" disabled={busy}>{busy ? <LoaderCircle className="spinner" size={18}/> : null}{ready ? t('flow.gateSubmit') : t('flow.gateManualSubmit')}<ArrowRight size={18}/></button>
+    <p className={styles.gateNote}>{t('flow.gateNote')}</p>
     {failed && <p className={styles.alert} role="alert">{t('errors.unavailable')}</p>}
   </form>;
 }

@@ -6,7 +6,7 @@ import { AuditProgress } from '@/components/listing-audit/audit-landing';
 import { ListingAuditReport } from '@/components/listing-audit/report';
 import { ListingAuditForm } from '@/components/listing-audit/listing-audit-form';
 import { AuditOrder } from '@/components/listing-audit/listing-result';
-import { auditPreview, buildAudit, listingAuditSchema } from '@/lib/listing-audit';
+import { auditPreview, auditResult, buildAudit, listingAuditSchema } from '@/lib/listing-audit';
 import { listingCriteria } from '@/lib/audit-tools';
 import fr from '../messages/fr.json';
 import en from '../messages/en.json';
@@ -40,8 +40,8 @@ describe('listing audit pages', () => {
     );
     const copy = messages.listingAudit.landing;
     for (const text of [copy.start, copy.title, copy.faq, copy.credit, copy.follow, '0 MAD', '490 MAD', 'id="la-url"', 'id="audit-example"', 'id="audit-offer"']) expect(html).toContain(text);
-    // Démo tournée le 31 décembre 2026 sur le parcours actuel : français et anglais. Elle n'est téléchargée qu'au clic.
-    expect(html.includes(`/videos/guide-coohosty-score-${locale}-v2.mp4`)).toBe(locale !== 'ar');
+    // Démo tournée le 2 janvier 2027 sur le parcours actuel : français et anglais. Elle n'est téléchargée qu'au clic.
+    expect(html.includes(`/videos/guide-coohosty-score-${locale}-v3.mp4`)).toBe(locale !== 'ar');
     if (locale !== 'ar') expect(html).toContain('preload="none"');
     expect(html).toContain(copy.applied);
     for (const field of ['la-phone', 'la-name', 'la-area', 'la-images']) expect(html).not.toContain('id="' + field + '"');
@@ -59,18 +59,19 @@ describe('listing audit pages', () => {
     for (const text of ['1 correction trouvée', fr.listingAudit.flow.service, 'Mettre le quartier dans le titre.', 'AUD-ABC123', '490 MAD', '000 111 222', '/fr/audit-annonce/abc?k=k']) expect(html).toContain(text);
     expect(html).not.toContain('Texte FR');
   });
-  it.each([['fr', fr], ['en', en], ['ar', ar]] as const)('shows the score first and asks for WhatsApp before the first fix in %s', (locale, messages) => {
+  it.each([['fr', fr], ['en', en], ['ar', ar]] as const)('asks for the name and WhatsApp before the score in %s', (locale, messages) => {
     const open = { ...audit, facts: { cover: 'https://a0.muscache.com/im/x.jpg?im_w=720', photos: 9, amenities: 20, newListing: false },
       criteria: audit.criteria.map(item => item.id === 'cover' ? { ...item, level: 'ko' as const, observation: 'Photo sombre.' } : ['instant', 'price'].includes(item.id) ? { ...item, level: 'unknown' as const } : item) };
-    const preview = auditPreview(open, false);
-    expect(preview.topFix).toEqual({ label: 'Titre', fix: null });
-    const html = renderToStaticMarkup(
+    const show = (unlocked: boolean) => renderToStaticMarkup(
       <NextIntlClientProvider locale={locale} timeZone="Africa/Casablanca" messages={{ listingAudit: messages.listingAudit }} onError={error => { throw error; }}>
-        <AuditOrder locale={locale} result={{ order: { id: 'abc', key: 'k', number: 'AUD-ABC123', amount: 490 }, preview, unlocked: false }} payment={{ beneficiary: 'Aimrane', bank: '', rib: '000 111 222' }}/>
+        <AuditOrder locale={locale} result={{ order: { id: 'abc', key: 'k', number: 'AUD-ABC123', amount: 490 }, ...auditResult(open, unlocked), unlocked }} payment={{ beneficiary: 'Aimrane', bank: '', rib: '000 111 222' }}/>
       </NextIntlClientProvider>);
+    const html = show(true), locked = show(false);
     const copy = messages.listingAudit.flow;
-    for (const text of ['id="la-phone"', 'Photo sombre.', 'a0.muscache.com', copy.gateTitle, copy.cover_ko, copy.askTitle, copy.ask_instantBook, 'id="la-quick-price"', '<b>9</b>', '<b>26</b>']) expect(html).toContain(text);
-    for (const hidden of ['Mettre le quartier dans le titre.', '000 111 222', copy.ask_cancellation, 'listingAudit.']) expect(html).not.toContain(hidden);
+    for (const text of ['id="la-name"', 'id="la-phone"', copy.gateReady, copy.gateTitle, copy.gateText, copy.gateSubmit]) expect(locked).toContain(text);
+    for (const hidden of ['--score', messages.listingAudit.verdicts.good, messages.listingAudit.verdicts.fair, messages.listingAudit.verdicts.poor, 'Photo sombre.', 'Mettre le quartier dans le titre.', '000 111 222', copy.askTitle, 'listingAudit.']) expect(locked).not.toContain(hidden);
+    for (const text of ['--score', 'Mettre le quartier dans le titre.', '000 111 222', 'Photo sombre.', 'a0.muscache.com', copy.cover_ko, copy.askTitle, copy.ask_instantBook, 'id="la-quick-price"', '<b>9</b>', '<b>26</b>']) expect(html).toContain(text);
+    for (const hidden of ['id="la-phone"', copy.gateTitle, copy.ask_cancellation, 'listingAudit.']) expect(html).not.toContain(hidden);
   });
   it.each([
     ['fr', fr, 'Motif du virement'],

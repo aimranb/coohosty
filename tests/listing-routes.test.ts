@@ -26,12 +26,12 @@ beforeEach(() => {
   mocks.evaluate.mockResolvedValue(audit);
 });
 
-it('scores a short link without a number, and keeps the first fix locked', async () => {
+it('analyses a short link without a number, and sends neither the score nor the first fix', async () => {
   const response = await post();
   const text = await response.text();
   expect(response.status).toBe(201);
-  expect(JSON.parse(text)).toMatchObject({ unlocked: false, preview: { score: 93, topFix: { fix: null } } });
-  expect(text).not.toContain('Correction secrète');
+  expect(JSON.parse(text)).toMatchObject({ unlocked: false, preview: null, teaser: { fixes: 1 } });
+  for (const secret of ['Correction secrète', '93', '"score"', 'verdict']) expect(text).not.toContain(secret);
   expect(mocks.store.mock.calls[0][0]).toMatchObject({ listingUrl: 'https://www.airbnb.fr/rooms/555555', title: 'Lu sur Airbnb' });
   expect(mocks.emails).not.toHaveBeenCalled();
 });

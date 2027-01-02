@@ -16,7 +16,7 @@ import { evaluateListing, provisionalAudit } from '@/server/listing-evaluation';
 import { areaFromName, casablancaAreas } from '@/config/casablanca-areas';
 import { correctedPlace } from '@/config/casablanca-places';
 import { readListing, resolveRoomUrl, type ListingSnapshot } from '@/server/listing-reader';
-import { auditPreview, listingAuditSchema, notListing, orderNumber, readableLink, splitComments, LISTING_AUDIT_PRICE, type ListingAuditData } from '@/lib/listing-audit';
+import { auditResult, listingAuditSchema, notListing, orderNumber, readableLink, splitComments, LISTING_AUDIT_PRICE, type ListingAuditData } from '@/lib/listing-audit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -30,13 +30,13 @@ const areaName = (id: string) => casablancaAreas.find(area => area.id === id)?.n
 async function savedProvisional(id: string, data: ListingAuditData, snapshot: ListingSnapshot | null, unlocked: boolean) {
   try {
     const provisional = provisionalAudit(data, snapshot);
-    if (!provisional) return null;
+    if (!provisional) return { preview: null, teaser: null };
     const audit = await translateAudit(provisional, data.locale);
     await saveAudit(id, data, audit);
-    return auditPreview(audit, unlocked);
+    return auditResult(audit, unlocked);
   } catch (error) {
     console.error('Provisional score unavailable', error instanceof Error ? error.name : 'Error');
-    return null;
+    return { preview: null, teaser: null };
   }
 }
 
@@ -90,22 +90,22 @@ export async function POST(request: Request) {
     const order = { id: saved.id, key: accessKey(saved.id), number: orderNumber(saved.id), amount: LISTING_AUDIT_PRICE };
     const unlocked = Boolean(saved.phone);
     const previous = splitComments(saved.comments).audit;
-    if (previous && !previous.provisional) return NextResponse.json({ ok: true, order, unlocked, preview: auditPreview(previous, unlocked) }, { status: 200 });
+    if (previous && !previous.provisional) return NextResponse.json({ ok: true, order, unlocked, ...auditResult(previous, unlocked) }, { status: 200 });
     if (created && unlocked) { await notifyLead(saved.id); try { await deliverEmails(saved.id); } catch { console.error('Listing audit notification remains in the email outbox'); } }
     if (!aiEnabled()) await alertAiFailure('missing key');
-    if (!aiEnabled()) return NextResponse.json({ ok: true, order, unlocked, preview: await savedProvisional(saved.id, data, snapshot, unlocked), manual: true }, { status: 201 });
+    if (!aiEnabled()) return NextResponse.json({ ok: true, order, unlocked, ...await savedProvisional(saved.id, data, snapshot, unlocked), manual: true }, { status: 201 });
     return await withProgress(request, async notify => {
       try {
         const audit = await translateAudit(await evaluateListing(data, snapshot, notify), data.locale);
         await saveAudit(saved.id, data, audit);
         if (!unlocked) await notifyAnalysis(saved.id, audit);
-        return NextResponse.json({ ok: true, order, unlocked, preview: auditPreview(audit, unlocked) }, { status: 201 });
+        return NextResponse.json({ ok: true, order, unlocked, ...auditResult(audit, unlocked) }, { status: 201 });
       } catch (error) {
         // La demande reste enregistrée : l'audit sera terminé à la main, avec une note provisoire si le site a pu lire l'annonce.
         const reason = error instanceof Error ? error.message : 'Error';
         console.error('Listing audit generation failed', reason);
         await alertAiFailure(reason);
-        return NextResponse.json({ ok: true, order, unlocked, preview: await savedProvisional(saved.id, data, snapshot, unlocked), manual: true }, { status: 201 });
+        return NextResponse.json({ ok: true, order, unlocked, ...await savedProvisional(saved.id, data, snapshot, unlocked), manual: true }, { status: 201 });
       }
     }, order);
   } catch (error) {
