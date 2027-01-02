@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { originFrom } from '@/lib/ad-origin';
 import { listingCriteria } from '@/lib/audit-tools';
-import { auditPreview, buildAudit, cleanListingUrl, completeAudit, contactSchema, listingAuditSchema, notListing, quickAnswersSchema, readableLink, requestComments, requestOrigin, shareLink, type ModelOutput } from '@/lib/listing-audit';
+import { auditPreview, auditResult, buildAudit, cleanListingUrl, completeAudit, contactSchema, listingAuditSchema, notListing, quickAnswersSchema, readableLink, requestComments, requestOrigin, shareLink, type ModelOutput } from '@/lib/listing-audit';
 import { checkedListings, rankCorrelation, scoreCheck } from '@/lib/score-check';
 import { coverUrl, listingBasics, resolveRoomUrl } from '@/server/listing-reader';
 import en from '../messages/en.json';
@@ -84,15 +84,21 @@ it('reads the size of the home from the listing', () => {
   expect(coverUrl('https://example.com/x.jpg')).toBeNull();
 });
 
-describe('score first, details after', () => {
+describe('analysis first, then the number, then the score', () => {
   const data = listingAuditSchema.parse(base);
   const audit = buildAudit(data, output({ ...hidden, title: 'ko' }), 'test');
-  it('gives a score without a name or a number, then checks the contact strictly', () => {
+  it('analyses without a name or a number, and keeps the score until they are left', () => {
     expect(data).toMatchObject({ fullName: '', phone: '', consent: false });
     expect(contactSchema.safeParse({ fullName: 'A', phone: '12', consent: false }).error?.issues.map(issue => issue.path[0])).toEqual(['fullName', 'phone', 'consent']);
     expect(contactSchema.safeParse({ fullName: 'Samir', phone: '+212 600 000 000', consent: true }).success).toBe(true);
-    expect(auditPreview(audit, false).topFix).toEqual({ label: 'Titre', fix: null });
-    expect(JSON.stringify(auditPreview(audit, false))).not.toContain('À faire');
+    expect(auditResult(audit, false)).toEqual({ preview: null, teaser: { fixes: audit.fixes.length, photos: audit.photosChecked ?? 0 } });
+    expect(auditResult(audit, true)).toMatchObject({ teaser: null, preview: { score: audit.score, topFix: { label: 'Titre', fix: 'À faire' } } });
+  });
+  it.each(['0612345678', '06 12 34 56 78', '+212 612-345678', '+2120612345678', '00212 612 345 678', '+33 6 12 34 56 78', '+34 612 345 678', '0522 12 34 56', '+1 (415) 555-0132'])('accepts the real number %s', phone => {
+    expect(contactSchema.safeParse({ fullName: 'Samir', phone, consent: true }).success).toBe(true);
+  });
+  it.each(['00000000', '0600000000', '12345', '06 12 34 56', '061234567890', '+212 12 34 56 78', '+212 6123456', 'abcdefghij'])('refuses the false number %s', phone => {
+    expect(contactSchema.safeParse({ fullName: 'Samir', phone, consent: true }).error?.issues[0]).toMatchObject({ path: ['phone'], message: 'phone' });
   });
   it('completes the 5 hidden criteria from quick answers', () => {
     expect(auditPreview(audit).coverage).toEqual({ rated: 7, total: 12 });

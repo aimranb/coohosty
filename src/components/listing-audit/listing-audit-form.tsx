@@ -52,7 +52,7 @@ async function recoverResult(order: ProgressOrder): Promise<Result | null> {
   for (let attempt = 0; attempt < 80; attempt++) {
     try {
       const { status, body } = await sendAudit('result', { id: order.id, key: order.key });
-      if (body.state === 'ready') return { order, preview: body.preview ?? null, manual: !body.preview, unlocked: body.unlocked };
+      if (body.state === 'ready') return { order, preview: body.preview ?? null, teaser: body.teaser ?? null, manual: !body.preview && !body.teaser, unlocked: body.unlocked };
       if (status === 404 || status === 400 || body.state === 'failed') return null;
     } catch { /* encore hors ligne : on réessaie */ }
     await new Promise(resolve => setTimeout(resolve, 4000));
@@ -97,7 +97,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
   const token = useRef('');
   const honeypot = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (result) { trackAdEvent('ViewContent', { content_name: 'Coohosty Score' }); resultRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [result]);
+  useEffect(() => { if (result) { if (result.preview) trackAdEvent('ViewContent', { content_name: 'Coohosty Score' }); resultRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [result]);
   const onToken = useCallback((value: string) => { token.current = value; }, []);
 
   // Efface le message d'un champ dès qu'il est corrigé, sans redéplacer le focus.
@@ -188,14 +188,14 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
     if (!next || !reply) return;
     arrived.current = null;
     setFinishing(true);
-    let preview = next.preview, seen: AnswerName[] | undefined = reply.seen;
-    if (preview && Object.values(reply.answers).some(Boolean)) {
-      const completed = await sendAudit('complete', { id: next.order.id, key: next.order.key, ...reply.answers }).then(({ body }) => body.preview, () => null);
+    let { preview, teaser } = next, seen: AnswerName[] | undefined = reply.seen;
+    if ((preview || teaser) && Object.values(reply.answers).some(Boolean)) {
+      const completed = await sendAudit('complete', { id: next.order.id, key: next.order.key, ...reply.answers }).then(({ body }) => body.preview || body.teaser ? body : null, () => null);
       // Réponses non enregistrées : les questions reviennent sous la note.
-      if (completed) preview = completed; else seen = undefined;
+      if (completed) { preview = completed.preview ?? null; teaser = completed.teaser ?? null; } else seen = undefined;
     }
     saveScore({ id: next.order.id, key: next.order.key, title: found?.title || values.title, score: preview?.score ?? null });
-    setResult({ ...next, preview, seen });
+    setResult({ ...next, preview, teaser, seen });
     setStage(null); setWaiting(null); setFinishing(false);
   }
   function answered(answers: Answers, seen: AnswerName[]) {
@@ -259,7 +259,7 @@ export function ListingAuditForm({ locale, payment, followUp }: { locale: Locale
         window.location.reload();
         return;
       }
-      deliver({ order: body.order, preview: body.preview, manual: body.manual, unlocked: body.unlocked });
+      deliver({ order: body.order, preview: body.preview, teaser: body.teaser, manual: body.manual, unlocked: body.unlocked });
     } catch {
       const recovered = order ? await recoverResult(order) : null;
       if (recovered) deliver(recovered); else setError(t('errors.unavailable'));

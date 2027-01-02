@@ -95,7 +95,7 @@ const auditFields = z.object({
   images: z.array(z.object({ mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']), data: z.string().min(100).max(MAX_IMAGE_CHARS).regex(/^[A-Za-z0-9+/=]+$/) })).max(MAX_IMAGES, 'images').default([]),
   // Publicité d'où vient le visiteur (utm_source / utm_campaign / utm_content), pour savoir quelle vidéo amène des clients.
   origin: text(200).default(''),
-  // La note s'affiche avant les coordonnées : elles arrivent ensuite, par contactSchema.
+  // Les coordonnées arrivent après l'analyse et avant la note, par contactSchema.
   fullName: text(120).default(''), phone: z.string().trim().max(24).default(''),
   email: z.union([z.literal(''), z.email('email').max(254)]).default('').transform(value => value.trim().toLowerCase()),
   consent: z.boolean().default(false),
@@ -106,10 +106,18 @@ const auditFields = z.object({
   .refine(value => readableLink(value.listingUrl) || value.images.length > 0, { path: ['images'], message: 'images' });
 export const listingAuditSchema = auditFields;
 export const followUpSchema = auditFields.safeExtend({ consent: z.boolean().refine(value => value, 'consent') });
-/** Coordonnées demandées après la note, pour débloquer la première correction. */
+// Un faux numéro (« 00000000 », « 0612 ») ferait perdre le client : un mobile écrit 06… ou 07… a dix chiffres, un numéro marocain en a neuf après 212.
+const realPhone = (value: string) => {
+  if (!/^\+?[\d ().-]{8,24}$/.test(value)) return false;
+  const digits = value.replace(/\D/g, '').replace(/^00/, '');
+  if (digits.length < 8 || digits.length > 15 || new Set(digits).size < 3) return false;
+  if (/^0[67]/.test(digits)) return digits.length === 10;
+  return !digits.startsWith('212') || /^2120?[5-8]\d{8}$/.test(digits);
+};
+/** Coordonnées demandées une fois l'analyse prête, pour afficher la note et la première correction. */
 export const contactSchema = z.object({
   fullName: text(120).pipe(z.string().min(2, 'required')),
-  phone: z.string().trim().max(24).refine(value => /^\+?[\d ().-]{8,24}$/.test(value) && value.replace(/\D/g, '').length >= 8 && value.replace(/\D/g, '').length <= 15, 'phone'),
+  phone: z.string().trim().max(24).refine(realPhone, 'phone'),
   consent: z.boolean().refine(value => value, 'consent'),
 });
 export type ListingContact = z.output<typeof contactSchema>;
@@ -476,12 +484,12 @@ export function fitTitle(text: string, max = 50) {
 }
 
 /**
- * Aperçu montré avant le paiement : la note et les points à corriger, sans le contenu des corrections.
- * La première correction n'est donnée qu'une fois le numéro WhatsApp laissé (unlocked).
+ * Aperçu montré avant le paiement : la note, les points à corriger et la première correction, sans le contenu des autres.
+ * Il ne part qu'une fois le prénom et le numéro WhatsApp laissés : voir auditResult.
  */
 /** Base du scénario prudent : annonce ouverte une partie de l'année, ou revenu moyen publié du secteur. Null pour les audits d'avant le 26 décembre 2026. */
 export const prudentBasis = (scenarios: { method: string } | null) => scenarios?.method.includes('mois sur 12') ? 'open' as const : scenarios?.method.includes('revenu moyen publié') ? 'published' as const : null;
-export function auditPreview(audit: ListingAudit, unlocked = true) {
+export function auditPreview(audit: ListingAudit) {
   const tr = auditTranslator(audit, audit.i18n?.locale ?? 'fr');
   const cover = audit.criteria.find(item => item.id === 'cover');
   const zone = audit.market.comparison;
@@ -504,7 +512,7 @@ export function auditPreview(audit: ListingAudit, unlocked = true) {
     cleaning: audit.criteria.some(item => item.urgent),
     provisional: audit.provisional === true, reviewLimit: audit.reviewLimit === true,
     score: audit.score, verdict: audit.verdict, fixesCount: audit.fixes.length,
-    fixLabels: audit.fixes.map(item => item.label), unknownLabels: audit.criteria.filter(item => item.level === 'unknown').map(item => item.label), topFix: audit.fixes[0] ? { label: audit.fixes[0].label, fix: unlocked ? tr(audit.fixes[0].fix) : null } : null,
+    fixLabels: audit.fixes.map(item => item.label), unknownLabels: audit.criteria.filter(item => item.level === 'unknown').map(item => item.label), topFix: audit.fixes[0] ? { label: audit.fixes[0].label, fix: tr(audit.fixes[0].fix) } : null,
     revenue: audit.market.scenarios ? { low: Math.round(audit.market.scenarios.low / 100) * 100, high: Math.round(audit.market.scenarios.high / 100) * 100 } : null,
     // Identifiants : l'aperçu gratuit traduit les critères et le verdict dans la langue du site.
     fixIds: audit.fixes.map(item => item.id), unknownIds: audit.criteria.filter(item => item.level === 'unknown').map(item => item.id),
@@ -515,6 +523,12 @@ export function auditPreview(audit: ListingAudit, unlocked = true) {
   };
 }
 export type AuditPreview = ReturnType<typeof auditPreview>;
+/** Ce que voit le visiteur avant de laisser son prénom et son WhatsApp : jamais la note, ni de quoi la deviner. */
+export type AuditTeaser = { fixes: number; photos: number };
+/** Le serveur ne donne la note qu'une fois le numéro laissé : la cacher seulement à l'écran la laisserait lisible dans la page. */
+export const auditResult = (audit: ListingAudit, unlocked: boolean): { preview: AuditPreview | null; teaser: AuditTeaser | null } => unlocked
+  ? { preview: auditPreview(audit), teaser: null }
+  : { preview: null, teaser: { fixes: audit.fixes.length, photos: audit.photosChecked ?? 0 } };
 
 export const orderNumber = (id: string) => `AUD-${id.slice(-6).toUpperCase()}`;
 

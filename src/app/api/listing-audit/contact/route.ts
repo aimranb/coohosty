@@ -10,7 +10,7 @@ import { readJson, requestIp, sameOrigin } from '@/server/security';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-/** Coordonnées laissées après la note : débloque la première correction et prévient COOHOSTY sur son téléphone et par e-mail. */
+/** Coordonnées laissées une fois l'analyse prête : affiche la note et la première correction, et prévient COOHOSTY sur son téléphone et par e-mail. */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   try {

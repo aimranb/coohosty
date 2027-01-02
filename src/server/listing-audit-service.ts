@@ -63,7 +63,7 @@ export async function findResult(id: string, key: string, now = Date.now()) {
   return { audit, unlocked: Boolean(record.phone), state: audit ? 'ready' as const : now - record.createdAt.getTime() < RUNNING_MS ? 'running' as const : 'failed' as const };
 }
 
-/** Enregistre le numéro WhatsApp laissé après la note. Une seule fois : un lien partagé ne permet pas de remplacer le numéro. */
+/** Enregistre le numéro WhatsApp laissé avant la note. Une seule fois : un lien partagé ne permet pas de remplacer le numéro. */
 export async function saveContact(id: string, key: string, contact: ListingContact) {
   const record = await ownRequest(id, key);
   if (!record) return null;

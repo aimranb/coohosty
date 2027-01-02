@@ -3,7 +3,7 @@ import { getNow, getMessages, getTranslations, setRequestLocale } from 'next-int
 import { notFound } from 'next/navigation';
 import { isLocale, site } from '@/config/site';
 import { db } from '@/lib/db';
-import { auditPreview, currentRevenue, isComplete, isPaid, orderNumber, splitComments, LISTING_AUDIT_PRICE, LISTING_AUDIT_SOURCE } from '@/lib/listing-audit';
+import { auditResult, currentRevenue, isComplete, isPaid, orderNumber, splitComments, LISTING_AUDIT_PRICE, LISTING_AUDIT_SOURCE } from '@/lib/listing-audit';
 import { RUNNING_MS, validKey } from '@/server/listing-audit-service';
 import { paymentDetails } from '@/server/payment';
 import { ListingAuditReport } from '@/components/listing-audit/report';
@@ -66,11 +66,11 @@ export default async function ListingAuditResult({ params, searchParams }: { par
       <ListingAuditReport audit={second ?? audit} order={number} locale={locale} now={now} actions={<PrintButton label={t('print')} title={`Audit COOHOSTY ${number}`}/>}/>
     </main>;
   }
-  // Avant le paiement, le lien privé rouvre le résultat gratuit : note, première correction et commande.
+  // Avant le paiement, le lien privé rouvre le résultat gratuit : note, première correction et commande, ou la demande de numéro.
   if (!paid && audit && typeof k === 'string') {
     const unlocked = Boolean(request.phone);
     return <main id="main-content" className={styles.page}><NextIntlClientProvider locale={locale} messages={{ listingAudit: messages.listingAudit }}>
-      <AuditOrder locale={locale} result={{ order: { id, key: k, number, amount: LISTING_AUDIT_PRICE }, preview: auditPreview(audit, unlocked), unlocked }} payment={paymentDetails()}/>
+      <AuditOrder locale={locale} result={{ order: { id, key: k, number, amount: LISTING_AUDIT_PRICE }, ...auditResult(audit, unlocked), unlocked }} payment={paymentDetails()}/>
     </NextIntlClientProvider></main>;
   }
   // Lien rouvert pendant l'analyse : la page attend le résultat au lieu de demander un paiement.
